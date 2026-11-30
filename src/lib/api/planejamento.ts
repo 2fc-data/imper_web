@@ -51,6 +51,15 @@ export interface PlanejamentoAtividadeItem {
   areaM2: number | null;
   dataDisparoWhatsapp: string | null;
   statusWhatsapp: string | null;
+  dataPrevista: string | null;
+  avaliacaoCliente?: number | null;
+  comentarioAvaliacao?: string | null;
+  avaliadoEm?: string | null;
+  revisaoSolicitada?: boolean;
+  revisaoMotivo?: string | null;
+  revisaoSolicitadaEm?: string | null;
+  revisaoResposta?: string | null;
+  revisaoRespondidaEm?: string | null;
   verbo?: { id: number; nome: string } | null;
   objeto?: { id: number; nome: string } | null;
   local?: { id: number; nome: string } | null;
@@ -67,6 +76,8 @@ export interface PlanejamentoAtividadeItem {
     veiculoId: number | null;
     veiculo?: VeiculoOption | null;
     dataPrevisao: string | null;
+    dataInicio?: string | null;
+    dataConclusao?: string | null;
     status: string;
     tokenAcesso?: string | null;
     separacoes?: Array<{
@@ -159,6 +170,31 @@ export async function salvarPlanejamentoObra(
   payload: SalvarPlanejamentoPayload,
 ): Promise<DadosPlanejamentoObra> {
   return api.post<DadosPlanejamentoObra>(`/obras/${obraId}/planejamento`, payload);
+}
+
+export interface SalvarCronogramaPayload {
+  atividades: Array<{ atividadeId: string; dataPrevista: string | null }>;
+}
+
+export async function salvarCronogramaObra(
+  obraId: number,
+  payload: SalvarCronogramaPayload,
+): Promise<{ atualizadas: number }> {
+  return api.put<{ atualizadas: number }>(
+    `/obras/${obraId}/cronograma`,
+    payload,
+  );
+}
+
+export async function responderRevisaoAtividade(
+  atividadeId: string,
+  resposta?: string,
+): Promise<{ id: string; revisaoSolicitada: boolean }> {
+  const payload = resposta?.trim() ? { resposta: resposta.trim() } : {};
+  return api.post<{ id: string; revisaoSolicitada: boolean }>(
+    `/obras/atividades/${atividadeId}/revisao/responder`,
+    payload,
+  );
 }
 
 export async function dispararWhatsappPlanejamento(obraId: number): Promise<{

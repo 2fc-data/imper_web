@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useAuth } from '../../auth/AuthContext';
 import {
   dispararWhatsappPlanejamento,
   obterPlanejamentoObra,
   salvarPlanejamentoObra,
+  responderRevisaoAtividade,
+  salvarCronogramaObra,
   type DadosPlanejamentoObra,
   type PlanejamentoAtividadeItem,
   type SalvarPlanejamentoPayload,
@@ -39,6 +42,12 @@ interface AtividadeFormState {
   materiais: Array<{ materialId: number; quantidade: number }>;
   epis: Array<{ epiId: number; quantidade: number }>;
   equipamentos: Array<{ equipamentoId: number }>;
+  dataPrevista?: string | null;
+  revisaoSolicitada?: boolean;
+  revisaoMotivo?: string | null;
+  revisaoSolicitadaEm?: string | null;
+  revisaoResposta?: string | null;
+  revisaoRespondidaEm?: string | null;
 }
 
 function montarDescricaoAtividade(ativ: PlanejamentoAtividadeItem): string {
@@ -69,6 +78,11 @@ function paraDateTimeLocal(valor?: string | null): string {
 }
 
 export function PlanejamentoObra({ obraId, onObraAtualizada }: PlanejamentoObraProps) {
+  const { user } = useAuth();
+  const papeis = user?.papeis ?? [];
+  const ehAdmin = papeis.some((p) => p === 'ADMIN' || p === 'ADMINISTRATIVO');
+  const ehSupervisor = papeis.some((p) => p === 'SUPERVISOR OBRAS');
+  const somenteLeitura = ehSupervisor && !ehAdmin;
   const [dados, setDados] = useState<DadosPlanejamentoObra | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [salvando, setSalvando] = useState(false);
@@ -76,6 +90,9 @@ export function PlanejamentoObra({ obraId, onObraAtualizada }: PlanejamentoObraP
   const [concluindoObra, setConcluindoObra] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [sucesso, setSucesso] = useState<string | null>(null);
+  const [salvandoCronograma, setSalvandoCronograma] = useState(false);
+  const [revisaoRespondendo, setRevisaoRespondendo] = useState<string | null>(null);
+  const [respostaRevisao, setRespostaRevisao] = useState<Record<string, string>>({});
 
   // Estados do formulário
   const [dataInicioPrevista, setDataInicioPrevista] = useState<string>('');
@@ -166,6 +183,14 @@ export function PlanejamentoObra({ obraId, onObraAtualizada }: PlanejamentoObraP
             materiais: mats,
             epis,
             equipamentos,
+            dataPrevista: ativ.dataPrevista
+              ? new Date(ativ.dataPrevista).toISOString().split('T')[0]
+              : null,
+            revisaoSolicitada: ativ.revisaoSolicitada ?? false,
+            revisaoMotivo: ativ.revisaoMotivo ?? null,
+            revisaoSolicitadaEm: ativ.revisaoSolicitadaEm ?? null,
+            revisaoResposta: ativ.revisaoResposta ?? null,
+            revisaoRespondidaEm: ativ.revisaoRespondidaEm ?? null,
           };
         }
       }
@@ -209,7 +234,7 @@ export function PlanejamentoObra({ obraId, onObraAtualizada }: PlanejamentoObraP
   };
 
   const atualizarAtividadeCampo = <
-    K extends 'colaboradorId' | 'veiculoId' | 'dataDisparoWhatsapp',
+    K extends 'colaboradorId' | 'veiculoId' | 'dataDisparoWhatsapp' | 'dataPrevista',
   >(
     ativId: string,
     campo: K,
@@ -412,6 +437,36 @@ export function PlanejamentoObra({ obraId, onObraAtualizada }: PlanejamentoObraP
     }
   };
 
+  const salvarCronograma = async () => {
+    if (!ehAdmin) {
+      setErro('Apenas administradores podem definir o cronograma');
+      return;
+    }
+    setSalvandoCronograma(true);
+    setErro(null);
+    setSucesso(null);
+    try {
+      const atividades = Object.values(atividadesState)
+        .filter((a) => a.dataPrevista !== undefined)
+        .map((a) => ({
+          atividadeId: a.atividadeId,
+          dataPrevista: a.dataPrevista ? new Date(a.dataPrevista).toISOString() : null,
+        }));
+      if (atividades.length === 0) {
+        setErro('Nenhuma data prevista para salvar');
+        return;
+      }
+      await salvarCronogramaObra(obraId, { atividades });
+      setSucesso('Cronograma salvo com sucesso!');
+      await carregar();
+      onObraAtualizada?.();
+    } catch (err) {
+      setErro(err instanceof Error ? err.message : 'Falha ao salvar cronograma');
+    } finally {
+      setSalvandoCronograma(false);
+    }
+  };
+
   const dispararManual = async () => {
     setDisparando(true);
     setErro(null);
@@ -506,6 +561,7 @@ export function PlanejamentoObra({ obraId, onObraAtualizada }: PlanejamentoObraP
   const todasAtividadesConcluidas =
     totalAtividades > 0 && atividadesConcluidasCount === totalAtividades;
   const podeConcluirObra =
+    ehAdmin &&
     obra.status !== 'CONCLUIDA' &&
     obra.status !== 'CANCELADA' &&
     todasAtividadesConcluidas;
@@ -560,15 +616,28 @@ export function PlanejamentoObra({ obraId, onObraAtualizada }: PlanejamentoObraP
                 type="date"
                 value={dataInicioPrevista}
                 onChange={(e) => setDataInicioPrevista(e.target.value)}
+                disabled={somenteLeitura}
                 className="mt-1"
               />
               <p className="mt-1 text-xs text-muted-foreground">
                 Confirmação oficial do início das frentes de trabalho.
               </p>
+              {ehAdmin && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => salvarCronograma()}
+                  disabled={salvandoCronograma}
+                  className="mt-2 w-full text-xs font-semibold hover:border-primary hover:text-primary"
+                >
+                  {salvandoCronograma ? 'Salvando Cronograma...' : 'Salvar Cronograma'}
+                </Button>
+              )}
             </div>
 
             {/* Regra 1: O botão 'Disparar WhatsApp Agora' só deve aparecer após as atividades serem distribuídas */}
-            {todasAtividadesDistribuidas && (
+            {todasAtividadesDistribuidas && ehAdmin && (
               <div className="flex flex-col justify-end gap-2">
                 <Button
                   type="button"
@@ -771,6 +840,130 @@ export function PlanejamentoObra({ obraId, onObraAtualizada }: PlanejamentoObraP
                     {/* Painel Expansível de Insumos & Ferramentas */}
                     {expandido && (
                       <div className="mt-3 p-3.5 rounded-lg border border-primary/25 bg-primary/5 space-y-4 text-xs">
+                        {/* 0. Cronograma & Revisão */}
+                        <div className="p-3.5 rounded-lg border border-primary/25 bg-primary/5 space-y-4 text-xs">
+                          <div className="flex items-center justify-between">
+                            <p className="font-semibold text-foreground">📅 Cronograma</p>
+                            {formState.dataPrevista && (
+                              <span className="text-[10px] text-muted-foreground">
+                                Prevista: {formState.dataPrevista}
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                            <div>
+                              <Label className="text-xs text-muted-foreground mb-1 block">
+                                Data Prevista
+                              </Label>
+                              <Input
+                                type="date"
+                                value={formState.dataPrevista ?? ''}
+                                onChange={(e) =>
+                                  atualizarAtividadeCampo(
+                                    ativ.id,
+                                    'dataPrevista',
+                                    e.target.value || null,
+                                  )
+                                }
+                                disabled={somenteLeitura}
+                                className="w-full text-xs"
+                              />
+                            </div>
+                            <div>
+                              <Label className="text-xs text-muted-foreground mb-1 block">
+                                Status
+                              </Label>
+                              <div className="mt-1 flex items-center gap-2">
+                                {ativ.execucoes?.some((ex) => ex.status === 'CONCLUIDA') ? (
+                                  <span className="inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold bg-success/15 text-success">
+                                    ✓ Concluída
+                                  </span>
+                                ) : formState.dataPrevista ? (
+                                  <span className="inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold bg-warning/15 text-warning">
+                                    📋 Programada
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold bg-muted/50 text-muted-foreground">
+                                    — Sem data
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                            <div>
+                              <Label className="text-xs text-muted-foreground mb-1 block">
+                                Revisão
+                              </Label>
+                              {formState.revisaoSolicitada ? (
+                                <div className="mt-1 rounded-md border border-warning/30 bg-warning/5 px-2 py-1 text-[10px] text-warning">
+                                  <p className="font-semibold">Revisão solicitada</p>
+                                  {formState.revisaoMotivo && (
+                                    <p className="mt-0.5 line-clamp-2">{formState.revisaoMotivo}</p>
+                                  )}
+                                </div>
+                              ) : formState.revisaoRespondidaEm ? (
+                                <div className="mt-1 rounded-md border border-info/30 bg-info/5 px-2 py-1 text-[10px] text-info">
+                                  <p className="font-semibold">Respondida</p>
+                                  {formState.revisaoResposta && (
+                                    <p className="mt-0.5 line-clamp-2">{formState.revisaoResposta}</p>
+                                  )}
+                                </div>
+                              ) : null}
+                            </div>
+                          </div>
+
+                          {/* Revision Response Form */}
+                          {formState.revisaoSolicitada && !formState.revisaoRespondidaEm && (
+                            <div className="mt-3 p-3 bg-muted/10 rounded-lg border border-border/40">
+                              <Label className="text-xs text-muted-foreground mb-1 block">
+                                Responder Revisão
+                              </Label>
+                              <textarea
+                                value={respostaRevisao[ativ.id] ?? ''}
+                                onChange={(e) =>
+                                  setRespostaRevisao((prev) => ({
+                                    ...prev,
+                                    [ativ.id]: e.target.value,
+                                  }))
+                                }
+                                placeholder="Descreva a resposta à solicitação de revisão..."
+                                className="w-full rounded-md border border-input bg-background px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-primary"
+                                rows={2}
+                              />
+                              <Button
+                                type="button"
+                                size="sm"
+                                onClick={async () => {
+                                  if (!respostaRevisao[ativ.id]?.trim()) {
+                                    alert('Digite uma resposta');
+                                    return;
+                                  }
+                                  try {
+                                    setRevisaoRespondendo(ativ.id);
+                                    await responderRevisaoAtividade(
+                                      ativ.id,
+                                      respostaRevisao[ativ.id],
+                                    );
+                                    alert('Resposta registrada com sucesso');
+                                    carregar();
+                                  } catch (err) {
+                                    alert(
+                                      err instanceof Error
+                                        ? err.message
+                                        : 'Falha ao registrar resposta',
+                                    );
+                                  } finally {
+                                    setRevisaoRespondendo(null);
+                                  }
+                                }}
+                                disabled={revisaoRespondendo === ativ.id}
+                                className="mt-2 text-xs"
+                              >
+                                {revisaoRespondendo === ativ.id ? 'Enviando...' : 'Enviar Resposta'}
+                              </Button>
+                            </div>
+                          )}
+                        </div>
                         {/* 1. Materiais Sugeridos para a Atividade (Apenas os selecionados no orçamento + botão '+') */}
                         <div>
                           <div className="flex items-center justify-between mb-2">
@@ -787,6 +980,7 @@ export function PlanejamentoObra({ obraId, onObraAtualizada }: PlanejamentoObraP
                                 );
                                 setMaterialSelecionadoParaAdd('');
                               }}
+                              disabled={somenteLeitura}
                               className="h-6 text-[11px] px-2 gap-1 border-primary/40 text-primary hover:bg-primary/10"
                             >
                               <span>+</span> Adicionar Material
@@ -880,6 +1074,7 @@ export function PlanejamentoObra({ obraId, onObraAtualizada }: PlanejamentoObraP
                                             Number(e.target.value),
                                           )
                                         }
+                                        disabled={somenteLeitura}
                                         className="h-6 w-16 text-center text-xs p-1"
                                       />
                                       <span className="text-[10px] text-muted-foreground w-6">
@@ -890,8 +1085,9 @@ export function PlanejamentoObra({ obraId, onObraAtualizada }: PlanejamentoObraP
                                         onClick={() =>
                                           removerMaterial(ativ.id, matItem.materialId)
                                         }
+                                        disabled={somenteLeitura}
                                         title="Remover material da atividade"
-                                        className="text-muted-foreground hover:text-destructive px-1 text-xs"
+                                        className="text-muted-foreground hover:text-destructive px-1 text-xs disabled:opacity-50"
                                       >
                                         ✕
                                       </button>
@@ -919,6 +1115,7 @@ export function PlanejamentoObra({ obraId, onObraAtualizada }: PlanejamentoObraP
                                 );
                                 setEpiSelecionadoParaAdd('');
                               }}
+                              disabled={somenteLeitura}
                               className="h-6 text-[11px] px-2 gap-1 border-primary/40 text-primary hover:bg-primary/10"
                             >
                               <span>+</span> Adicionar EPI
@@ -1013,13 +1210,15 @@ export function PlanejamentoObra({ obraId, onObraAtualizada }: PlanejamentoObraP
                                           Number(e.target.value) || 1,
                                         )
                                       }
+                                      disabled={somenteLeitura}
                                       className="h-5 w-12 text-center text-[11px] p-0"
                                     />
                                     <button
                                       type="button"
                                       onClick={() => removerEpi(ativ.id, epiItem.epiId)}
+                                      disabled={somenteLeitura}
                                       title="Remover EPI"
-                                      className="text-muted-foreground hover:text-destructive ml-1"
+                                      className="text-muted-foreground hover:text-destructive ml-1 disabled:opacity-50"
                                     >
                                       ✕
                                     </button>
@@ -1061,7 +1260,8 @@ export function PlanejamentoObra({ obraId, onObraAtualizada }: PlanejamentoObraP
                                           eqItem.equipamentoId,
                                         )
                                       }
-                                      className="hover:text-destructive ml-1"
+                                      disabled={somenteLeitura}
+                                      className="hover:text-destructive ml-1 disabled:opacity-50"
                                     >
                                       ✕
                                     </button>
@@ -1149,7 +1349,8 @@ export function PlanejamentoObra({ obraId, onObraAtualizada }: PlanejamentoObraP
                                         onClick={() =>
                                           adicionarEquipamento(ativ.id, eq.id)
                                         }
-                                        className="w-full text-left px-2.5 py-2 text-xs hover:bg-primary/10 hover:text-primary transition-colors flex items-center justify-between gap-2 rounded group"
+                                        disabled={somenteLeitura}
+                                        className="w-full text-left px-2.5 py-2 text-xs hover:bg-primary/10 hover:text-primary transition-colors flex items-center justify-between gap-2 rounded group disabled:opacity-50 disabled:cursor-not-allowed"
                                       >
                                         <div className="flex-1 min-w-0">
                                           <p className="font-semibold text-foreground group-hover:text-primary truncate">
@@ -1196,26 +1397,34 @@ export function PlanejamentoObra({ obraId, onObraAtualizada }: PlanejamentoObraP
         </div>
 
         <div className="flex items-center gap-3">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => salvar(false)}
-            disabled={salvando}
-            className="text-xs"
-          >
-            {salvando ? 'Salvando...' : 'Salvar Planejamento'}
-          </Button>
+          {somenteLeitura ? (
+            <p className="text-xs text-muted-foreground italic">
+              👁 Visualização somente leitura — apenas administradores podem editar
+            </p>
+          ) : (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => salvar(false)}
+                disabled={salvando}
+                className="text-xs"
+              >
+                {salvando ? 'Salvando...' : 'Salvar Planejamento'}
+              </Button>
 
-          {/* O botão de disparo só aparece após todas as atividades serem distribuídas */}
-          {todasAtividadesDistribuidas && (
-            <Button
-              type="button"
-              onClick={() => salvar(true)}
-              disabled={salvando || disparando}
-              className="text-xs font-semibold"
-            >
-              {salvando ? 'Salvando...' : 'Salvar & Notificar Equipe via WhatsApp 📲'}
-            </Button>
+              {/* O botão de disparo só aparece após todas as atividades serem distribuídas */}
+              {todasAtividadesDistribuidas && (
+                <Button
+                  type="button"
+                  onClick={() => salvar(true)}
+                  disabled={salvando || disparando}
+                  className="text-xs font-semibold"
+                >
+                  {salvando ? 'Salvando...' : 'Salvar & Notificar Equipe via WhatsApp 📲'}
+                </Button>
+              )}
+            </>
           )}
 
           {/* Regra 4: O botão 'Concluir Obra' somente aparece após todas as atividades estarem concluídas */}

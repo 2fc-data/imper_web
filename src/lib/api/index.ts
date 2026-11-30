@@ -49,6 +49,10 @@ export {
   recusarOrcamentoPortal,
   listarObrasPortal,
   obterObraPortal,
+  avaliarAtividadePortal,
+  listarColaboradoresAtividadePortal,
+  avaliarColaboradorPortal,
+  solicitarRevisaoPortal,
   atualizarPerfil,
 } from './portal.js';
 export type {
@@ -60,9 +64,15 @@ export type {
   EnderecoPortal,
   ExecucaoPortal,
   EtapaPortal,
+  EtapaPortalDetalhe,
   AtividadePortal,
+  AtividadePortalDetalhe,
   StatusObraPortal,
   StatusExecucaoPortal,
+  SituacaoCronograma,
+  CronogramaAtividade,
+  AvaliarAtividadePortalInput,
+  ColaboradorAvaliavelPortal,
 } from './portal.js';
 
 // Usuarios

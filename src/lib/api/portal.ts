@@ -43,6 +43,23 @@ export interface ExecucaoPortal {
   status: StatusExecucaoPortal;
 }
 
+export type SituacaoCronograma =
+  | 'SEM_PREVISAO'
+  | 'CONCLUIDA_NO_PRAZO'
+  | 'CONCLUIDA_ADIANTADA'
+  | 'CONCLUIDA_ATRASADA'
+  | 'EM_DIA'
+  | 'ATRASADA';
+
+export interface CronogramaAtividade {
+  dataPrevista: string | null;
+  dataInicio: string | null;
+  dataConclusao: string | null;
+  diasAtraso: number | null;
+  diasAdiantamento: number | null;
+  situacao: SituacaoCronograma;
+}
+
 export interface AtividadePortal {
   id: string;
   descricao: string;
@@ -51,11 +68,29 @@ export interface AtividadePortal {
   execucoes: ExecucaoPortal[];
 }
 
+export interface AtividadePortalDetalhe extends AtividadePortal {
+  dataPrevista: string | null;
+  cronograma: CronogramaAtividade;
+  avaliacaoCliente: number | null;
+  comentarioAvaliacao: string | null;
+  avaliadoEm: string | null;
+  revisaoSolicitada: boolean;
+  revisaoMotivo: string | null;
+  revisaoSolicitadaEm: string | null;
+  revisaoResposta: string | null;
+  revisaoRespondidaEm: string | null;
+}
+
 export interface EtapaPortal {
   id: number;
   nome: string;
   ordem: number;
   atividades: AtividadePortal[];
+}
+
+export interface EtapaPortalDetalhe extends EtapaPortal {
+  janela: { inicio: string | null; fim: string | null };
+  atividades: AtividadePortalDetalhe[];
 }
 
 export interface ObraPortalItem {
@@ -71,6 +106,19 @@ export interface ObraPortalItem {
 export interface ObraPortalDetalhe extends ObraPortalItem {
   atendimentoId: number;
   createdAt: string;
+  etapas: EtapaPortalDetalhe[];
+}
+
+export interface AvaliarAtividadePortalInput {
+  nota: number;
+  comentario?: string;
+}
+
+export interface ColaboradorAvaliavelPortal {
+  colaboradorId: number;
+  nome: string;
+  nota: number | null;
+  avaliadoEm: string | null;
 }
 
 export interface AtendimentoPortalDetalhe extends AtendimentoItem {
@@ -119,6 +167,49 @@ export function listarObrasPortal(): Promise<ObraPortalItem[]> {
 
 export function obterObraPortal(id: number): Promise<ObraPortalDetalhe> {
   return api.get(`/portal/obras/${id}`);
+}
+
+export function avaliarAtividadePortal(
+  obraId: number,
+  atividadeId: string,
+  input: AvaliarAtividadePortalInput,
+): Promise<{ avaliacaoCliente: number | null }> {
+  return api.post(
+    `/portal/obras/${obraId}/atividades/${atividadeId}/avaliar`,
+    input,
+  );
+}
+
+export function listarColaboradoresAtividadePortal(
+  obraId: number,
+  atividadeId: string,
+): Promise<{ colaboradores: ColaboradorAvaliavelPortal[] }> {
+  return api.get(
+    `/portal/obras/${obraId}/atividades/${atividadeId}/colaboradores`,
+  );
+}
+
+export function avaliarColaboradorPortal(
+  obraId: number,
+  atividadeId: string,
+  colaboradorId: number,
+  nota: number,
+): Promise<{ colaboradorId: number; nota: number }> {
+  return api.put(
+    `/portal/obras/${obraId}/atividades/${atividadeId}/colaboradores/${colaboradorId}`,
+    { nota },
+  );
+}
+
+export function solicitarRevisaoPortal(
+  obraId: number,
+  atividadeId: string,
+  motivo: string,
+): Promise<{ revisaoSolicitada: boolean }> {
+  return api.post(
+    `/portal/obras/${obraId}/atividades/${atividadeId}/revisao`,
+    { motivo },
+  );
 }
 
 export function atualizarPerfil(
