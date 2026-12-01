@@ -7,6 +7,7 @@ import {
   type AtendimentoItem,
   type ServicoMarketing,
 } from '../../lib/api';
+import { formatarEnderecoCompleto } from '../../lib/format';
 import type { Urgencia } from '../../schemas';
 import {
   labelClasses,
@@ -151,12 +152,22 @@ export function PassoClienteServico({
         <select
           className={selectClasses}
           value={state.atendimentoId ?? ''}
-          onChange={(e) =>
-            set((s) => ({
-              ...s,
-              atendimentoId: e.target.value ? Number(e.target.value) : null,
-            }))
-          }
+          onChange={(e) => {
+            const id = e.target.value ? Number(e.target.value) : null;
+            const atendimento = atendimentos.find((a) => a.id === id);
+            set((s) => {
+              const novasObservacoes = atendimento?.descricao
+                ? s.observacoes
+                  ? `${s.observacoes}\n${atendimento.descricao}`
+                  : atendimento.descricao
+                : s.observacoes;
+              return {
+                ...s,
+                atendimentoId: id,
+                observacoes: novasObservacoes,
+              };
+            });
+          }}
         >
           <option value="">
             {listaVazia
@@ -165,8 +176,7 @@ export function PassoClienteServico({
           </option>
           {atendimentos.map((a) => (
             <option key={a.id} value={a.id}>
-              #{a.id} — {a.user?.nome ?? '—'} ·{' '}
-              {a.descricao ?? a.canal}
+              {a.user?.nome ?? '—'} - {formatarEnderecoCompleto(a.agendamentos?.[0]?.endereco ?? null) || 'Sem endereço'}
             </option>
           ))}
         </select>

@@ -3,10 +3,13 @@ import { CascataVocabulario } from './CascataVocabulario';
 import { EpisLinhaEditor } from './EpisLinhaEditor';
 import { MateriaisLinhaEditor } from './MateriaisLinhaEditor';
 import { brl } from '../../lib/format';
+import { formatarDistancia, formatarDuracao } from '../../lib/formato';
 import { InputMoeda } from '../ui/input-moeda';
 import {
+  getRotaAgendamento,
   listarTermos,
   type OpcaoCascata,
+  type RotaAgendamento,
 } from '../../lib/api';
 import {
   adicionarLinha,
@@ -48,7 +51,7 @@ interface Props {
  * 3. Atividades adicionadas (agrupadas por etapa+sub-serviço): cada atividade
  *    é um card-acordeão; ao expandir, cada linha expõe Medidas, Mão de obra,
  *    Produtos e EPIs.
- * 4. Totais: MO + Produtos + EPIs.
+ * 4. Totais: MO + Produtos + EPIs (+ distância da sede, informativa).
  *
  * Todos os selects são independentes entre si (cada um lista todas as
  * opções ativas, sem filtragem cruzada nem bloqueio).
@@ -124,6 +127,28 @@ export function PassoCobertura({ state, set, onSalvar, salvando, erroGlobal }: P
       vivo = false;
     };
   }, []);
+
+  // Distância sede → endereço do cliente (rota do agendamento). Informativa,
+  // exibida apenas em "4. Totais" quando disponível.
+  const [rota, setRota] = useState<RotaAgendamento | null>(null);
+  useEffect(() => {
+    const agendamentoId = state.agendamentoId;
+    if (agendamentoId == null) {
+      setRota(null);
+      return;
+    }
+    let vivo = true;
+    getRotaAgendamento(agendamentoId)
+      .then((r) => {
+        if (vivo) setRota(r);
+      })
+      .catch(() => {
+        if (vivo) setRota(null);
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [state.agendamentoId]);
 
   const temSelecao = cascata.etapaId != null && cascata.subServicoId != null;
 
@@ -804,6 +829,17 @@ export function PassoCobertura({ state, set, onSalvar, salvando, erroGlobal }: P
             <span className="text-muted-foreground">EPIs</span>
             <span>{brl(totais.valorEpis)}</span>
           </div>
+          {rota?.disponivel && rota.distanciaM != null ? (
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Distância da sede</span>
+              <span>
+                {formatarDistancia(rota.distanciaM)}
+                {rota.duracaoSeg != null
+                  ? ` · ~${formatarDuracao(rota.duracaoSeg)}`
+                  : ''}
+              </span>
+            </div>
+          ) : null}
           <div className="mt-1 flex justify-between border-t pt-1 text-base font-semibold">
             <span>Total</span>
             <span>{brl(totais.total)}</span>
