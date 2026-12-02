@@ -14,7 +14,6 @@ import {
   EpisSidebar,
   EquipamentosSidebar,
   FrotaKmSidebar,
-  FrotaLinksSidebar,
   FrotaSidebar,
   ManutencoesSidebar,
   ManutencoesVeiculosSidebar,

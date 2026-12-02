@@ -3,6 +3,7 @@ import { MateriaisAnalyticsDashboard } from '../components/analytics/MateriaisAn
 import { RecordsFilter } from '../components/RecordsFilter';
 import { ListaComprasView } from '../components/compras/ListaComprasView';
 import { Button } from '../components/ui/button';
+import { inputClasses as inputCls } from '../components/ui/form-classes';
 import { SearchInput } from '../components/ui/search-input';
 import {
   Card,
@@ -194,8 +195,6 @@ function MaterialForm({
   fornecedores,
   categorias,
 }: MaterialFormProps) {
-  const inputCls =
-    'w-full rounded-lg border border-input bg-background px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring';
   return (
     <form
       onSubmit={onSubmit}

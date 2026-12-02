@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { SearchInput } from '../components/ui/search-input';
+import { inputClasses as campoInput, labelClasses as campoLabel } from '../components/ui/form-classes';
 import {
   type AgendamentoItem,
   type AtendimentoItem,
@@ -39,14 +40,6 @@ const rotulosTipo: Record<TipoAgendamento, string> = {
   ORCAMENTO: 'Orçamento',
   RETORNO: 'Retorno',
   REUNIAO: 'Reunião',
-};
-
-const rotulosStatus: Record<StatusAgendamento, string> = {
-  PENDENTE: 'Pendente',
-  CONFIRMADO: 'Confirmado',
-  REALIZADO: 'Realizado',
-  CANCELADO: 'Cancelado',
-  NAO_COMPARECEU: 'Não compareceu',
 };
 
 const corStatus: Record<StatusAgendamento, string> = {
@@ -877,10 +870,6 @@ interface NovoAgendamentoFormProps {
   onSuccess: () => void;
   onCancel: () => void;
 }
-
-const campoInput =
-  'w-full rounded-lg border border-input bg-background px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring';
-const campoLabel = 'text-xs font-semibold text-foreground';
 
 export function NovoAgendamentoForm({
   onSuccess,

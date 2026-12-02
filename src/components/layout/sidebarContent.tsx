@@ -152,11 +152,7 @@ export function FrotaSidebar({
   );
 }
 
-export function FrotaLinksSidebar({
-  paginaAtiva,
-  viewAtiva,
-  onNavegar,
-}: {
+export function FrotaLinksSidebar(_props: {
   paginaAtiva?: 'veiculos' | 'frota-km' | 'abastecimentos' | 'manutencoes-veiculos';
   viewAtiva?: 'analises' | 'lista' | 'novo';
   onNavegar?: (view: 'analises' | 'lista' | 'novo') => void;

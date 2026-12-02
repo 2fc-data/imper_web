@@ -115,13 +115,18 @@ function criarCatalogoApi<T extends CatalogoItem>(recurso: RecursoCatalogo): Cat
     listar: (tipoInsumo) => listarRecurso(recurso, tipoInsumo) as Promise<T[]>,
 
     criar: async (input, tipoInsumo) => {
-      const { id, createdAt, updatedAt, ...data } = input as Record<string, unknown>;
+      const data = { ...(input as Record<string, unknown>) };
+      delete data.id;
+      delete data.createdAt;
+      delete data.updatedAt;
       const qs = new URLSearchParams({ tipoInsumo: tipoInsumo });
       return api.post<T>(`/catalogos/${recurso}?${qs.toString()}`, data);
     },
 
     atualizar: async (id, input, tipoInsumo) => {
-      const { createdAt, updatedAt, ...data } = input as Record<string, unknown>;
+      const data = { ...(input as Record<string, unknown>) };
+      delete data.createdAt;
+      delete data.updatedAt;
       const qs = new URLSearchParams(tipoInsumo ? { tipoInsumo } : {});
       return api.put<T>(`/catalogos/${recurso}/${id}?${qs.toString()}`, data);
     },

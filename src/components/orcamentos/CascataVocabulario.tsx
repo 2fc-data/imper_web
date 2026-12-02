@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   listarEtapas,
   listarServicos,
@@ -56,6 +56,11 @@ export function CascataVocabulario({
   const [verbos, setVerbos] = useState<OpcaoCascata[]>([]);
   const [objetos, setObjetos] = useState<OpcaoCascata[]>([]);
 
+  const valorRef = useRef(valor);
+  valorRef.current = valor;
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+
   const nomeEtapa = (id: number): string =>
     etapas.find((e) => e.id === id)?.nome ?? `#${id}`;
 
@@ -106,11 +111,12 @@ export function CascataVocabulario({
         if (!vivo) return;
         const ativos = r.filter((s) => s.ativo);
         setServicosMarketing(ativos);
-        if (valor.subServicoId != null) {
-          const encontrado = ativos.find((s) => s.id === valor.subServicoId);
-          if (encontrado && valor.subServicoNome !== encontrado.titulo) {
-            onChange({
-              ...valor,
+        const atual = valorRef.current;
+        if (atual.subServicoId != null) {
+          const encontrado = ativos.find((s) => s.id === atual.subServicoId);
+          if (encontrado && atual.subServicoNome !== encontrado.titulo) {
+            onChangeRef.current({
+              ...atual,
               subServicoNome: encontrado.titulo,
             });
           }
@@ -127,8 +133,8 @@ export function CascataVocabulario({
     if (!usarServicosMarketing || valor.subServicoId == null) return;
     const encontrado = servicosMarketing.find((s) => s.id === valor.subServicoId);
     if (encontrado && valor.subServicoNome !== encontrado.titulo) {
-      onChange({
-        ...valor,
+      onChangeRef.current({
+        ...valorRef.current,
         subServicoNome: encontrado.titulo,
       });
     }
@@ -184,12 +190,9 @@ export function CascataVocabulario({
 
   const mudarSub = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const id = e.target.value ? Number(e.target.value) : null;
-    let nome: string | null = null;
-    if (usarServicosMarketing) {
-      nome = servicosMarketing.find((x) => x.id === id)?.titulo ?? null;
-    } else {
-      nome = subs.find((x) => x.id === id)?.nome ?? null;
-    }
+    const nome = usarServicosMarketing
+      ? (servicosMarketing.find((x) => x.id === id)?.titulo ?? null)
+      : (subs.find((x) => x.id === id)?.nome ?? null);
     onChange({ ...valor, subServicoId: id, subServicoNome: nome });
   };
 
