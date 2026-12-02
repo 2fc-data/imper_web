@@ -38,6 +38,21 @@ export interface AtividadeInput {
   linhas: LinhaInput[];
 }
 
+export type CategoriaDespesaAdicional =
+  | 'HOSPEDAGEM'
+  | 'ALIMENTACAO'
+  | 'COMBUSTIVEL'
+  | 'LOCACAO_VEICULO';
+
+export interface DespesaAdicionalInput {
+  categoria: CategoriaDespesaAdicional;
+  descricao: string;
+  /** pernoites, refeições, litros ou diárias */
+  quantidade: number;
+  /** valor por unidade (noite, refeição, litro, diária) */
+  valorUnitario: number;
+}
+
 export interface FichaInput {
   areaPisoM2?: number | null;
   areaParedeM2?: number | null;
@@ -69,6 +84,7 @@ export interface CriarOrcamentoInput {
   validade?: string;
   ficha?: FichaInput;
   atividades: AtividadeInput[];
+  despesas?: DespesaAdicionalInput[];
 }
 
 export interface OrcamentoAdminItem {
@@ -204,6 +220,16 @@ export interface OrcamentoAtividadeRow {
   epis?: OrcamentoAtividadeEpiRow[];
 }
 
+export interface OrcamentoDespesaAdicionalRow {
+  id: number;
+  ordem: number;
+  categoria: CategoriaDespesaAdicional;
+  descricao: string;
+  quantidade: string | number;
+  valorUnitario: string | number;
+  valorTotal: string | number;
+}
+
 export interface OrcamentoObraFichaDetalhe {
   id?: number;
   orcamentoId?: number;
@@ -232,6 +258,7 @@ export interface OrcamentoAdminDetalhe extends OrcamentoAdminItem {
   servicoMarketingId: number | null;
   ficha: OrcamentoObraFichaDetalhe | null;
   atividades: OrcamentoAtividadeRow[];
+  despesas?: OrcamentoDespesaAdicionalRow[];
 }
 
 export async function obterOrcamentoAdminDetalhe(

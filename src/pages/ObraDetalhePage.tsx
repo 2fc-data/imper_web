@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+import { GanttCronograma } from '../components/obras/GanttCronograma';
 import { PlanejamentoObra } from '../components/obras/PlanejamentoObra';
 import {
   Card,
@@ -13,7 +14,9 @@ import { Button } from '../components/ui/button';
 import { InputMoeda } from '../components/ui/input-moeda';
 import { api } from '../lib/api';
 import { listarExecucoes, type ExecucaoAtividadeItem } from '../lib/api';
+import { obterPlanejamentoObra, type DadosPlanejamentoObra } from '../lib/api/planejamento';
 import { brl } from '../lib/format';
+import { atividadesDePlanejamento } from '../lib/gantt';
 
 // ── Types ──────────────────────────────────────────────────────────────────
 interface ObraMaterial { id: string; material: { nome: string }; quantidade: number; custoUnitario: number }
@@ -123,6 +126,74 @@ function AbaEscopo({ etapas }: { etapas: ObraEtapa[] }) {
           </CardContent>
         </Card>
       ))}
+    </div>
+  );
+}
+
+// ── Aba Cronograma ────────────────────────────────────────────────────────
+function AbaCronograma({ obraId }: { obraId: number }) {
+  const [dados, setDados] = useState<DadosPlanejamentoObra | null>(null);
+  const [carregando, setCarregando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+
+  const carregar = useCallback(async () => {
+    setCarregando(true);
+    setErro(null);
+    try {
+      const res = await obterPlanejamentoObra(obraId);
+      setDados(res);
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Erro ao carregar cronograma');
+    } finally {
+      setCarregando(false);
+    }
+  }, [obraId]);
+
+  // Busca uma única vez, na primeira abertura da aba (dados do Planejamento
+  // já carregados não são requisitados de novo).
+  const buscouRef = useRef(false);
+  useEffect(() => {
+    if (buscouRef.current) return;
+    buscouRef.current = true;
+    void carregar();
+  }, [carregar]);
+
+  if (carregando && !dados)
+    return (
+      <div className="space-y-3 pt-4" aria-busy="true" aria-label="Carregando cronograma">
+        <div className="h-8 w-64 animate-pulse rounded bg-muted" />
+        <div className="h-48 animate-pulse rounded-xl bg-muted" />
+        <div className="h-8 w-40 animate-pulse rounded bg-muted" />
+      </div>
+    );
+
+  if (erro)
+    return (
+      <Card className="mt-4">
+        <CardContent className="py-8 text-center">
+          <p className="text-sm text-destructive">{erro}</p>
+          <Button variant="outline" className="mt-4" onClick={() => void carregar()}>
+            Tentar novamente
+          </Button>
+        </CardContent>
+      </Card>
+    );
+
+  const atividades = dados ? atividadesDePlanejamento(dados.obra.etapas) : [];
+
+  return (
+    <div className="pt-4">
+      <GanttCronograma
+        atividades={atividades}
+        vazio={
+          <div className="space-y-1">
+            <p>Nenhuma atividade com dados de cronograma ainda.</p>
+            <p className="text-xs text-muted-foreground">
+              Defina as datas na aba &quot;Planejamento da Execução&quot; para que elas apareçam aqui.
+            </p>
+          </div>
+        }
+      />
     </div>
   );
 }
@@ -505,7 +576,7 @@ export function ObraDetalhePage() {
   const [comparacao, setComparacao] = useState<Comparacao | null>(null);
   const [loading, setLoading] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
-  const [aba, setAba] = useState<'escopo' | 'execucao' | 'aditivos' | 'planejamento'>(
+  const [aba, setAba] = useState<'escopo' | 'execucao' | 'aditivos' | 'planejamento' | 'cronograma'>(
     searchParams.get('aba') === 'planejamento' ? 'planejamento' : 'escopo',
   );
   const [modalAditivo, setModalAditivo] = useState(false);
@@ -691,6 +762,9 @@ export function ObraDetalhePage() {
         <AbaBtn ativa={aba === 'planejamento'} onClick={() => setAba('planejamento')}>
           📅 Planejamento da Execução
         </AbaBtn>
+        <AbaBtn ativa={aba === 'cronograma'} onClick={() => setAba('cronograma')}>
+          📊 Cronograma
+        </AbaBtn>
         <AbaBtn ativa={aba === 'escopo'} onClick={() => setAba('escopo')}>
           Escopo & Etapas {totalEtapas > 0 && <span className="ml-1 text-xs text-muted-foreground">({totalEtapas})</span>}
         </AbaBtn>
@@ -706,6 +780,7 @@ export function ObraDetalhePage() {
       {aba === 'planejamento' && (
         <PlanejamentoObra obraId={obra.id} onObraAtualizada={carregar} />
       )}
+      {aba === 'cronograma' && <AbaCronograma obraId={obra.id} />}
       {aba === 'escopo' && <AbaEscopo etapas={obra.etapas} />}
       {aba === 'execucao' && (
         <AbaExecucao obraId={obra.id} />

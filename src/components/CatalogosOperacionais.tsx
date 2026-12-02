@@ -37,7 +37,20 @@ type ItemLookup = CatalogoItem & {
   email?: string | null;
   codigoHex?: string | null;
   requerObra?: boolean;
+  /** Só em cores: tipos de insumo aos quais a cor pode ser atribuída. */
+  tiposInsumo?: TipoInsumo[];
 };
+
+/** Cores trazem `tiposInsumo` (múltiplos); os demais usam `tipoInsumo` único. */
+function tiposDoItem(item: ItemLookup): TipoInsumo[] {
+  if (item.tiposInsumo && item.tiposInsumo.length > 0) return item.tiposInsumo;
+  return item.tipoInsumo ? [item.tipoInsumo] : [];
+}
+
+/** Cores são o único catálogo que carrega a lista `tiposInsumo`. */
+function itemTemMultiplosTipos(item: ItemLookup): boolean {
+  return Array.isArray(item.tiposInsumo);
+}
 
 interface CrudApi {
   criar: (input: Record<string, unknown>, tipoInsumo: TipoInsumo) => Promise<unknown>;
@@ -94,13 +107,21 @@ function ModalEditarLookup({
 }) {
   const [nome, setNome] = useState(item.nome);
   const [descricao, setDescricao] = useState(item.descricao ?? '');
-  const [tipoInsumo, setTipoInsumo] = useState<TipoInsumo>(item.tipoInsumo);
+  const multiplosTipos = itemTemMultiplosTipos(item);
+  const [tipoInsumo, setTipoInsumo] = useState<TipoInsumo>(
+    item.tipoInsumo ?? tiposDoItem(item)[0] ?? tiposPermitidos[0] ?? 'MATERIAL',
+  );
+  const [tiposInsumo, setTiposInsumo] = useState<TipoInsumo[]>(tiposDoItem(item));
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
   async function salvar(e: React.FormEvent) {
     e.preventDefault();
     if (!nome.trim()) return;
+    if (multiplosTipos && tiposInsumo.length === 0) {
+      setErr('Selecione ao menos um tipo de insumo.');
+      return;
+    }
     setBusy(true);
     setErr(null);
     try {
@@ -109,7 +130,11 @@ function ModalEditarLookup({
         {
           nome: nome.trim(),
           descricao: descricao.trim() || undefined,
-          ...(tipoFixo ? {} : { tipoInsumo }),
+          ...(multiplosTipos
+            ? { tiposInsumo }
+            : tipoFixo
+              ? {}
+              : { tipoInsumo }),
         },
         tipoFixo ?? tipoInsumo,
       );
@@ -129,7 +154,44 @@ function ModalEditarLookup({
         className="w-full max-w-md space-y-4 rounded-xl border bg-background p-6 shadow-xl"
       >
         <h3 className="text-lg font-bold">Editar Item</h3>
-        {!tipoFixo && tiposPermitidos.length > 1 && (
+        {multiplosTipos && (
+          <div className="space-y-2">
+            <Label>Tipos de insumo</Label>
+            <div className="flex flex-wrap gap-2 pt-1">
+              {Array.from(
+                new Set([...tiposPermitidos, ...(item.tiposInsumo ?? [])]),
+              ).map((t) => {
+                const marcado = tiposInsumo.includes(t);
+                return (
+                  <label
+                    key={t}
+                    className={cn(
+                      'inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-all',
+                      marcado
+                        ? 'border-primary bg-primary text-primary-foreground'
+                        : 'border-border bg-card text-muted-foreground hover:bg-accent',
+                    )}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={marcado}
+                      onChange={() =>
+                        setTiposInsumo((prev) =>
+                          prev.includes(t)
+                            ? prev.filter((x) => x !== t)
+                            : [...prev, t],
+                        )
+                      }
+                      className="h-3.5 w-3.5 accent-current"
+                    />
+                    {TIPO_LABEL[t]}
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+        )}
+        {!multiplosTipos && !tipoFixo && tiposPermitidos.length > 1 && (
           <div className="space-y-2">
             <Label>Tipo de insumo</Label>
             <select
@@ -233,11 +295,15 @@ function LinhaLookup({
           >
             {item.ativo ? 'Ativo' : 'Inativo'}
           </span>
-          {!tipoFixo && (
-            <span className="rounded-full bg-sky-500/10 px-2 py-0.5 text-xs font-medium text-sky-600">
-              {TIPO_LABEL[item.tipoInsumo]}
-            </span>
-          )}
+          {!tipoFixo &&
+            tiposDoItem(item).map((t) => (
+              <span
+                key={t}
+                className="rounded-full bg-sky-500/10 px-2 py-0.5 text-xs font-medium text-sky-600"
+              >
+                {TIPO_LABEL[t]}
+              </span>
+            ))}
         </div>
         {item.descricao && (
           <span className="text-xs text-muted-foreground">{item.descricao}</span>
@@ -305,6 +371,7 @@ function CardCatalogo<T extends ItemLookup>({
   bloqueadoQuandoTipoAtivo?: boolean;
 }) {
   const tipoFixo = RECURSO_TIPO_FIXO[recurso];
+  const ehCor = recurso === 'cores';
   const tiposPermitidos = tipos ?? RECURSO_TIPOS_PERMITIDOS[recurso] ?? [];
   const [form, setForm] = useState<Record<string, unknown>>({
     nome: '',
@@ -313,6 +380,7 @@ function CardCatalogo<T extends ItemLookup>({
   const [tipoInsumoForm, setTipoInsumoForm] = useState<TipoInsumo | ''>(
     tipoFixo ?? '',
   );
+  const [tiposInsumoForm, setTiposInsumoForm] = useState<TipoInsumo[]>([]);
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
@@ -321,7 +389,12 @@ function CardCatalogo<T extends ItemLookup>({
   async function criar() {
     const nome = String(form.nome ?? '').trim();
     if (!nome) return;
-    if (!tipoEfetivo) {
+    if (ehCor) {
+      if (tiposInsumoForm.length === 0) {
+        setErr('Selecione ao menos um tipo de insumo');
+        return;
+      }
+    } else if (!tipoEfetivo) {
       setErr('Selecione o tipo de insumo');
       return;
     }
@@ -333,11 +406,12 @@ function CardCatalogo<T extends ItemLookup>({
         descricao: form.descricao || undefined,
       };
       await APIS[recurso].criar(
-        { ...base, nome },
-        tipoEfetivo,
+        { ...base, nome, ...(ehCor ? { tiposInsumo: tiposInsumoForm } : {}) },
+        tipoEfetivo ?? tiposInsumoForm[0] ?? 'MATERIAL',
       );
       setForm({ nome: '', descricao: '' });
       if (!tipoFixo) setTipoInsumoForm('');
+      if (ehCor) setTiposInsumoForm([]);
       await aoSalvar();
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Falha ao cadastrar');
@@ -367,7 +441,42 @@ function CardCatalogo<T extends ItemLookup>({
             />
           </div>
           {formularioExtra?.(form, setForm)}
-          {!tipoFixo && tiposPermitidos.length > 0 && (
+          {!tipoFixo && ehCor && (
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label>Tipos de insumo</Label>
+              <div className="flex flex-wrap gap-2 pt-1">
+                {tiposPermitidos.map((t) => {
+                  const marcado = tiposInsumoForm.includes(t);
+                  return (
+                    <label
+                      key={t}
+                      className={cn(
+                        'inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-all',
+                        marcado
+                          ? 'border-primary bg-primary text-primary-foreground'
+                          : 'border-border bg-card text-muted-foreground hover:bg-accent',
+                      )}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={marcado}
+                        onChange={() =>
+                          setTiposInsumoForm((prev) =>
+                            prev.includes(t)
+                              ? prev.filter((x) => x !== t)
+                              : [...prev, t],
+                          )
+                        }
+                        className="h-3.5 w-3.5 accent-current"
+                      />
+                      {TIPO_LABEL[t]}
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+          {!tipoFixo && !ehCor && tiposPermitidos.length > 0 && (
             <div className="space-y-1.5">
               <Label>Tipo de insumo</Label>
               <select
@@ -421,7 +530,10 @@ function CardCatalogo<T extends ItemLookup>({
               extra={
                 mostrarTipoNaLinha && (
                   <span className="text-xs text-muted-foreground">
-                    Tipo: {TIPO_LABEL[item.tipoInsumo]}
+                    Tipos:{' '}
+                    {tiposDoItem(item)
+                      .map((t) => TIPO_LABEL[t])
+                      .join(', ') || '—'}
                   </span>
                 )
               }

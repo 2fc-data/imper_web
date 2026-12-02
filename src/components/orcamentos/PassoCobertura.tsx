@@ -3,20 +3,17 @@ import { CascataVocabulario } from './CascataVocabulario';
 import { EpisLinhaEditor } from './EpisLinhaEditor';
 import { MateriaisLinhaEditor } from './MateriaisLinhaEditor';
 import { brl } from '../../lib/format';
-import { formatarDistancia, formatarDuracao } from '../../lib/formato';
 import { InputMoeda } from '../ui/input-moeda';
-import {
-  getRotaAgendamento,
-  listarTermos,
-  type OpcaoCascata,
-  type RotaAgendamento,
-} from '../../lib/api';
+import { listarTermos, type OpcaoCascata } from '../../lib/api';
 import {
   adicionarLinha,
   atualizarLinha,
   btnPrimarioClasses,
+  btnSecundarioClasses,
   cascataVazia,
   cardClasses,
+  despesaCompleta,
+  despesaPreenchida,
   inputClasses,
   labelClasses,
   linhaDaCascata,
@@ -28,10 +25,12 @@ import {
   textareaClasses,
   totaisDoEstado,
   type AtualizarEstado,
+  type DespesaAdicionalForm,
   type LinhaForm,
   type ValorCascata,
   type WizardState,
 } from './tipos';
+import type { CategoriaDespesaAdicional } from '../../lib/api';
 
 interface Props {
   state: WizardState;
@@ -51,7 +50,14 @@ interface Props {
  * 3. Atividades adicionadas (agrupadas por etapa+sub-serviço): cada atividade
  *    é um card-acordeão; ao expandir, cada linha expõe Medidas, Mão de obra,
  *    Produtos e EPIs.
- * 4. Totais: MO + Produtos + EPIs (+ distância da sede, informativa).
+ * 4. Despesas adicionais: card-acordeão fechado por padrão; ao expandir,
+ *    blocos por categoria (Hospedagem, Alimentação, Combustível, Locação de
+ *    veículos); cada bloco aceita várias linhas (descrição + quantidade +
+ *    valor unitário).
+ * 5.Total: MO + Produtos + EPIs + Despesas.
+ *
+ * A distância da sede (rota do agendamento) é informativa e exibida no card
+ * "Visita Técnica Agendada" do modal de atendimento.
  *
  * Todos os selects são independentes entre si (cada um lista todas as
  * opções ativas, sem filtragem cruzada nem bloqueio).
@@ -64,6 +70,8 @@ export function PassoCobertura({ state, set, onSalvar, salvando, erroGlobal }: P
   const [titulo, setTitulo] = useState('');
   const [descricao, setDescricao] = useState('');
   const [abertas, setAbertas] = useState<Set<string>>(new Set());
+  // card "4. Despesas adicionais" inicia fechado (acordeão)
+  const [despesasAbertas, setDespesasAbertas] = useState(false);
   const [editandoKey, setEditandoKey] = useState<string | null>(null);
   const [editForm, setEditForm] = useState<Partial<LinhaForm>>({});
   const [errosEdicao, setErrosEdicao] = useState<{
@@ -128,28 +136,6 @@ export function PassoCobertura({ state, set, onSalvar, salvando, erroGlobal }: P
     };
   }, []);
 
-  // Distância sede → endereço do cliente (rota do agendamento). Informativa,
-  // exibida apenas em "4. Totais" quando disponível.
-  const [rota, setRota] = useState<RotaAgendamento | null>(null);
-  useEffect(() => {
-    const agendamentoId = state.agendamentoId;
-    if (agendamentoId == null) {
-      setRota(null);
-      return;
-    }
-    let vivo = true;
-    getRotaAgendamento(agendamentoId)
-      .then((r) => {
-        if (vivo) setRota(r);
-      })
-      .catch(() => {
-        if (vivo) setRota(null);
-      });
-    return () => {
-      vivo = false;
-    };
-  }, [state.agendamentoId]);
-
   const temSelecao = cascata.etapaId != null && cascata.subServicoId != null;
 
   const totais = totaisDoEstado(state);
@@ -213,6 +199,68 @@ export function PassoCobertura({ state, set, onSalvar, salvando, erroGlobal }: P
 
   const nomeDeOpcao = (lista: OpcaoCascata[], id: number | null) =>
     id == null ? null : (lista.find((o) => o.id === id)?.nome ?? null);
+
+  // ---------- despesas adicionais (card 4) ----------
+  const CATEGORIAS_DESPESA: {
+    categoria: CategoriaDespesaAdicional;
+    titulo: string;
+    rotuloQtd: string;
+    rotuloValor: string;
+    placeholderDescricao: string;
+  }[] = [
+    {
+      categoria: 'HOSPEDAGEM',
+      titulo: 'Hospedagem',
+      rotuloQtd: 'Nº de pernoites',
+      rotuloValor: 'Valor por noite',
+      placeholderDescricao: 'Ex.: Hotel perto da obra',
+    },
+    {
+      categoria: 'ALIMENTACAO',
+      titulo: 'Alimentação',
+      rotuloQtd: 'Qtd. de refeições',
+      rotuloValor: 'Valor por refeição',
+      placeholderDescricao: 'Ex.: Café da manhã / Almoço / Jantar',
+    },
+    {
+      categoria: 'COMBUSTIVEL',
+      titulo: 'Combustível',
+      rotuloQtd: 'Litros',
+      rotuloValor: 'Valor por litro',
+      placeholderDescricao: 'Ex.: Gasolina da van',
+    },
+    {
+      categoria: 'LOCACAO_VEICULO',
+      titulo: 'Locação de veículos',
+      rotuloQtd: 'Nº de diárias',
+      rotuloValor: 'Valor por diária',
+      placeholderDescricao: 'Ex.: Caminhão 3/4',
+    },
+  ];
+
+  const adicionarDespesa = (categoria: CategoriaDespesaAdicional) =>
+    set((s) => ({
+      ...s,
+      despesas: [
+        ...s.despesas,
+        { categoria, descricao: '', quantidade: null, valorUnitario: null },
+      ],
+    }));
+
+  const atualizarDespesa = (
+    idx: number,
+    patch: Partial<DespesaAdicionalForm>,
+  ) =>
+    set((s) => ({
+      ...s,
+      despesas: s.despesas.map((d, i) => (i === idx ? { ...d, ...patch } : d)),
+    }));
+
+  const removerDespesa = (idx: number) =>
+    set((s) => ({
+      ...s,
+      despesas: s.despesas.filter((_, i) => i !== idx),
+    }));
 
   const adicionar = () => {
     const novosErros: {
@@ -815,7 +863,163 @@ export function PassoCobertura({ state, set, onSalvar, salvando, erroGlobal }: P
       </div>
 
       <div className={cardClasses}>
-        <h3 className="mb-3 text-sm font-semibold">4. Totais</h3>
+        <button
+          type="button"
+          aria-expanded={despesasAbertas}
+          aria-controls="painel-despesas-adicionais"
+          className="flex w-full items-center justify-between gap-2 text-left"
+          onClick={() => setDespesasAbertas((v) => !v)}
+        >
+          <span className="text-sm font-semibold">4. Despesas adicionais</span>
+          <span className="flex items-center gap-2 whitespace-nowrap">
+            {state.despesas.length > 0 ? (
+              <span className="text-xs text-muted-foreground">
+                {state.despesas.length}{' '}
+                {state.despesas.length === 1 ? 'despesa' : 'despesas'} ·{' '}
+                {brl(totais.valorDespesas)}
+              </span>
+            ) : null}
+            <span className="text-4xl leading-none text-muted-foreground">
+              {despesasAbertas ? '▾' : '▸'}
+            </span>
+          </span>
+        </button>
+
+        {despesasAbertas ? (
+          <div id="painel-despesas-adicionais">
+        <p className="mb-3 mt-3 text-xs text-muted-foreground">
+          Custos do job que não são cobertura direta (hospedagem, alimentação,
+          combustível, locação de veículos). Somam no total do orçamento.
+        </p>
+        <div className="flex flex-col gap-4">
+          {CATEGORIAS_DESPESA.map((cat) => {
+            const linhasCat = state.despesas
+              .map((d, i) => ({ d, i }))
+              .filter(({ d }) => d.categoria === cat.categoria);
+            const subtotalCat = linhasCat.reduce(
+              (acc, { d }) =>
+                acc +
+                (d.quantidade != null && d.valorUnitario != null
+                  ? d.quantidade * d.valorUnitario
+                  : 0),
+              0,
+            );
+            return (
+              <div
+                key={cat.categoria}
+                className="rounded-lg border border-border/80 bg-muted/40 p-3 shadow-xs"
+              >
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <span className={labelClasses}>{cat.titulo}</span>
+                  {subtotalCat > 0 ? (
+                    <span className="text-xs font-medium text-muted-foreground">
+                      {brl(subtotalCat)}
+                    </span>
+                  ) : null}
+                </div>
+
+                {linhasCat.length === 0 ? (
+                  <p className="mb-2 text-xs text-muted-foreground">
+                    Nenhuma despesa de {cat.titulo.toLowerCase()} ainda.
+                  </p>
+                ) : (
+                  <ul className="mb-2 flex flex-col gap-2">
+                    {linhasCat.map(({ d, i }) => (
+                      <li
+                        key={i}
+                        className="grid gap-2 sm:grid-cols-[1fr_auto_auto_auto] sm:items-end"
+                      >
+                        <label className="flex flex-col gap-1">
+                          <span className="text-[10px] text-muted-foreground">
+                            Descrição
+                          </span>
+                          <input
+                            className={inputClasses}
+                            type="text"
+                            maxLength={200}
+                            placeholder={cat.placeholderDescricao}
+                            value={d.descricao}
+                            onChange={(e) =>
+                              atualizarDespesa(i, { descricao: e.target.value })
+                            }
+                          />
+                        </label>
+                        <label className="flex flex-col gap-1">
+                          <span className="text-[10px] text-muted-foreground">
+                            {cat.rotuloQtd}
+                          </span>
+                          <input
+                            className={`${inputClasses} w-28`}
+                            type="number"
+                            min={0}
+                            step="any"
+                            placeholder="0"
+                            value={d.quantidade ?? ''}
+                            onChange={(e) =>
+                              atualizarDespesa(i, {
+                                quantidade: numero(e.target.value),
+                              })
+                            }
+                          />
+                        </label>
+                        <label className="flex flex-col gap-1">
+                          <span className="text-[10px] text-muted-foreground">
+                            {cat.rotuloValor}
+                          </span>
+                          <span className="w-36">
+                            <InputMoeda
+                              id={`despesa-valor-${i}`}
+                              value={d.valorUnitario ?? undefined}
+                              onChange={(v) =>
+                                atualizarDespesa(i, { valorUnitario: v ?? null })
+                              }
+                            />
+                          </span>
+                        </label>
+                        <div className="flex items-center gap-2">
+                          <span className="w-24 text-right text-sm font-medium">
+                            {d.quantidade != null && d.valorUnitario != null
+                              ? brl(d.quantidade * d.valorUnitario)
+                              : '—'}
+                          </span>
+                          <button
+                            type="button"
+                            aria-label={`Remover despesa de ${cat.titulo}`}
+                            className="rounded-lg border border-input px-2 py-2 text-sm shadow-sm hover:bg-muted"
+                            onClick={() => removerDespesa(i)}
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                <button
+                  type="button"
+                  className={btnSecundarioClasses}
+                  onClick={() => adicionarDespesa(cat.categoria)}
+                >
+                  + Adicionar em {cat.titulo.toLowerCase()}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+        <p className="mt-3 text-xs text-muted-foreground">
+          Linhas incompletas (sem descrição, quantidade ou valor) são ignoradas
+          ao salvar.
+          {state.despesas.some((d) => despesaPreenchida(d) && !despesaCompleta(d))
+            ? ' Há despesas preenchidas parcialmente.'
+            : ''}
+        </p>
+          </div>
+        ) : null}
+      </div>
+
+      <div className={cardClasses}>
+        <h3 className="mb-3 text-sm font-semibold">5.Total</h3>
         <div className="flex flex-col gap-1 text-sm">
           <div className="flex justify-between">
             <span className="text-muted-foreground">Mão de obra</span>
@@ -829,17 +1033,10 @@ export function PassoCobertura({ state, set, onSalvar, salvando, erroGlobal }: P
             <span className="text-muted-foreground">EPIs</span>
             <span>{brl(totais.valorEpis)}</span>
           </div>
-          {rota?.disponivel && rota.distanciaM != null ? (
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Distância da sede</span>
-              <span>
-                {formatarDistancia(rota.distanciaM)}
-                {rota.duracaoSeg != null
-                  ? ` · ~${formatarDuracao(rota.duracaoSeg)}`
-                  : ''}
-              </span>
-            </div>
-          ) : null}
+          <div className="flex justify-between">
+            <span className="text-muted-foreground">Despesas adicionais</span>
+            <span>{brl(totais.valorDespesas)}</span>
+          </div>
           <div className="mt-1 flex justify-between border-t pt-1 text-base font-semibold">
             <span>Total</span>
             <span>{brl(totais.total)}</span>

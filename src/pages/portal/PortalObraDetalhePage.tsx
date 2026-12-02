@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { AvaliacaoEstrelas } from '../../components/obras/AvaliacaoEstrelas';
 import { CronogramaInfo } from '../../components/obras/CronogramaInfo';
+import { GanttCronograma } from '../../components/obras/GanttCronograma';
 import { Button } from '../../components/ui/button';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import {
@@ -28,6 +29,7 @@ import {
   formatarDataHora,
   formatarEnderecoObra,
 } from '../../lib/format';
+import { atividadesDePortal, janelasDePortal } from '../../lib/gantt';
 import {
   progressoObra,
   statusAtividadePortal,
@@ -474,6 +476,26 @@ export default function PortalObraDetalhePage() {
                 <div className="mb-1 text-muted-foreground">Progresso</div>
                 {resumoProgresso(obra)}
               </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-normal text-muted-foreground">
+                Cronograma
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <GanttCronograma
+                atividades={atividadesDePortal(etapas)}
+                janelasEtapa={janelasDePortal(etapas)}
+                vazio={
+                  <p className="text-sm text-muted-foreground">
+                    O cronograma será exibido assim que as datas forem definidas
+                    pela nossa equipe.
+                  </p>
+                }
+              />
             </CardContent>
           </Card>
 

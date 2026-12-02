@@ -258,8 +258,11 @@ export type {
   OrcamentoAdminItem,
   OrcamentoAdminDetalhe,
   OrcamentoAtividadeRow,
+  OrcamentoDespesaAdicionalRow,
   OrcamentoObraFichaDetalhe,
   CriarOrcamentoInput,
+  CategoriaDespesaAdicional,
+  DespesaAdicionalInput,
 } from './orcamentos-admin.js';
 
 // Vocabulario (etapas, termos, sub-servicos)

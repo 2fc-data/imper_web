@@ -109,6 +109,17 @@ interface ItemExtendido extends CatalogoItem {
   codigoHex?: string | null;
   requerObra?: boolean;
   sigla?: string | null;
+  /** Só em cores: tipos de insumo aos quais a cor pode ser atribuída. */
+  tiposInsumo?: TipoInsumo[];
+}
+
+/**
+ * Tipos de insumo de um item: cores trazem `tiposInsumo` (múltiplos);
+ * os demais usam `tipoInsumo` único.
+ */
+function tiposDoItem(item: ItemExtendido): TipoInsumo[] {
+  if (item.tiposInsumo && item.tiposInsumo.length > 0) return item.tiposInsumo;
+  return item.tipoInsumo ? [item.tipoInsumo] : [];
 }
 
 export function CatalogoManager({
@@ -155,6 +166,8 @@ export function CatalogoManager({
   const [email, setEmail] = useState('');
   const [codigoHex, setCodigoHex] = useState('#2563eb');
   const [requerObra, setRequerObra] = useState(false);
+  /** Cores: tipos de insumo selecionados no cadastro (≥ 1). */
+  const [novosTiposInsumo, setNovosTiposInsumo] = useState<TipoInsumo[]>([]);
   const [salvando, setSalvando] = useState(false);
   const [erroForm, setErroForm] = useState<string | null>(null);
 
@@ -169,6 +182,8 @@ export function CatalogoManager({
   const [editEmail, setEditEmail] = useState('');
   const [editCodigoHex, setEditCodigoHex] = useState('');
   const [editRequerObra, setEditRequerObra] = useState(false);
+  /** Cores: tipos de insumo selecionados na edição (≥ 1). */
+  const [editTiposInsumo, setEditTiposInsumo] = useState<TipoInsumo[]>([]);
   const [salvandoEdit, setSalvandoEdit] = useState(false);
   const [erroEdit, setErroEdit] = useState<string | null>(null);
 
@@ -219,8 +234,10 @@ export function CatalogoManager({
       VEICULO: 0,
     };
     for (const it of itens) {
-      if (it.tipoInsumo in counts) {
-        counts[it.tipoInsumo as keyof typeof counts]++;
+      for (const t of tiposDoItem(it)) {
+        if (t in counts) {
+          counts[t as keyof typeof counts]++;
+        }
       }
     }
     return counts;
@@ -229,7 +246,7 @@ export function CatalogoManager({
   const filtrados = useMemo(() => {
     return itens
       .filter((it) => {
-        if (tipoFiltro !== 'TODOS' && it.tipoInsumo !== tipoFiltro) {
+        if (tipoFiltro !== 'TODOS' && !tiposDoItem(it).includes(tipoFiltro as TipoInsumo)) {
           return false;
         }
         if (busca.trim()) {
@@ -295,6 +312,12 @@ export function CatalogoManager({
         if (telefone.trim()) payload.telefone = telefone.trim();
         if (email.trim()) payload.email = email.trim();
       } else if (recurso === 'cores') {
+        if (novosTiposInsumo.length === 0) {
+          setErroForm('Selecione ao menos um tipo de insumo para a cor.');
+          setSalvando(false);
+          return;
+        }
+        payload.tiposInsumo = novosTiposInsumo;
         if (codigoHex.trim()) payload.codigoHex = codigoHex.trim();
       } else if (recurso === 'tipos-despesas') {
         payload.requerObra = Boolean(requerObra);
@@ -311,6 +334,7 @@ export function CatalogoManager({
       setEmail('');
       setCodigoHex('#2563eb');
       setRequerObra(false);
+      setNovosTiposInsumo([]);
 
       await carregarDados();
       setView('lista');
@@ -326,7 +350,8 @@ export function CatalogoManager({
     setItemEditando(item);
     setEditNome(item.nome);
     setEditDescricao(item.descricao ?? '');
-    setEditTipo(item.tipoInsumo);
+    setEditTipo(item.tipoInsumo ?? tiposDoItem(item)[0] ?? tiposPermitidos[0] ?? 'MATERIAL');
+    setEditTiposInsumo(tiposDoItem(item));
     setEditCategoriaPaiId(item.categoriaId ?? '');
     setEditCnpj(item.cnpj ?? '');
     setEditTelefone(item.telefone ?? '');
@@ -345,13 +370,19 @@ export function CatalogoManager({
       return;
     }
 
+    if (recurso === 'cores' && editTiposInsumo.length === 0) {
+      setErroEdit('Selecione ao menos um tipo de insumo para a cor.');
+      return;
+    }
+
     setSalvandoEdit(true);
     setErroEdit(null);
     try {
       const payload: Record<string, unknown> = {
         nome: editNome.trim().toUpperCase(),
         descricao: editDescricao.trim() || undefined,
-        ...(tipoFixo ? {} : { tipoInsumo: editTipo }),
+        // Cores não têm tipo único: enviamos `tiposInsumo` (múltiplos).
+        ...(tipoFixo || recurso === 'cores' ? {} : { tipoInsumo: editTipo }),
       };
 
       if (recurso === 'subcategorias' && editCategoriaPaiId) {
@@ -361,6 +392,7 @@ export function CatalogoManager({
         payload.telefone = editTelefone.trim() || undefined;
         payload.email = editEmail.trim() || undefined;
       } else if (recurso === 'cores') {
+        payload.tiposInsumo = editTiposInsumo;
         payload.codigoHex = editCodigoHex.trim() || undefined;
       } else if (recurso === 'tipos-despesas') {
         payload.requerObra = Boolean(editRequerObra);
@@ -523,7 +555,48 @@ export function CatalogoManager({
           <CardContent>
             <form onSubmit={handleCadastrar} className="space-y-4">
               {/* Seleção do Tipo de Insumo no Formulário */}
-              {!tipoFixo && tiposPermitidos.length > 1 && (
+              {!tipoFixo && recurso === 'cores' && (
+                <div className="space-y-1.5">
+                  <Label>
+                    Tipos de Insumo <span className="text-destructive">*</span>
+                  </Label>
+                  <p className="text-xs text-muted-foreground">
+                    Selecione todos os tipos aos quais esta cor pode ser atribuída.
+                  </p>
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {tiposPermitidos.map((t) => {
+                      const marcado = novosTiposInsumo.includes(t);
+                      return (
+                        <label
+                          key={t}
+                          className={cn(
+                            'inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-all',
+                            marcado
+                              ? 'border-primary bg-primary text-primary-foreground shadow-sm'
+                              : 'border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground',
+                          )}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={marcado}
+                            onChange={() =>
+                              setNovosTiposInsumo((prev) =>
+                                prev.includes(t)
+                                  ? prev.filter((x) => x !== t)
+                                  : [...prev, t],
+                              )
+                            }
+                            className="h-3.5 w-3.5 accent-current"
+                          />
+                          {TIPO_LABEL[t]}
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {!tipoFixo && recurso !== 'cores' && tiposPermitidos.length > 1 && (
                 <div className="space-y-1.5">
                   <Label>Tipo de Insumo</Label>
                   <div className="flex flex-wrap gap-2 pt-1">
@@ -811,16 +884,18 @@ export function CatalogoManager({
                       <span className="text-sm font-semibold tracking-tight text-foreground">
                         {item.nome}
                       </span>
-                      {!tipoFixo && (
-                        <span
-                          className={cn(
-                            'rounded-full border px-2 py-0.5 text-xs font-medium',
-                            TIPO_BADGE_CLASS[item.tipoInsumo] ?? 'bg-muted',
-                          )}
-                        >
-                          {TIPO_LABEL[item.tipoInsumo]}
-                        </span>
-                      )}
+                      {!tipoFixo &&
+                        tiposDoItem(item).map((t) => (
+                          <span
+                            key={t}
+                            className={cn(
+                              'rounded-full border px-2 py-0.5 text-xs font-medium',
+                              TIPO_BADGE_CLASS[t] ?? 'bg-muted',
+                            )}
+                          >
+                            {TIPO_LABEL[t]}
+                          </span>
+                        ))}
                       {categoriaPaiNome && (
                         <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground">
                           Categoria: {categoriaPaiNome}
@@ -910,7 +985,50 @@ export function CatalogoManager({
               </button>
             </div>
 
-            {!tipoFixo && tiposPermitidos.length > 1 && (
+            {!tipoFixo && recurso === 'cores' && (
+              <div className="space-y-1.5">
+                <Label>
+                  Tipos de Insumo <span className="text-destructive">*</span>
+                </Label>
+                <p className="text-xs text-muted-foreground">
+                  Selecione todos os tipos aos quais esta cor pode ser atribuída.
+                </p>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {Array.from(
+                    new Set([...tiposPermitidos, ...(itemEditando.tiposInsumo ?? [])]),
+                  ).map((t) => {
+                    const marcado = editTiposInsumo.includes(t);
+                    return (
+                      <label
+                        key={t}
+                        className={cn(
+                          'inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-all',
+                          marcado
+                            ? 'border-primary bg-primary text-primary-foreground shadow-sm'
+                            : 'border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground',
+                        )}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={marcado}
+                          onChange={() =>
+                            setEditTiposInsumo((prev) =>
+                              prev.includes(t)
+                                ? prev.filter((x) => x !== t)
+                                : [...prev, t],
+                            )
+                          }
+                          className="h-3.5 w-3.5 accent-current"
+                        />
+                        {TIPO_LABEL[t]}
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {!tipoFixo && recurso !== 'cores' && tiposPermitidos.length > 1 && (
               <div className="space-y-1.5">
                 <Label>Tipo de Insumo</Label>
                 <select

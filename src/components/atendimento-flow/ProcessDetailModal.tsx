@@ -1,9 +1,16 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StatusBadge } from '../ui/StatusBadge';
 import { AgendarVisita, type AgendarDados, type AgendarVisitaHandle } from '../agendamento/AgendarVisita';
 import { GestorItensVocabulario } from './GestorItensVocabulario';
 import { acaoPresente, type AcaoUI } from '../../lib/proximas-acoes';
-import type { AtendimentoItem, AtendimentoLogItem, StatusAtendimento } from '../../lib/api';
+import { formatarDistancia, formatarDuracao } from '../../lib/formato';
+import {
+  getRotaAgendamento,
+  type AtendimentoItem,
+  type AtendimentoLogItem,
+  type RotaAgendamento,
+  type StatusAtendimento,
+} from '../../lib/api';
 
 interface ProcessDetailModalProps {
   item: AtendimentoItem;
@@ -50,6 +57,40 @@ export function ProcessDetailModal({
 
   const agendamentoAtivo = item.agendamentos && item.agendamentos.length > 0 ? item.agendamentos[0] : null;
   const temVisitaAgendada = Boolean(agendamentoAtivo);
+
+  // Distância sede → endereço da visita (rota do agendamento). Informativa,
+  // exibida apenas no card "Visita Técnica Agendada" quando disponível.
+  const agendamentoId = agendamentoAtivo?.id ?? null;
+  const [rota, setRota] = useState<RotaAgendamento | null>(null);
+  const [rotaCarregando, setRotaCarregando] = useState(false);
+  useEffect(() => {
+    if (agendamentoId == null) {
+      setRota(null);
+      setRotaCarregando(false);
+      return;
+    }
+    let vivo = true;
+    setRotaCarregando(true);
+    getRotaAgendamento(agendamentoId)
+      .then((r) => {
+        if (vivo) setRota(r);
+      })
+      .catch(() => {
+        if (vivo) setRota(null);
+      })
+      .finally(() => {
+        if (vivo) setRotaCarregando(false);
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [agendamentoId]);
+
+  const distanciaTexto =
+    rota?.disponivel && rota.distanciaM != null
+      ? formatarDistancia(rota.distanciaM) +
+        (rota.duracaoSeg != null ? ` · ~${formatarDuracao(rota.duracaoSeg)}` : '')
+      : null;
 
   const handleSalvar = async () => {
     setErro(null);
@@ -358,6 +399,16 @@ export function ProcessDetailModal({
                     </div>
                   )}
                 </div>
+                {rotaCarregando || distanciaTexto ? (
+                  <div className="space-y-1 border-t border-primary/20 pt-2">
+                    <span className="text-muted-foreground font-semibold">
+                      Distância da sede:
+                    </span>
+                    <p className="text-sm font-bold text-foreground">
+                      {rotaCarregando ? 'Calculando…' : distanciaTexto}
+                    </p>
+                  </div>
+                ) : null}
               </div>
             )}
 

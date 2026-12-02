@@ -26,7 +26,13 @@ export interface OrcamentoPdfInput {
   validade: string; // ISO yyyy-mm-dd
   observacoes: string;
   linhas: LinhaPdf[];
-  totais: { valorMO: number; valorMateriais: number; valorEpis: number; total: number };
+  totais: {
+    valorMO: number;
+    valorMateriais: number;
+    valorEpis: number;
+    valorDespesas?: number;
+    total: number;
+  };
   riscos: { risco: string; acao: string }[];
   cuidados: string[];
 }
@@ -193,7 +199,15 @@ export async function gerarPdfOrcamento(input: OrcamentoPdfInput): Promise<void>
   doc.text('EPIs', totaisX, y);
   doc.setTextColor(0);
   doc.text(brl(input.totais.valorEpis), 195, y, { align: 'right' });
-  y += 6;
+  y += 5;
+  if ((input.totais.valorDespesas ?? 0) > 0) {
+    doc.setTextColor(80);
+    doc.text('Despesas adicionais', totaisX, y);
+    doc.setTextColor(0);
+    doc.text(brl(input.totais.valorDespesas ?? 0), 195, y, { align: 'right' });
+    y += 5;
+  }
+  y += 1;
   doc.setDrawColor(150);
   doc.line(totaisX, y, 195, y);
   y += 5;

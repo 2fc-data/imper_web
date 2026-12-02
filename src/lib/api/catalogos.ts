@@ -37,17 +37,21 @@ export interface CatalogoItem {
   descricao: string | null;
   ativo: boolean;
   ordem: number;
-  tipoInsumo: TipoInsumo;
+  /** Ausente em cores: elas usam `CorItem.tiposInsumo` (múltiplos tipos). */
+  tipoInsumo?: TipoInsumo;
   createdAt: string;
   updatedAt: string;
 }
 
-export interface SubcategoriaItem extends CatalogoItem {
+/** Item de catálogo que sempre carrega tipo único de insumo (tudo menos cores). */
+export type CatalogoItemComTipo = CatalogoItem & { tipoInsumo: TipoInsumo };
+
+export interface SubcategoriaItem extends CatalogoItemComTipo {
   categoriaId: number;
   categoria?: CatalogoItem | null;
 }
 
-export interface FornecedorItem extends CatalogoItem {
+export interface FornecedorItem extends CatalogoItemComTipo {
   cnpj: string | null;
   telefone: string | null;
   email: string | null;
@@ -55,27 +59,29 @@ export interface FornecedorItem extends CatalogoItem {
 
 export interface CorItem extends CatalogoItem {
   codigoHex: string | null;
+  /** Tipos de insumo aos quais a cor pode ser atribuída (≥ 1). */
+  tiposInsumo: TipoInsumo[];
 }
 
-export interface TipoDespesaItem extends CatalogoItem {
+export interface TipoDespesaItem extends CatalogoItemComTipo {
   requerObra: boolean;
 }
 
-export interface UnidadeMedidaItem extends CatalogoItem {
+export interface UnidadeMedidaItem extends CatalogoItemComTipo {
   sigla: string | null;
 }
 
 export interface CatalogosPayload {
-  categorias: CatalogoItem[];
+  categorias: CatalogoItemComTipo[];
   subcategorias: SubcategoriaItem[];
-  marcas: CatalogoItem[];
+  marcas: CatalogoItemComTipo[];
   fornecedores: FornecedorItem[];
   unidadesMedida: UnidadeMedidaItem[];
   cores: CorItem[];
-  tamanhos: CatalogoItem[];
-  statusEquipamento: CatalogoItem[];
-  estadosConservacao: CatalogoItem[];
-  tiposManutencao: CatalogoItem[];
+  tamanhos: CatalogoItemComTipo[];
+  statusEquipamento: CatalogoItemComTipo[];
+  estadosConservacao: CatalogoItemComTipo[];
+  tiposManutencao: CatalogoItemComTipo[];
   tiposDespesas: TipoDespesaItem[];
 }
 

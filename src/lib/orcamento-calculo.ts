@@ -58,21 +58,38 @@ export function valorTotalOrcamento(p: {
   areaM2?: number | null;
   valorM2?: number | null;
   linhas: number[];
+  despesas?: number[];
 }): number {
   const base = p.areaM2 != null && p.valorM2 != null ? p.areaM2 * p.valorM2 : 0;
-  return round2(base + p.linhas.reduce((a, b) => a + b, 0));
+  const extras = (p.despesas ?? []).reduce((a, b) => a + b, 0);
+  return round2(base + p.linhas.reduce((a, b) => a + b, 0) + extras);
+}
+
+export type DespesaCalculo = {
+  quantidade: number;
+  valorUnitario: number;
+};
+
+export function despesaValorTotal(d: DespesaCalculo): number {
+  return round2(d.quantidade * d.valorUnitario);
+}
+
+export function despesasValor(d: DespesaCalculo[]): number {
+  return round2(d.reduce((acc, x) => acc + despesaValorTotal(x), 0));
 }
 
 export type TotaisOrcamento = {
   valorMO: number;
   valorMateriais: number;
   valorEpis: number;
+  valorDespesas: number;
   total: number;
 };
 
 export function calcularTotais(
   atividades: { linhas: LinhaCalculo[] }[],
   base?: BasePrecos,
+  despesas: DespesaCalculo[] = [],
 ): TotaisOrcamento {
   const linhas = atividades.flatMap((a) => a.linhas);
   const valorMO = round2(
@@ -84,10 +101,12 @@ export function calcularTotais(
   const valorEpis = round2(
     linhas.reduce((acc, l) => acc + episValor(l.epis ?? []), 0),
   );
+  const valorDespesas = despesasValor(despesas);
   const total = valorTotalOrcamento({
     areaM2: base?.areaM2 ?? null,
     valorM2: base?.valorM2 ?? null,
     linhas: linhas.map((l) => linhaValorTotal(l, l.materiais, l.epis ?? [])),
+    despesas: despesas.map(despesaValorTotal),
   });
-  return { valorMO, valorMateriais, valorEpis, total };
+  return { valorMO, valorMateriais, valorEpis, valorDespesas, total };
 }

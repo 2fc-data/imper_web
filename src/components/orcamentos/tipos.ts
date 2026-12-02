@@ -2,7 +2,9 @@
 // Sem React: tudo aqui é coberto por tipos.test.ts.
 
 import type {
+  CategoriaDespesaAdicional,
   CriarOrcamentoInput,
+  DespesaAdicionalInput,
   DimensaoVocabulario,
   FichaInput,
   OrcamentoAdminDetalhe,
@@ -70,6 +72,18 @@ export interface AtividadeForm {
   linhas: LinhaForm[];
 }
 
+/**
+ * Linha do card "4. Despesas adicionais" (hospedagem, alimentação,
+ * combustível, locação de veículos). `quantidade` = pernoites, refeições,
+ * litros ou diárias; `valorUnitario` = valor por unidade.
+ */
+export interface DespesaAdicionalForm {
+  categoria: CategoriaDespesaAdicional;
+  descricao: string;
+  quantidade: number | null;
+  valorUnitario: number | null;
+}
+
 export interface WizardState {
   passo: PassoWizard;
   atendimentoId: number | null;
@@ -81,6 +95,7 @@ export interface WizardState {
   observacoes: string;
   validade: string; // yyyy-mm-dd
   atividades: AtividadeForm[];
+  despesas: DespesaAdicionalForm[];
   ficha: FichaInput;
 }
 
@@ -150,6 +165,24 @@ export function dataBr(iso: string): string {
   return `${d}/${m}/${a}`;
 }
 
+/** Algum campo da despesa já foi tocado (rascunho em andamento). */
+export function despesaPreenchida(d: DespesaAdicionalForm): boolean {
+  return (
+    d.descricao.trim().length > 0 || d.quantidade != null || d.valorUnitario != null
+  );
+}
+
+/** Despesa com descrição, quantidade e valor — a única enviada à API. */
+export function despesaCompleta(d: DespesaAdicionalForm): boolean {
+  return (
+    d.descricao.trim().length > 0 &&
+    d.quantidade != null &&
+    d.quantidade > 0 &&
+    d.valorUnitario != null &&
+    d.valorUnitario >= 0
+  );
+}
+
 export function estadoInicialWizard(
   parcial?: Partial<WizardState>,
 ): WizardState {
@@ -164,6 +197,7 @@ export function estadoInicialWizard(
     observacoes: '',
     validade: dataValidadePadrao(),
     atividades: [],
+    despesas: [],
     ficha: {},
   };
   return parcial ? { ...base, ...parcial } : base;
@@ -278,6 +312,10 @@ export function validarPasso(
         if (a.linhas.length === 0)
           return `Atividade "${rotuloAtividade(a)}" sem linhas.`;
       }
+      for (const d of state.despesas) {
+        if (despesaPreenchida(d) && !despesaCompleta(d))
+          return 'Despesa adicional incompleta: informe descrição, quantidade e valor.';
+      }
       return null;
     case 3: {
       if (!state.validade) return 'Informe a validade da proposta.';
@@ -378,6 +416,7 @@ export function montarInput(state: WizardState): CriarOrcamentoInput {
         })),
       })),
     })),
+    despesas: state.despesas.filter(despesaCompleta).map(despesaParaInput),
   };
   if (temFicha(state.ficha)) input.ficha = montarFicha(state.ficha);
   return input;
@@ -385,9 +424,20 @@ export function montarInput(state: WizardState): CriarOrcamentoInput {
 
 // ---------- totais ----------
 
+function despesaParaInput(d: DespesaAdicionalForm): DespesaAdicionalInput {
+  return {
+    categoria: d.categoria,
+    descricao: d.descricao.trim(),
+    quantidade: d.quantidade ?? 0,
+    valorUnitario: d.valorUnitario ?? 0,
+  };
+}
+
 export function totaisDoEstado(state: WizardState): TotaisOrcamento {
   return calcularTotais(
     state.atividades.map((a) => ({ linhas: linhasCalculo(a) })),
+    undefined,
+    state.despesas.filter(despesaCompleta).map(despesaParaInput),
   );
 }
 
@@ -532,6 +582,14 @@ export function estadoDeEdicao(
     observacoes: det.observacoes ?? '',
     validade: isoParaData(det.validade),
     atividades,
+    despesas: [...(det.despesas ?? [])]
+      .sort((a, b) => a.ordem - b.ordem)
+      .map((d) => ({
+        categoria: d.categoria,
+        descricao: d.descricao,
+        quantidade: numero(d.quantidade),
+        valorUnitario: numero(d.valorUnitario),
+      })),
     ficha: hydrataFicha(det.ficha),
   });
 }

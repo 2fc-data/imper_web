@@ -26,6 +26,7 @@ import {
   mapearItensParaAtividades,
   type AtividadeForm,
   type LinhaForm,
+  type WizardState,
 } from './tipos';
 
 function linha(parcial: Partial<LinhaForm> = {}): LinhaForm {
@@ -416,6 +417,55 @@ describe('montarInput', () => {
       /atendimento/i,
     );
   });
+
+  it('envia apenas despesas completas, sem campos de exibição', () => {
+    const s: WizardState = {
+      ...estadoInicialWizard({ atendimentoId: 10, validade: '2026-10-01' }),
+      despesas: [
+        {
+          categoria: 'HOSPEDAGEM',
+          descricao: '  Hotel perto da obra  ',
+          quantidade: 2,
+          valorUnitario: 150,
+        },
+        {
+          categoria: 'COMBUSTIVEL',
+          descricao: 'Gasolina',
+          quantidade: null,
+          valorUnitario: 6.2,
+        },
+        {
+          categoria: 'ALIMENTACAO',
+          descricao: 'Almoço',
+          quantidade: 3,
+          valorUnitario: null,
+        },
+        {
+          categoria: 'LOCACAO_VEICULO',
+          descricao: '',
+          quantidade: 1,
+          valorUnitario: 300,
+        },
+      ],
+    };
+    const input = montarInput(s);
+    expect(input.despesas).toEqual([
+      {
+        categoria: 'HOSPEDAGEM',
+        descricao: 'Hotel perto da obra',
+        quantidade: 2,
+        valorUnitario: 150,
+      },
+    ]);
+    expect(input.despesas![0]).not.toHaveProperty('ordem');
+  });
+
+  it('despesas vazias viram [] no input', () => {
+    const input = montarInput(
+      estadoInicialWizard({ atendimentoId: 10, validade: '2026-10-01' }),
+    );
+    expect(input.despesas).toEqual([]);
+  });
 });
 
 describe('totais', () => {
@@ -455,6 +505,35 @@ describe('totais', () => {
     const t = totaisDoEstado(s);
     expect(t.valorEpis).toBe(55);
     expect(t.total).toBe(55);
+  });
+
+  it('soma despesas adicionais em valorDespesas e no total', () => {
+    const s: WizardState = {
+      ...estadoInicialWizard(),
+      despesas: [
+        {
+          categoria: 'HOSPEDAGEM',
+          descricao: 'Hotel',
+          quantidade: 2,
+          valorUnitario: 150,
+        },
+        {
+          categoria: 'ALIMENTACAO',
+          descricao: 'Almoço',
+          quantidade: 3,
+          valorUnitario: 45,
+        },
+        {
+          categoria: 'COMBUSTIVEL',
+          descricao: 'Incompleta',
+          quantidade: null,
+          valorUnitario: 6,
+        },
+      ],
+    };
+    const t = totaisDoEstado(s);
+    expect(t.valorDespesas).toBe(435);
+    expect(t.total).toBe(435);
   });
 
   it('subtotalLinha = MO + materiais + EPIs', () => {
@@ -638,6 +717,37 @@ describe('estadoDeEdicao', () => {
     expect(s.ficha.cuidados).toEqual(['um', 'dois']);
     expect(s.ficha.risco1).toBe('risco 1');
     expect(s.ficha.acao1).toBe('ação 1');
+  });
+
+  it('hidrata despesas adicionais ordenadas por ordem', () => {
+    const det = detalhe({
+      despesas: [
+        {
+          id: 2,
+          ordem: 1,
+          categoria: 'COMBUSTIVEL',
+          descricao: 'Gasolina',
+          quantidade: '40',
+          valorUnitario: '6.19',
+          valorTotal: '247.6',
+        },
+        {
+          id: 1,
+          ordem: 0,
+          categoria: 'HOSPEDAGEM',
+          descricao: 'Hotel',
+          quantidade: 2,
+          valorUnitario: 150,
+          valorTotal: 300,
+        },
+      ],
+    });
+    const s = estadoDeEdicao(det);
+    expect(s.despesas).toEqual([
+      { categoria: 'HOSPEDAGEM', descricao: 'Hotel', quantidade: 2, valorUnitario: 150 },
+      { categoria: 'COMBUSTIVEL', descricao: 'Gasolina', quantidade: 40, valorUnitario: 6.19 },
+    ]);
+    expect(estadoDeEdicao(detalhe()).despesas).toEqual([]);
   });
 });
 

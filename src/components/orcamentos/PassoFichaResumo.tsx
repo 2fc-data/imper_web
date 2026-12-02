@@ -94,6 +94,9 @@ export function PassoFichaResumo({ state, set, codigo }: Props) {
     `Mão de obra: ${brl(totais.valorMO)}`,
     `Materiais: ${brl(totais.valorMateriais)}`,
     `EPIs: ${brl(totais.valorEpis)}`,
+    totais.valorDespesas > 0
+      ? `Despesas adicionais: ${brl(totais.valorDespesas)}`
+      : null,
     `Total: ${brl(totais.total)}`,
   ]
     .filter(Boolean)
@@ -458,6 +461,12 @@ export function PassoFichaResumo({ state, set, codigo }: Props) {
             <span className="text-neutral-600">EPIs</span>
             <span>{brl(totais.valorEpis)}</span>
           </div>
+          {totais.valorDespesas > 0 ? (
+            <div className="flex justify-between">
+              <span className="text-neutral-600">Despesas adicionais</span>
+              <span>{brl(totais.valorDespesas)}</span>
+            </div>
+          ) : null}
           <div className="mt-1 flex justify-between border-t border-neutral-400 pt-1 text-base font-semibold">
             <span>Total</span>
             <span>{brl(totais.total)}</span>

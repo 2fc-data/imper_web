@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   calcularTotais,
+  despesaValorTotal,
+  despesasValor,
   episValor,
   linhaValorTotal,
   materiaisValor,
@@ -119,6 +121,88 @@ describe('valorTotalOrcamento', () => {
     expect(valorTotalOrcamento({ areaM2: 100, valorM2: 25.5, linhas: [] })).toBe(
       2550,
     );
+  });
+
+  it('soma despesas adicionais quando presentes', () => {
+    expect(
+      valorTotalOrcamento({
+        areaM2: 100,
+        valorM2: 25.5,
+        linhas: [100],
+        despesas: [300, 135.5],
+      }),
+    ).toBe(round2(2550 + 100 + 435.5));
+  });
+
+  it('despesas ausente ou vazia mantém o total antigo', () => {
+    expect(
+      valorTotalOrcamento({ areaM2: 100, valorM2: 25.5, linhas: [100] }),
+    ).toBe(2650);
+    expect(
+      valorTotalOrcamento({
+        areaM2: 100,
+        valorM2: 25.5,
+        linhas: [100],
+        despesas: [],
+      }),
+    ).toBe(2650);
+  });
+});
+
+describe('despesaValorTotal / despesasValor', () => {
+  it('calcula cada linha e o somatório com round2', () => {
+    expect(despesaValorTotal({ quantidade: 2, valorUnitario: 150 })).toBe(300);
+    expect(despesaValorTotal({ quantidade: 40, valorUnitario: 6.19 })).toBe(
+      247.6,
+    );
+    expect(
+      despesasValor([
+        { quantidade: 2, valorUnitario: 150 },
+        { quantidade: 3, valorUnitario: 45 },
+        { quantidade: 40, valorUnitario: 6.19 },
+      ]),
+    ).toBe(round2(300 + 135 + 247.6));
+    expect(despesasValor([])).toBe(0);
+  });
+});
+
+describe('calcularTotais — despesas', () => {
+  it('3º parâmetro opcional: default [] não altera os totais', () => {
+    const atividades = [
+      {
+      linhas: [
+        { moPessoas: 2, moHoras: 3.5, moValorHora: 50, materiais: [] },
+      ],
+    },
+    ];
+    const semDespesas = calcularTotais(atividades, {
+      areaM2: 100,
+      valorM2: 25.5,
+    });
+    const comVazio = calcularTotais(
+      atividades,
+      { areaM2: 100, valorM2: 25.5 },
+      [],
+    );
+    expect(comVazio).toEqual(semDespesas);
+    expect(semDespesas.valorDespesas).toBe(0);
+  });
+
+  it('inclui valorDespesas nos totais e no total geral', () => {
+    const atividades = [
+      {
+      linhas: [
+        { moPessoas: 2, moHoras: 3.5, moValorHora: 50, materiais: [] },
+      ],
+    },
+    ];
+    const t = calcularTotais(atividades, { areaM2: 100, valorM2: 25.5 }, [
+      { quantidade: 2, valorUnitario: 150 },
+      { quantidade: 1, valorUnitario: 80 },
+    ]);
+    expect(t.valorDespesas).toBe(380);
+    // base 2550 + MO 350 + despesas 380
+    expect(t.total).toBe(3280);
   });
 });
 
