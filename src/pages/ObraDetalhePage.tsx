@@ -15,6 +15,7 @@ import { InputMoeda } from '../components/ui/input-moeda';
 import { api } from '../lib/api';
 import { listarExecucoes, type ExecucaoAtividadeItem } from '../lib/api';
 import { obterPlanejamentoObra, type DadosPlanejamentoObra } from '../lib/api/planejamento';
+import { obterOrcamentoAdminDetalhe, type OrcamentoAdminDetalhe } from '../lib/api/orcamentos-admin';
 import { brl } from '../lib/format';
 import { atividadesDePlanejamento } from '../lib/gantt';
 
@@ -576,11 +577,14 @@ export function ObraDetalhePage() {
   const [comparacao, setComparacao] = useState<Comparacao | null>(null);
   const [loading, setLoading] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
-  const [aba, setAba] = useState<'escopo' | 'execucao' | 'aditivos' | 'planejamento' | 'cronograma'>(
-    searchParams.get('aba') === 'planejamento' ? 'planejamento' : 'escopo',
-  );
+  const [aba, setAba] = useState<'escopo' | 'execucao' | 'aditivos' | 'planejamento' | 'cronograma' | 'orcamento'>(searchParams.get('aba') === 'planejamento' ? 'planejamento' : 'escopo')
   const [modalAditivo, setModalAditivo] = useState(false);
   const [concluindo, setConcluindo] = useState(false);
+
+  // Orçamento completo (admin)
+  const [orcamentoDetalhe, setOrcamentoDetalhe] = useState<OrcamentoAdminDetalhe | null>(null);
+  const [orcamentoLoading, setOrcamentoLoading] = useState(false);
+  const [orcamentoErro, setOrcamentoErro] = useState<string | null>(null);
 
   const canEdit = user?.permissoes.includes('editar_obra') ?? false;
   const canAprovarAditivo = user?.permissoes.includes('aprovar_aditivo') ?? false;
@@ -603,6 +607,27 @@ export function ObraDetalhePage() {
   }, [id]);
 
   useEffect(() => { carregar(); }, [carregar]);
+
+  // Fetch orçamento completo when tab is selected
+  useEffect(() => {
+    if (aba !== 'orcamento' || !obra?.orcamento?.id) return;
+    let active = true;
+    setOrcamentoLoading(true);
+    setOrcamentoErro(null);
+    obterOrcamentoAdminDetalhe(obra.orcamento.id)
+      .then((d) => {
+        if (active) setOrcamentoDetalhe(d);
+      })
+      .catch((e) => {
+        if (active) setOrcamentoErro(e instanceof Error ? e.message : 'Erro ao carregar orçamento');
+      })
+      .finally(() => {
+        if (active) setOrcamentoLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [aba, obra?.orcamento?.id]);
 
   async function handleConcluir() {
     if (!obra) return;
@@ -759,6 +784,11 @@ export function ObraDetalhePage() {
 
       {/* Abas */}
       <div className="flex gap-6 border-b border-border/60">
+        {obra.orcamento && (
+          <AbaBtn ativa={aba === 'orcamento'} onClick={() => setAba('orcamento')}>
+            💰 Orçamento
+          </AbaBtn>
+        )}
         <AbaBtn ativa={aba === 'planejamento'} onClick={() => setAba('planejamento')}>
           📅 Planejamento da Execução
         </AbaBtn>
@@ -777,6 +807,279 @@ export function ObraDetalhePage() {
       </div>
 
       {/* Conteúdo das abas */}
+      {aba === 'orcamento' && obra.orcamento && (
+        <div className="space-y-6">
+          {/* Header */}
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-lg font-bold">Orçamento da Obra</h2>
+              <p className="text-sm text-muted-foreground">
+                {obra.orcamento.codigo || '#' + obra.orcamento.id}
+              </p>
+            </div>
+            <span className="text-lg font-mono font-bold">
+              {brl(obra.orcamento.valorTotal)}
+            </span>
+          </div>
+
+          {orcamentoLoading && (
+            <p className="text-sm text-muted-foreground">Carregando orçamento…</p>
+          )}
+
+          {orcamentoErro && (
+            <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              {orcamentoErro}
+            </p>
+          )}
+
+          {!orcamentoLoading && !orcamentoErro && orcamentoDetalhe && (
+            <>
+              {/* Resumo */}
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-normal text-muted-foreground">
+                    Resumo
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-2 text-sm">
+                  <p>
+                    <span className="text-muted-foreground">Valor total: </span>
+                    <span className="font-semibold">
+                      {brl(orcamentoDetalhe.valorTotal)}
+                    </span>
+                  </p>
+                  <p>
+                    <span className="text-muted-foreground">Validade: </span>
+                    {orcamentoDetalhe.validade}
+                  </p>
+                  <p>
+                    <span className="text-muted-foreground">Urgência: </span>
+                    {orcamentoDetalhe.urgencia ?? '—'}
+                  </p>
+                  <p>
+                    <span className="text-muted-foreground">Criado em: </span>
+                    {new Date(orcamentoDetalhe.createdAt).toLocaleString('pt-BR')}
+                  </p>
+                  {orcamentoDetalhe.observacoes && (
+                    <p>
+                      <span className="text-muted-foreground">Observações: </span>
+                      <span className="whitespace-pre-wrap">
+                        {orcamentoDetalhe.observacoes}
+                      </span>
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Ficha */}
+              {orcamentoDetalhe.ficha && (
+                <Card>
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-sm font-normal text-muted-foreground">
+                      Ficha Técnica
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-1.5 text-sm">
+                    {orcamentoDetalhe.ficha.areaPisoM2 != null && (
+                      <p>
+                        <span className="text-muted-foreground">Área piso: </span>
+                        {orcamentoDetalhe.ficha.areaPisoM2} m²
+                      </p>
+                    )}
+                    {orcamentoDetalhe.ficha.areaParedeM2 != null && (
+                      <p>
+                        <span className="text-muted-foreground">Área parede: </span>
+                        {orcamentoDetalhe.ficha.areaParedeM2} m²
+                      </p>
+                    )}
+                    {orcamentoDetalhe.ficha.areaTetoM2 != null && (
+                      <p>
+                        <span className="text-muted-foreground">Área teto: </span>
+                        {orcamentoDetalhe.ficha.areaTetoM2} m²
+                      </p>
+                    )}
+                    {orcamentoDetalhe.ficha.perimetroM != null && (
+                      <p>
+                        <span className="text-muted-foreground">Perímetro: </span>
+                        {orcamentoDetalhe.ficha.perimetroM} m
+                      </p>
+                    )}
+                    {orcamentoDetalhe.ficha.acabamentoPiso && (
+                      <p>
+                        <span className="text-muted-foreground">Acabamento piso: </span>
+                        {orcamentoDetalhe.ficha.acabamentoPiso}
+                      </p>
+                    )}
+                    {orcamentoDetalhe.ficha.acabamentoParede && (
+                      <p>
+                        <span className="text-muted-foreground">Acabamento parede: </span>
+                        {orcamentoDetalhe.ficha.acabamentoParede}
+                      </p>
+                    )}
+                    {orcamentoDetalhe.ficha.tipoForro && (
+                      <p>
+                        <span className="text-muted-foreground">Tipo forro: </span>
+                        {orcamentoDetalhe.ficha.tipoForro}
+                      </p>
+                    )}
+                    {orcamentoDetalhe.ficha.tipoEsquadria && (
+                      <p>
+                        <span className="text-muted-foreground">Tipo esquadria: </span>
+                        {orcamentoDetalhe.ficha.tipoEsquadria}
+                      </p>
+                    )}
+                    {orcamentoDetalhe.ficha.padraoAcabamento && (
+                      <p>
+                        <span className="text-muted-foreground">Padrão acabamento: </span>
+                        {orcamentoDetalhe.ficha.padraoAcabamento}
+                      </p>
+                    )}
+                    {orcamentoDetalhe.ficha.caixasLuz != null && (
+                      <p>
+                        <span className="text-muted-foreground">Caixas luz: </span>
+                        {orcamentoDetalhe.ficha.caixasLuz}
+                      </p>
+                    )}
+                    {orcamentoDetalhe.ficha.cuidados && orcamentoDetalhe.ficha.cuidados.length > 0 && (
+                      <p>
+                        <span className="text-muted-foreground">Cuidados: </span>
+                        {orcamentoDetalhe.ficha.cuidados.join(', ')}
+                      </p>
+                    )}
+                    {(orcamentoDetalhe.ficha.risco1 || orcamentoDetalhe.ficha.acao1) && (
+                      <p className="border-t pt-1.5 mt-1.5">
+                        <span className="text-muted-foreground">Risco/Ação: </span>
+                        {orcamentoDetalhe.ficha.risco1} → {orcamentoDetalhe.ficha.acao1}
+                      </p>
+                    )}
+                    {(orcamentoDetalhe.ficha.risco2 || orcamentoDetalhe.ficha.acao2) && (
+                      <p>
+                        <span className="text-muted-foreground">Risco/Ação: </span>
+                        {orcamentoDetalhe.ficha.risco2} → {orcamentoDetalhe.ficha.acao2}
+                      </p>
+                    )}
+                    {(orcamentoDetalhe.ficha.risco3 || orcamentoDetalhe.ficha.acao3) && (
+                      <p>
+                        <span className="text-muted-foreground">Risco/Ação: </span>
+                        {orcamentoDetalhe.ficha.risco3} → {orcamentoDetalhe.ficha.acao3}
+                      </p>
+                    )}
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Atividades */}
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-base">
+                    Atividades ({orcamentoDetalhe.atividades.length})
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="py-0">
+                  {orcamentoDetalhe.atividades.length === 0 ? (
+                    <p className="text-center text-muted-foreground py-4">
+                      Nenhuma atividade.
+                    </p>
+                  ) : (
+                    <div className="divide-y divide-border/60">
+                      {[...orcamentoDetalhe.atividades]
+                        .sort((a, b) => a.ordem - b.ordem)
+                        .map((ativ) => (
+                          <div key={ativ.id} className="py-3 text-sm">
+                            <div className="flex items-start justify-between gap-4">
+                              <div className="flex-1 min-w-0">
+                                {ativ.titulo ? (
+                                  <div className="text-xs font-bold uppercase tracking-wide text-foreground mb-0.5">
+                                    {ativ.titulo}
+                                  </div>
+                                ) : null}
+                                <p className="font-medium text-foreground">
+                                  {ativ.descricao}
+                                </p>
+                              </div>
+                              <div className="text-right shrink-0 font-mono text-sm font-semibold">
+                                {brl(
+                                  (Number(ativ.moValorHora || 0) * Number(ativ.moPessoas || 0) * Number(ativ.moHoras || 0)) +
+                                  (ativ.materiais?.reduce((s, m) => s + (Number(m.quantidade) || 0) * (Number(m.custoUnitario) || 0), 0) ?? 0) +
+                                  (ativ.epis?.reduce((s, e) => s + (Number(e.quantidade) || 0) * (Number(e.custoUnitario) || 0), 0) ?? 0)
+                                )}
+                              </div>
+                            </div>
+
+                            {ativ.materiais?.length > 0 && (
+                              <ul className="mt-1.5 space-y-0.5 text-xs text-muted-foreground">
+                                {ativ.materiais.map((mat) => (
+                                  <li key={mat.materialId}>
+                                    • {mat.material?.nome ?? 'Material'} —{' '}
+                                    {Number(mat.quantidade)} un. ×{' '}
+                                    {brl(Number(mat.custoUnitario) || 0)} ={' '}
+                                    {brl(
+                                      (Number(mat.quantidade) || 0) *
+                                        (Number(mat.custoUnitario) || 0),
+                                    )}
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+
+                            {ativ.epis && ativ.epis.length > 0 && (
+                              <ul className="mt-1.5 space-y-0.5 text-xs text-muted-foreground">
+                                {ativ.epis.map((epi) => (
+                                  <li key={epi.epiId}>
+                                    • {epi.epi?.nome ?? 'EPI'} — {Number(epi.quantidade)}{' '}
+                                    un. × {brl(Number(epi.custoUnitario) || 0)}
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </div>
+                        ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Despesas adicionais */}
+              {orcamentoDetalhe.despesas && orcamentoDetalhe.despesas.length > 0 && (
+                <Card>
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-base">
+                      Despesas Adicionais ({orcamentoDetalhe.despesas.length})
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="py-0">
+                    <div className="divide-y divide-border/60">
+                      {[...orcamentoDetalhe.despesas]
+                        .sort((a, b) => a.ordem - b.ordem)
+                        .map((d) => (
+                          <div
+                            key={d.id}
+                            className="py-2.5 text-sm flex items-start justify-between gap-4"
+                          >
+                            <div className="flex-1 min-w-0">
+                              <span className="text-xs text-muted-foreground">
+                                {d.categoria}
+                              </span>
+                              <p className="font-medium text-foreground">
+                                {d.descricao}
+                              </p>
+                              <span className="text-xs text-muted-foreground">
+                                {Number(d.quantidade)} × {brl(Number(d.valorUnitario) || 0)}
+                              </span>
+                            </div>
+                            <div className="text-right shrink-0 font-mono text-sm font-semibold">
+                              {brl(Number(d.valorTotal) || 0)}
+                            </div>
+                          </div>
+                        ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+            </>
+          )}
+        </div>
+      )}
       {aba === 'planejamento' && (
         <PlanejamentoObra obraId={obra.id} onObraAtualizada={carregar} />
       )}
