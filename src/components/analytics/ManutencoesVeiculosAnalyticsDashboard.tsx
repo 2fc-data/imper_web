@@ -4,7 +4,6 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
-  Legend,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -34,15 +33,6 @@ const STATUS_LABEL: Record<string, string> = {
   CONCLUIDA: 'Concluída',
   CANCELADA: 'Cancelada',
 };
-
-const CORES_STATUS: Record<string, string> = {
-  CONCLUIDA: '#10b981', // green
-  EM_ANDAMENTO: '#0284c7', // sky
-  PENDENTE: '#f59e0b', // amber
-  CANCELADA: '#64748b', // slate
-};
-
-const CORES_PALETA = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899'];
 
 function parseData(val: string): Date {
   if (typeof val === 'string' && val.length >= 10) {

@@ -1,6 +1,7 @@
 import { useState, useEffect, useImperativeHandle, forwardRef } from 'react';
 import { CepInput, type CepDados } from '../ui/cep-input';
 import { SlotPicker } from '../disponibilidade/SlotPicker';
+import { inputClasses as campoInput, labelClasses as campoLabel } from '../ui/form-classes';
 
 export interface AgendarDados {
   cep: string;
@@ -34,10 +35,6 @@ interface AgendarVisitaProps {
     cep?: string;
   } | null;
 }
-
-const campoInput =
-  'w-full rounded-lg border border-input bg-background px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring';
-const campoLabel = 'text-xs font-semibold text-foreground';
 
 export const AgendarVisita = forwardRef<AgendarVisitaHandle, AgendarVisitaProps>(
     function AgendarVisita(

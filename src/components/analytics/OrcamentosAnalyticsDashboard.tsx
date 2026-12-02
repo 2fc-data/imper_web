@@ -162,7 +162,6 @@ export function OrcamentosAnalyticsDashboard({
   // Storytelling Dinâmico
   const storytelling = useMemo(() => {
     const valorEmNegociacao = emNegociacao.reduce((acc, o) => acc + Number(o.valorTotal || 0), 0);
-    const percentAprovado = valorTotalPipeline > 0 ? ((valorAprovado / valorTotalPipeline) * 100).toFixed(0) : '0';
 
     let statusGeral: 'otimo' | 'atencao' | 'critico' | 'estavel' = 'estavel';
     if (totalDecididos > 3 && taxaConversaoDecididos < 25) statusGeral = 'critico';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { homeFor } from './nav';
+import { homeFor, NAV_ITEMS } from './nav';
 
 const cliente = { papeis: ['CLIENTE'], permissoes: ['ver_obras'] };
 const staff = { papeis: ['TECNICO'], permissoes: ['criar_execucao'] };
@@ -29,5 +29,15 @@ describe('homeFor', () => {
     localStorage.setItem('imper_v02:perfil-ultimo', '/portal');
     expect(homeFor(misto)).toBe('/painel');
     expect(homeFor(cliente)).toBe('/portal');
+  });
+});
+
+describe('NAV_ITEMS', () => {
+  it('Agendamentos fica como submenu de Configuração e não de Atendimento', () => {
+    const config = NAV_ITEMS.find((item) => item.label === 'Configuração');
+    const atendimento = NAV_ITEMS.find((item) => item.label === 'Atendimento');
+
+    expect(config?.children?.some((c) => c.to === '/agendamentos')).toBe(true);
+    expect(atendimento?.children?.some((c) => c.to === '/agendamentos')).toBe(false);
   });
 });

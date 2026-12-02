@@ -22,13 +22,6 @@ import { KpiCard } from './KpiCard';
 import { StorytellingPanel } from './StorytellingPanel';
 import { ChartStorytellingNote } from './ChartStorytellingNote';
 
-const DIMENSOES_ROTULOS: Record<string, string> = {
-  verbos: 'Verbos (Ação)',
-  objetos: 'Objetos (Elemento)',
-  locais: 'Locais (Ambiente)',
-  caracteristicas: 'Características (Especificação)',
-};
-
 const CORES_DIMENSOES = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6'];
 
 interface EtapasDeObrasAnalyticsDashboardProps {

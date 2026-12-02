@@ -11,6 +11,14 @@ import type {
   OrcamentoObraFichaDetalhe,
 } from '../../lib/api';
 import type { Urgencia } from '../../schemas';
+import { buttonVariants } from '../ui/button';
+import {
+  cardClasses,
+  inputClasses,
+  labelClasses,
+  selectClasses,
+  textareaClasses,
+} from '../ui/form-classes';
 import {
   calcularTotais,
   linhaValorTotal,
@@ -103,18 +111,10 @@ export type AtualizarEstado = (fn: (s: WizardState) => WizardState) => void;
 
 // ---------- classes compartilhadas ----------
 
-export const labelClasses = 'text-xs font-semibold text-foreground';
-export const inputClasses =
-  'w-full rounded-lg border border-input bg-background px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring';
-export const selectClasses = inputClasses;
-export const textareaClasses = inputClasses;
-export const cardClasses = 'rounded-xl border bg-card p-4 shadow-sm';
-export const btnPrimarioClasses =
-  'rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:pointer-events-none';
-export const btnSecundarioClasses =
-  'rounded-lg border border-input bg-background px-4 py-2 text-sm font-medium shadow-sm hover:bg-muted transition-colors disabled:opacity-50 disabled:pointer-events-none';
-export const btnPerigoClasses =
-  'rounded-lg bg-destructive px-4 py-2 text-sm font-medium text-destructive-foreground shadow hover:bg-destructive/90 transition-colors disabled:opacity-50 disabled:pointer-events-none';
+export { cardClasses, inputClasses, labelClasses, selectClasses, textareaClasses };
+export const btnPrimarioClasses = buttonVariants({ variant: 'default', size: 'sm' });
+export const btnSecundarioClasses = buttonVariants({ variant: 'outline', size: 'sm' });
+export const btnPerigoClasses = buttonVariants({ variant: 'destructive', size: 'sm' });
 
 // ---------- utilitários ----------
 

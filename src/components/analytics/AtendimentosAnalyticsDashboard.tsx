@@ -14,8 +14,8 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import type { AtendimentoItem, CanalAtendimento, StatusAtendimento, Urgencia } from '../../lib/api';
-import { CORES_STATUS, ROTULOS_STATUS } from '../../lib/atendimento-status';
+import type { AtendimentoItem, CanalAtendimento, Urgencia } from '../../lib/api';
+import { ROTULOS_STATUS } from '../../lib/atendimento-status';
 import {
   AnalyticsFilterBar,
   type FiltrosAnalyticsState,

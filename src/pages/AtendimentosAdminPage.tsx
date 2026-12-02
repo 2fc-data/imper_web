@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { PhoneInput } from '../components/ui/phone-input';
 import { EmailInput } from '../components/ui/email-input';
 import { CpfCnpjInput } from '../components/ui/cpf-cnpj-input';
+import { inputClasses as campoInput, labelClasses as campoLabel } from '../components/ui/form-classes';
 import { AgendarVisita, type AgendarDados, type AgendarVisitaHandle } from '../components/agendamento/AgendarVisita';
 import { CORES_STATUS, ROTULOS_STATUS } from '../lib/atendimento-status';
 import { acaoPresente, montarAcoesAtendimento, type AcaoUI } from '../lib/proximas-acoes';
@@ -359,7 +360,7 @@ export function AtendimentoList({
                                 setDescricaoDraft(e.target.value)
                               }
                               placeholder="Descreva o atendimento realizado..."
-                              className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                              className={campoInput}
                             />
                             {acaoPresente(item, 'CRIAR_AGENDAMENTO') &&
                               onAgendarVisita && (
@@ -426,10 +427,6 @@ interface NovoAtendimentoFormProps {
   onSuccess: () => void;
   onCancel: () => void;
 }
-
-const campoInput =
-  'w-full rounded-lg border border-input bg-background px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring';
-const campoLabel = 'text-xs font-semibold text-foreground';
 
 export function NovoAtendimentoForm({
   onSuccess,

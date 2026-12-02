@@ -8,13 +8,8 @@ import {
 import {
   catalogos as catApi,
   type CatalogoItem,
-  type CorItem,
-  type FornecedorItem,
   type RecursoCatalogo,
-  type SubcategoriaItem,
-  type TipoDespesaItem,
   type TipoInsumo,
-  type UnidadeMedidaItem,
   RECURSO_LABEL,
   RECURSO_TIPO_FIXO,
   RECURSO_TIPOS_PERMITIDOS,
