@@ -43,6 +43,7 @@ function linha(parcial: Partial<LinhaForm> = {}): LinhaForm {
     unidadeId: 1,
     quantidade: null,
     areaM2: null,
+    areaUnidade: null,
     moValorHora: null,
     moPessoas: null,
     moHoras: null,
@@ -80,6 +81,7 @@ function row(parcial: Partial<OrcamentoAtividadeRow> = {}): OrcamentoAtividadeRo
     unidadeId: 1,
     quantidade: '2',
     areaM2: '10.5',
+    areaUnidade: 'm2',
     moValorHora: '55.5',
     moPessoas: 2,
     moHoras: '8',
@@ -418,7 +420,7 @@ describe('montarInput', () => {
     );
   });
 
-  it('envia apenas despesas completas, sem campos de exibição', () => {
+  it('envia despesas com quantidade e valor; descrição é opcional', () => {
     const s: WizardState = {
       ...estadoInicialWizard({ atendimentoId: 10, validade: '2026-10-01' }),
       despesas: [
@@ -455,6 +457,12 @@ describe('montarInput', () => {
         descricao: 'Hotel perto da obra',
         quantidade: 2,
         valorUnitario: 150,
+      },
+      {
+        categoria: 'LOCACAO_VEICULO',
+        descricao: '',
+        quantidade: 1,
+        valorUnitario: 300,
       },
     ]);
     expect(input.despesas![0]).not.toHaveProperty('ordem');
@@ -534,6 +542,29 @@ describe('totais', () => {
     const t = totaisDoEstado(s);
     expect(t.valorDespesas).toBe(435);
     expect(t.total).toBe(435);
+  });
+
+  it('soma despesa sem descrição (descrição é opcional; qtd × valor conta)', () => {
+    const s: WizardState = {
+      ...estadoInicialWizard(),
+      despesas: [
+        {
+          categoria: 'HOSPEDAGEM',
+          descricao: '',
+          quantidade: 2,
+          valorUnitario: 150,
+        },
+        {
+          categoria: 'COMBUSTIVEL',
+          descricao: 'Gasolina',
+          quantidade: 10,
+          valorUnitario: 5.5,
+        },
+      ],
+    };
+    const t = totaisDoEstado(s);
+    expect(t.valorDespesas).toBe(355);
+    expect(t.total).toBe(355);
   });
 
   it('subtotalLinha = MO + materiais + EPIs', () => {

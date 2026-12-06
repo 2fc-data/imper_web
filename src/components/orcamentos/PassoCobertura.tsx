@@ -4,7 +4,13 @@ import { EpisLinhaEditor } from './EpisLinhaEditor';
 import { MateriaisLinhaEditor } from './MateriaisLinhaEditor';
 import { brl } from '../../lib/format';
 import { InputMoeda } from '../ui/input-moeda';
-import { listarTermos, type OpcaoCascata } from '../../lib/api';
+import {
+  AREA_UNIDADES,
+  areaUnidadeDe,
+  listarTermos,
+  rotuloAreaUnidade,
+  type OpcaoCascata,
+} from '../../lib/api';
 import {
   adicionarLinha,
   atualizarLinha,
@@ -139,6 +145,10 @@ export function PassoCobertura({ state, set, onSalvar, salvando, erroGlobal }: P
   const temSelecao = cascata.etapaId != null && cascata.subServicoId != null;
 
   const totais = totaisDoEstado(state);
+  // Despesas contabilizadas: mesma régua do total (`despesaCompleta` —
+  // quantidade > 0 e valor preenchido; descrição é opcional). Garante que
+  // header, subtotal da categoria e card "5. Total" mostrem o mesmo número.
+  const despesasVisiveis = state.despesas.filter(despesaCompleta);
 
   const alternar = (chave: string) =>
     setAbertas((prev) => {
@@ -446,7 +456,7 @@ export function PassoCobertura({ state, set, onSalvar, salvando, erroGlobal }: P
                       className="flex flex-1 items-center justify-between gap-2 text-left text-sm"
                       onClick={() => alternar(chaveAtividade)}
                     >
-                      <span className="font-medium">
+                      <span className="min-w-0 break-words font-medium">
                         {rotuloAtividade(a)}
                       </span>
                       <span className="flex items-center gap-2 whitespace-nowrap">
@@ -454,7 +464,7 @@ export function PassoCobertura({ state, set, onSalvar, salvando, erroGlobal }: P
                           {a.linhas.length}{' '}
                           {a.linhas.length === 1 ? 'linha' : 'linhas'}
                         </span>
-                        <span className="text-4xl leading-none text-muted-foreground">
+                        <span className="text-2xl leading-none text-muted-foreground sm:text-4xl">
                           {atividadeAberta ? '▾' : '▸'}
                         </span>
                       </span>
@@ -611,7 +621,7 @@ export function PassoCobertura({ state, set, onSalvar, salvando, erroGlobal }: P
                                     }
                                   />
                                 </label>
-                                <div className="flex items-center gap-3">
+                                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                                   <button
                                     type="button"
                                     className="rounded bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
@@ -634,8 +644,8 @@ export function PassoCobertura({ state, set, onSalvar, salvando, erroGlobal }: P
                                 </div>
                               </div>
                             ) : (
-                            <div className="mb-2 flex items-center justify-between gap-2">
-                              <div className="flex flex-col">
+                            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex min-w-0 flex-col">
                                 {l.titulo ? (
                                   <span className="text-xs font-bold tracking-wide text-foreground uppercase">
                                     {l.titulo}
@@ -684,10 +694,10 @@ export function PassoCobertura({ state, set, onSalvar, salvando, erroGlobal }: P
                                 <h4 className="mb-2 text-xs font-semibold">
                                   Medidas
                                 </h4>
-                                <div className="grid grid-cols-2 gap-3">
-                                  <label className="flex flex-col gap-1">
+                                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                                  <label className="col-span-2 flex flex-col gap-1 sm:col-span-1">
                                     <span className="text-[10px] text-muted-foreground">
-                                      Área (m²)
+                                      Área
                                     </span>
                                     <input
                                       className={inputClasses}
@@ -701,6 +711,29 @@ export function PassoCobertura({ state, set, onSalvar, salvando, erroGlobal }: P
                                         })
                                       }
                                     />
+                                  </label>
+                                  <label className="flex flex-col gap-1">
+                                    <span className="text-[10px] text-muted-foreground">
+                                      Unidade
+                                    </span>
+                                    <select
+                                      className={selectClasses}
+                                      value={l.areaUnidade ?? ''}
+                                      onChange={(e) =>
+                                        editar(aIdx, lIdx, {
+                                          areaUnidade: areaUnidadeDe(
+                                            e.target.value,
+                                          ),
+                                        })
+                                      }
+                                    >
+                                      <option value="">—</option>
+                                      {AREA_UNIDADES.map((u) => (
+                                        <option key={u} value={u}>
+                                          {rotuloAreaUnidade(u)}
+                                        </option>
+                                      ))}
+                                    </select>
                                   </label>
                                   <label className="flex flex-col gap-1">
                                     <span className="text-[10px] text-muted-foreground">
@@ -726,7 +759,7 @@ export function PassoCobertura({ state, set, onSalvar, salvando, erroGlobal }: P
                                 <h4 className="mb-2 text-xs font-semibold">
                                   Mão de obra
                                 </h4>
-                                <div className="grid grid-cols-3 gap-3">
+                                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                                   <label className="flex flex-col gap-1">
                                     <span className="text-[10px] text-muted-foreground">
                                       Pessoas
@@ -761,7 +794,7 @@ export function PassoCobertura({ state, set, onSalvar, salvando, erroGlobal }: P
                                       }
                                     />
                                   </label>
-                                  <label className="flex flex-col gap-1">
+                                  <label className="col-span-2 flex flex-col gap-1 sm:col-span-1">
                                     <span className="text-[10px] text-muted-foreground">
                                       Valor/hora (R$)
                                     </span>
@@ -872,14 +905,14 @@ export function PassoCobertura({ state, set, onSalvar, salvando, erroGlobal }: P
         >
           <span className="text-sm font-semibold">4. Despesas adicionais</span>
           <span className="flex items-center gap-2 whitespace-nowrap">
-            {state.despesas.length > 0 ? (
+            {despesasVisiveis.length > 0 ? (
               <span className="text-xs text-muted-foreground">
-                {state.despesas.length}{' '}
-                {state.despesas.length === 1 ? 'despesa' : 'despesas'} ·{' '}
+                {despesasVisiveis.length}{' '}
+                {despesasVisiveis.length === 1 ? 'despesa' : 'despesas'} ·{' '}
                 {brl(totais.valorDespesas)}
               </span>
             ) : null}
-            <span className="text-4xl leading-none text-muted-foreground">
+            <span className="text-2xl leading-none text-muted-foreground sm:text-4xl">
               {despesasAbertas ? '▾' : '▸'}
             </span>
           </span>
@@ -896,14 +929,16 @@ export function PassoCobertura({ state, set, onSalvar, salvando, erroGlobal }: P
             const linhasCat = state.despesas
               .map((d, i) => ({ d, i }))
               .filter(({ d }) => d.categoria === cat.categoria);
-            const subtotalCat = linhasCat.reduce(
-              (acc, { d }) =>
-                acc +
-                (d.quantidade != null && d.valorUnitario != null
-                  ? d.quantidade * d.valorUnitario
-                  : 0),
-              0,
-            );
+            const subtotalCat = linhasCat
+              .filter(({ d }) => despesaCompleta(d))
+              .reduce(
+                (acc, { d }) =>
+                  acc +
+                  (d.quantidade != null && d.valorUnitario != null
+                    ? d.quantidade * d.valorUnitario
+                    : 0),
+                0,
+              );
             return (
               <div
                 key={cat.categoria}
@@ -927,11 +962,11 @@ export function PassoCobertura({ state, set, onSalvar, salvando, erroGlobal }: P
                     {linhasCat.map(({ d, i }) => (
                       <li
                         key={i}
-                        className="grid gap-2 sm:grid-cols-[1fr_auto_auto_auto] sm:items-end"
+                        className="grid gap-2 md:grid-cols-[minmax(0,1fr)_auto_auto_auto] md:items-end"
                       >
                         <label className="flex flex-col gap-1">
                           <span className="text-[10px] text-muted-foreground">
-                            Descrição
+                            Descrição (opcional)
                           </span>
                           <input
                             className={inputClasses}
@@ -949,7 +984,7 @@ export function PassoCobertura({ state, set, onSalvar, salvando, erroGlobal }: P
                             {cat.rotuloQtd}
                           </span>
                           <input
-                            className={`${inputClasses} w-28`}
+                            className={`${inputClasses} w-full md:w-28`}
                             type="number"
                             min={0}
                             step="any"
@@ -966,7 +1001,7 @@ export function PassoCobertura({ state, set, onSalvar, salvando, erroGlobal }: P
                           <span className="text-[10px] text-muted-foreground">
                             {cat.rotuloValor}
                           </span>
-                          <span className="w-36">
+                          <span className="w-full md:w-36">
                             <InputMoeda
                               id={`despesa-valor-${i}`}
                               value={d.valorUnitario ?? undefined}
@@ -1008,7 +1043,7 @@ export function PassoCobertura({ state, set, onSalvar, salvando, erroGlobal }: P
           })}
         </div>
         <p className="mt-3 text-xs text-muted-foreground">
-          Linhas incompletas (sem descrição, quantidade ou valor) são ignoradas
+          Linhas incompletas (sem quantidade ou valor) são ignoradas
           ao salvar.
           {state.despesas.some((d) => despesaPreenchida(d) && !despesaCompleta(d))
             ? ' Há despesas preenchidas parcialmente.'
@@ -1019,25 +1054,25 @@ export function PassoCobertura({ state, set, onSalvar, salvando, erroGlobal }: P
       </div>
 
       <div className={cardClasses}>
-        <h3 className="mb-3 text-sm font-semibold">5.Total</h3>
+        <h3 className="mb-3 text-sm font-semibold">5. Total</h3>
         <div className="flex flex-col gap-1 text-sm">
-          <div className="flex justify-between">
+          <div className="flex justify-between gap-2">
             <span className="text-muted-foreground">Mão de obra</span>
             <span>{brl(totais.valorMO)}</span>
           </div>
-          <div className="flex justify-between">
+          <div className="flex justify-between gap-2">
             <span className="text-muted-foreground">Produtos</span>
             <span>{brl(totais.valorMateriais)}</span>
           </div>
-          <div className="flex justify-between">
+          <div className="flex justify-between gap-2">
             <span className="text-muted-foreground">EPIs</span>
             <span>{brl(totais.valorEpis)}</span>
           </div>
-          <div className="flex justify-between">
+          <div className="flex justify-between gap-2">
             <span className="text-muted-foreground">Despesas adicionais</span>
             <span>{brl(totais.valorDespesas)}</span>
           </div>
-          <div className="mt-1 flex justify-between border-t pt-1 text-base font-semibold">
+          <div className="mt-1 flex justify-between gap-2 border-t pt-1 text-base font-semibold">
             <span>Total</span>
             <span>{brl(totais.total)}</span>
           </div>

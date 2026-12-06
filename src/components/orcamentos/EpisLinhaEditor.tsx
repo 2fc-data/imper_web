@@ -121,16 +121,16 @@ export function EpisLinhaEditor({ epis, onChange }: Props) {
                   <button
                     ref={i === sel ? selRef : undefined}
                     type="button"
-                    className={`flex w-full items-center justify-between px-2 py-1.5 text-left text-sm hover:bg-accent ${
+                    className={`flex w-full items-center justify-between gap-2 px-2 py-1.5 text-left text-sm hover:bg-accent ${
                       i === sel ? 'bg-accent' : ''
                     }`}
                     onClick={() => adicionar(e)}
                   >
-                    <span>
+                    <span className="min-w-0 break-words">
                       {e.nome}
                       {e.numeroPatrimonio ? ` — Patr. ${e.numeroPatrimonio}` : ''}
                     </span>
-                    <span className="text-xs text-muted-foreground">
+                    <span className="shrink-0 whitespace-nowrap text-xs text-muted-foreground">
                       {custoDe(e) == null ? 'preço não cadastrado' : `R$ ${custoDe(e)}`}
                     </span>
                   </button>
@@ -150,9 +150,9 @@ export function EpisLinhaEditor({ epis, onChange }: Props) {
             .map(({ e, idx }) => (
             <li
               key={e.epiId}
-              className="grid grid-cols-[1fr_4.5rem_5.5rem_auto_auto] items-end gap-2 rounded-lg border p-2"
+              className="grid grid-cols-2 items-end gap-2 rounded-lg border p-2 sm:grid-cols-[minmax(0,1fr)_4.5rem_5.5rem_auto_auto]"
             >
-              <span className="self-center text-sm">
+              <span className="col-span-2 self-center break-words text-sm sm:col-span-1">
                 {e.nome}
                 {e.numeroPatrimonio ? ` — Patr. ${e.numeroPatrimonio}` : ''}
               </span>
@@ -175,14 +175,14 @@ export function EpisLinhaEditor({ epis, onChange }: Props) {
                   }
                 />
               </label>
-              <span className="pb-1.5 text-xs text-muted-foreground">
+              <span className="self-center text-xs text-muted-foreground sm:pb-1.5">
                 {e.custoUnitario == null
                   ? 'preço não cadastrado'
                   : `R$ ${(e.quantidade * e.custoUnitario).toFixed(2)}`}
               </span>
               <button
                 type="button"
-                className="pb-1.5 text-xs text-destructive hover:underline"
+                className="justify-self-end text-xs text-destructive hover:underline sm:justify-self-auto sm:pb-1.5"
                 onClick={() => remover(idx)}
               >
                 remover

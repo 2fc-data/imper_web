@@ -1,4 +1,5 @@
 import { api } from './core.js';
+import type { AreaUnidade } from './orcamentos-admin.js';
 
 export interface ColaboradorOption {
   id: number;
@@ -49,6 +50,7 @@ export interface PlanejamentoAtividadeItem {
   ordem: number;
   quantidade: number | null;
   areaM2: number | null;
+  areaUnidade?: AreaUnidade | null;
   dataDisparoWhatsapp: string | null;
   statusWhatsapp: string | null;
   dataPrevista: string | null;

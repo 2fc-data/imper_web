@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { SearchInput } from '../components/ui/search-input';
 import { useAuth } from '../auth/AuthContext';
 import {
@@ -239,13 +239,26 @@ export function OrcamentoList({
                     </td>
                     <td className="px-4 py-3 text-right">
                       <div className="flex flex-wrap items-center justify-end gap-2">
-                        <button
-                          type="button"
-                          onClick={() => onVisualizar(item)}
-                          className={acaoClasses('neutro')}
-                        >
-                          Visualizar
-                        </button>
+                        {item.obra?.id ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              navigate(`/obras/${item.obra!.id}?aba=planejamento`)
+                            }
+                            className={acaoClasses('neutro')}
+                            title="Visualizar planejamento da obra"
+                          >
+                            Visualizar
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => onVisualizar(item)}
+                            className={acaoClasses('neutro')}
+                          >
+                            Visualizar
+                          </button>
+                        )}
                         {item.status === 'APROVADO' && podePlanejar && item.obra?.id ? (
                           <button
                             type="button"
@@ -555,6 +568,12 @@ export function OrcamentosAdminPage({
                 ? `Editar Orçamento #${orcamentoEdicao.codigo}`
                 : 'Novo Orçamento'}
             </h2>
+            <Link
+              to="/agendamentos"
+              className="text-sm text-muted-foreground hover:text-primary"
+            >
+              ← Voltar para agendamentos
+            </Link>
             <p className="text-sm text-muted-foreground">
               {orcamentoEdicao
                 ? 'Ajuste as etapas do orçamento e use as ações do passo final para salvar e transicionar.'

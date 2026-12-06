@@ -10,7 +10,7 @@ import {
   type PlanejamentoAtividadeItem,
   type SalvarPlanejamentoPayload,
 } from '../../lib/api/planejamento';
-import { api } from '../../lib/api';
+import { api, rotuloAreaUnidade } from '../../lib/api';
 import { Button } from '../ui/button';
 import {
   Card,
@@ -729,7 +729,7 @@ export function PlanejamentoObra({ obraId, onObraAtualizada }: PlanejamentoObraP
                           </div>
                         </div>
                         <div className="mt-0.5 flex flex-wrap gap-2 text-xs text-muted-foreground">
-                          {ativ.areaM2 != null && <span>Área: {ativ.areaM2} m²</span>}
+                          {ativ.areaM2 != null && <span>Área: {ativ.areaM2} {rotuloAreaUnidade(ativ.areaUnidade)}</span>}
                           <span className="text-primary/80 font-medium">
                             {formState.materiais.length} materiais • {formState.epis.length} EPIs • {formState.equipamentos.length} ferramentas
                           </span>

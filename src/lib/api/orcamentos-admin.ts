@@ -15,6 +15,37 @@ export interface EpiLinhaInput {
   custoUnitario?: number | null;
 }
 
+/** Unidade da área informada na linha do orçamento. */
+export type AreaUnidade = 'm' | 'm2' | 'm3' | 'un';
+
+/** Opções do select de unidade da área, na ordem exibida. */
+export const AREA_UNIDADES: AreaUnidade[] = ['m', 'm2', 'm3', 'un'];
+
+/** Rótulo exibido para a unidade da área (`m2` → `m²`). Sem unidade → `m²`. */
+export function rotuloAreaUnidade(
+  unidade?: AreaUnidade | null,
+): string {
+  switch (unidade) {
+    case 'm':
+      return 'm';
+    case 'm3':
+      return 'm³';
+    case 'un':
+      return 'un';
+    case 'm2':
+      return 'm²';
+    default:
+      return 'm²';
+  }
+}
+
+/** `string` vinda de um select → `AreaUnidade` válida (fora do conjunto → null). */
+export function areaUnidadeDe(valor: string): AreaUnidade | null {
+  return (AREA_UNIDADES as readonly string[]).includes(valor)
+    ? (valor as AreaUnidade)
+    : null;
+}
+
 export interface LinhaInput {
   titulo?: string | null;
   verboId: number;
@@ -25,6 +56,7 @@ export interface LinhaInput {
   unidadeId?: number | null;
   quantidade?: number | null;
   areaM2?: number | null;
+  areaUnidade?: AreaUnidade | null;
   moValorHora?: number | null;
   moPessoas?: number | null;
   moHoras?: number | null;
@@ -213,6 +245,7 @@ export interface OrcamentoAtividadeRow {
   unidadeId: number | null;
   quantidade: string | number | null;
   areaM2: string | number | null;
+  areaUnidade?: AreaUnidade | null;
   moValorHora: string | number | null;
   moPessoas: number | null;
   moHoras: string | number | null;

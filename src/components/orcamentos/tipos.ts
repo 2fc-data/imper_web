@@ -2,6 +2,7 @@
 // Sem React: tudo aqui é coberto por tipos.test.ts.
 
 import type {
+  AreaUnidade,
   CategoriaDespesaAdicional,
   CriarOrcamentoInput,
   DespesaAdicionalInput,
@@ -63,6 +64,8 @@ export interface LinhaForm {
   unidadeId: number | null;
   quantidade: number | null;
   areaM2: number | null;
+  /** Unidade da área (`m`, `m2`, `m3`, `un`); null = ainda não informada. */
+  areaUnidade: AreaUnidade | null;
   moValorHora: number | null;
   moPessoas: number | null;
   moHoras: number | null;
@@ -172,10 +175,13 @@ export function despesaPreenchida(d: DespesaAdicionalForm): boolean {
   );
 }
 
-/** Despesa com descrição, quantidade e valor — a única enviada à API. */
+/**
+ * Despesa com quantidade e valor — a única contabilizada no total e enviada
+ * à API. A descrição é opcional (ex.: "Hospedagem 2 × R$ 150,00" já é
+ * identificável pela categoria); o que importa para a soma é qtd × valor.
+ */
 export function despesaCompleta(d: DespesaAdicionalForm): boolean {
   return (
-    d.descricao.trim().length > 0 &&
     d.quantidade != null &&
     d.quantidade > 0 &&
     d.valorUnitario != null &&
@@ -314,7 +320,7 @@ export function validarPasso(
       }
       for (const d of state.despesas) {
         if (despesaPreenchida(d) && !despesaCompleta(d))
-          return 'Despesa adicional incompleta: informe descrição, quantidade e valor.';
+          return 'Despesa adicional incompleta: informe quantidade e valor.';
       }
       return null;
     case 3: {
@@ -402,6 +408,7 @@ export function montarInput(state: WizardState): CriarOrcamentoInput {
         unidadeId: l.unidadeId,
         quantidade: l.quantidade,
         areaM2: l.areaM2,
+        areaUnidade: l.areaUnidade,
         moValorHora: l.moValorHora,
         moPessoas: l.moPessoas,
         moHoras: l.moHoras,
@@ -548,6 +555,7 @@ export function estadoDeEdicao(
       unidadeId: row.unidadeId,
       quantidade: numero(row.quantidade),
       areaM2: numero(row.areaM2),
+      areaUnidade: row.areaUnidade ?? null,
       moValorHora: numero(row.moValorHora),
       moPessoas: row.moPessoas,
       moHoras: numero(row.moHoras),
@@ -650,6 +658,7 @@ export function linhaDaCascata(
     unidadeId: null,
     quantidade: null,
     areaM2: null,
+    areaUnidade: 'm2',
     moValorHora: null,
     moPessoas: null,
     moHoras: null,
@@ -709,6 +718,7 @@ export function mapearItensParaAtividades(
       unidadeId: it.unidadeId ?? null,
       quantidade: it.quantidade != null ? Number(it.quantidade) : null,
       areaM2: it.areaM2 != null ? Number(it.areaM2) : null,
+      areaUnidade: 'm2',
       moValorHora: null,
       moPessoas: null,
       moHoras: null,

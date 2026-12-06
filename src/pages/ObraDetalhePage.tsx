@@ -12,7 +12,7 @@ import {
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { Button } from '../components/ui/button';
 import { InputMoeda } from '../components/ui/input-moeda';
-import { api } from '../lib/api';
+import { api, rotuloAreaUnidade, type AreaUnidade } from '../lib/api';
 import { listarExecucoes, type ExecucaoAtividadeItem } from '../lib/api';
 import { obterPlanejamentoObra, type DadosPlanejamentoObra } from '../lib/api/planejamento';
 import { obterOrcamentoAdminDetalhe, type OrcamentoAdminDetalhe } from '../lib/api/orcamentos-admin';
@@ -23,7 +23,7 @@ import { atividadesDePlanejamento } from '../lib/gantt';
 interface ObraMaterial { id: string; material: { nome: string }; quantidade: number; custoUnitario: number }
 interface ObraAtividade {
   id: string; descricao: string; ordem: number; quantidade: number | null;
-  areaM2: number | null; moValorTotal: number; materiaisValor: number;
+  areaM2: number | null; areaUnidade?: AreaUnidade | null; moValorTotal: number; materiaisValor: number;
   linhaValorTotal: number; cancelada: boolean;
   materiais: ObraMaterial[];
   execucoes?: Array<{ id: string; status: string }>;
@@ -110,7 +110,7 @@ function AbaEscopo({ etapas }: { etapas: ObraEtapa[] }) {
                       <p className="font-medium text-foreground truncate">{ativ.descricao}</p>
                       <div className="flex gap-3 mt-0.5 text-xs text-muted-foreground flex-wrap">
                         {ativ.quantidade != null && <span>Qtd: {ativ.quantidade}</span>}
-                        {ativ.areaM2 != null && <span>Área: {ativ.areaM2} m²</span>}
+                        {ativ.areaM2 != null && <span>Área: {ativ.areaM2} {rotuloAreaUnidade(ativ.areaUnidade)}</span>}
                         {ativ.materiais?.length > 0 && <span>📦 {ativ.materiais.length} material(is)</span>}
                       </div>
                     </div>

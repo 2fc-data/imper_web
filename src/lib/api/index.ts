@@ -252,9 +252,13 @@ export {
   aprovarOrcamentoAdmin,
   recusarOrcamentoAdmin,
   rascunhoParaRetomar,
+  AREA_UNIDADES,
+  areaUnidadeDe,
+  rotuloAreaUnidade,
 } from './orcamentos-admin.js';
 export type {
   FichaInput,
+  AreaUnidade,
   OrcamentoAdminItem,
   OrcamentoAdminDetalhe,
   OrcamentoAtividadeRow,
@@ -425,6 +429,8 @@ export {
   detalharExecucao,
   planificarExecucao,
   mudarStatusExecucao,
+  atribuirExecucaoColaborador,
+  delegarAtividadeExecucao,
 } from './execucao.js';
 export type {
   StatusExecucao,
