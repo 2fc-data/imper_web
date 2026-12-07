@@ -6,6 +6,7 @@ import { EMPRESA, empresaContatoLinha } from '../../lib/empresa';
 import { brl, formatarEnderecoCompleto, telefoneWhatsApp } from '../../lib/format';
 import {
   atualizarFicha,
+  atividadesEmOrdemDeAdicao,
   btnPrimarioClasses,
   btnSecundarioClasses,
   cardClasses,
@@ -115,7 +116,8 @@ export function PassoFichaResumo({ state, set, codigo }: Props) {
     const { materiaisValor, episValor, moValorTotal } = await import(
       '../../lib/orcamento-calculo'
     );
-    const linhasPdf = state.atividades.flatMap((a) =>
+    const ordemAdicao = atividadesEmOrdemDeAdicao(state.atividades);
+    const linhasPdf = ordemAdicao.flatMap((a) =>
       a.linhas.map((l, li) => {
         return {
           etapa: li === 0 ? a.etapaNome : '',
@@ -393,7 +395,7 @@ export function PassoFichaResumo({ state, set, codigo }: Props) {
               </tr>
             </thead>
             <tbody>
-              {state.atividades.flatMap((a, ai) =>
+              {atividadesEmOrdemDeAdicao(state.atividades).flatMap((a, ai) =>
                 a.linhas.map((l, li) => {
                   const mats = l.materiais.reduce(
                     (acc, m) => acc + m.quantidade * (m.custoUnitario ?? 0),

@@ -742,14 +742,19 @@ export function PassoCobertura({ state, set, onSalvar, salvando, erroGlobal }: P
                                     <input
                                       className={inputClasses}
                                       type="number"
-                                      min={0}
+                                      min={1}
                                       step="any"
-                                      value={l.quantidade ?? ''}
+                                      value={l.quantidade ?? 1}
                                       onChange={(e) =>
                                         editar(aIdx, lIdx, {
-                                          quantidade: numero(e.target.value),
+                                          quantidade: numero(e.target.value) ?? 1,
                                         })
                                       }
+                                      onBlur={() => {
+                                        // sai do campo sem valor (>0): volta ao default 1
+                                        if (l.quantidade == null || l.quantidade <= 0)
+                                          editar(aIdx, lIdx, { quantidade: 1 });
+                                      }}
                                     />
                                   </label>
                                 </div>
@@ -767,7 +772,7 @@ export function PassoCobertura({ state, set, onSalvar, salvando, erroGlobal }: P
                                     <input
                                       className={inputClasses}
                                       type="number"
-                                      min={0}
+                                      min={1}
                                       step="any"
                                       value={l.moPessoas ?? ''}
                                       onChange={(e) =>

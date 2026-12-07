@@ -224,6 +224,20 @@ export function rotuloAtividade(a: {
   return `${a.etapaNome} › ${a.subServicoNome}`;
 }
 
+/**
+ * Atividades (e as linhas de cada uma) na ordem em que foram **adicionadas**,
+ * crescente. O estado mantém a mais recente no topo (`adicionarLinha`
+ * insere no índice 0), então relatórios — ficha na tela e PDF — invertem a
+ * lista para ler do primeiro ao último.
+ */
+export function atividadesEmOrdemDeAdicao(
+  atividades: AtividadeForm[],
+): AtividadeForm[] {
+  return [...atividades]
+    .reverse()
+    .map((a) => ({ ...a, linhas: [...a.linhas].reverse() }));
+}
+
 // ---------- transições de estado ----------
 
 export function adicionarLinha(
@@ -406,21 +420,32 @@ export function montarInput(state: WizardState): CriarOrcamentoInput {
         caracteristicaId: l.caracteristicaId,
         descricao: l.descricao.trim(),
         unidadeId: l.unidadeId,
-        quantidade: l.quantidade,
-        areaM2: l.areaM2,
+        // servidor exige > 0: vazio/0/negativo vira o default 1.
+        quantidade:
+          l.quantidade != null && l.quantidade > 0 ? l.quantidade : 1,
+        // mesmo critério do zod: 0 em medida/mão de obra não é aceito, e
+        // null passa — então zera vira "não informado" em vez de 400.
+        areaM2: l.areaM2 != null && l.areaM2 > 0 ? l.areaM2 : null,
         areaUnidade: l.areaUnidade,
         moValorHora: l.moValorHora,
-        moPessoas: l.moPessoas,
+        moPessoas:
+          l.moPessoas != null && l.moPessoas >= 1 ? l.moPessoas : null,
         moHoras: l.moHoras,
-        materiais: l.materiais.map((m) => ({
-          materialId: m.materialId,
-          quantidade: m.quantidade,
-        })),
-        epis: l.epis.map(({ epiId, quantidade, custoUnitario }) => ({
-          epiId,
-          quantidade,
-          custoUnitario,
-        })),
+        // material/EPI com quantidade 0 não tem custo e o servidor recusa:
+        // fora do payload (não altera o total).
+        materiais: l.materiais
+          .filter((m) => m.quantidade > 0)
+          .map((m) => ({
+            materialId: m.materialId,
+            quantidade: m.quantidade,
+          })),
+        epis: l.epis
+          .filter(({ quantidade }) => quantidade > 0)
+          .map(({ epiId, quantidade, custoUnitario }) => ({
+            epiId,
+            quantidade,
+            custoUnitario,
+          })),
       })),
     })),
     despesas: state.despesas.filter(despesaCompleta).map(despesaParaInput),
@@ -553,7 +578,8 @@ export function estadoDeEdicao(
       caracteristicaNome: nome('caracteristicas', row.caracteristicaId),
       descricao: row.descricao,
       unidadeId: row.unidadeId,
-      quantidade: numero(row.quantidade),
+      // snapshot sem quantidade (ou com 0) edita com 1, o default do campo.
+      quantidade: numero(row.quantidade) ?? 1,
       areaM2: numero(row.areaM2),
       areaUnidade: row.areaUnidade ?? null,
       moValorHora: numero(row.moValorHora),
@@ -656,7 +682,9 @@ export function linhaDaCascata(
     caracteristicaNome: c.caracteristicaNome,
     descricao,
     unidadeId: null,
-    quantidade: null,
+    // Quantidade (un.) nasce com 1: o servidor exige > 0 e o campo só faz
+    // sentido com pelo menos uma unidade.
+    quantidade: 1,
     areaM2: null,
     areaUnidade: 'm2',
     moValorHora: null,
@@ -716,7 +744,11 @@ export function mapearItensParaAtividades(
       caracteristicaNome: it.caracteristica?.nome ?? null,
       descricao: it.observacoes ?? '',
       unidadeId: it.unidadeId ?? null,
-      quantidade: it.quantidade != null ? Number(it.quantidade) : null,
+      // item herdado sem quantidade (ou com 0) herda o default 1.
+      quantidade:
+        it.quantidade != null && Number(it.quantidade) > 0
+          ? Number(it.quantidade)
+          : 1,
       areaM2: it.areaM2 != null ? Number(it.areaM2) : null,
       areaUnidade: 'm2',
       moValorHora: null,

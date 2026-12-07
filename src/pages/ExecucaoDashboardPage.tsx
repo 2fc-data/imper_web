@@ -16,8 +16,6 @@ import {
   listarExecucoes,
   listarSeparacoes,
   listarUsuarios,
-  obraDaSeparacao,
-  obraIdDaSeparacao,
   type ExecucaoAtividadeItem,
   type ObraSeparacao,
   type SeparacaoItem,
@@ -662,92 +660,6 @@ export function ExecucaoDashboardPage({ viewAtiva: _viewAtiva }: Props) {
         </CardContent>
       </Card>
 
-      {/* Separações pendentes (acionável) */}
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between gap-2">
-          <div>
-            <CardTitle className="text-sm">Separações Pendentes</CardTitle>
-            <CardDescription>
-              Ordens de separação aguardando conferência no almoxarifado.
-            </CardDescription>
-          </div>
-          <Link
-            to="/retirada-de-itens"
-            className="rounded-lg border border-primary/40 bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/20 transition-colors"
-          >
-            Abrir Almoxarifado →
-          </Link>
-        </CardHeader>
-        <CardContent>
-          {separacoesPendentes === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Nenhuma separação pendente.
-            </p>
-          ) : (
-            <div className="space-y-2">
-              {separacoes.slice(0, 10).map((sep) => {
-                const obra = obraDaSeparacao(sep);
-                const obraId = obraIdDaSeparacao(sep);
-                const itens = sep.itens ?? [];
-                const totalItens = itens.length || sep.totalItens || 0;
-                const resumoItens = itens
-                  .slice(0, 3)
-                  .map(
-                    (i) =>
-                      i.material?.nome ??
-                      i.epi?.nome ??
-                      i.equipamento?.descricao ??
-                      i.equipamento?.codigo ??
-                      i.descricaoItem ??
-                      'Item',
-                  )
-                  .join(', ');
-                return (
-                  <div
-                    key={sep.id}
-                    className="flex flex-col gap-2 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between"
-                  >
-                    <div className="min-w-0 space-y-0.5 text-sm">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] font-semibold">
-                          {sep.codigo}
-                        </span>
-                        <span className="font-medium text-foreground">
-                          {formatarNomeCompletoObra(obra, obraId)}
-                        </span>
-                      </div>
-                      <div className="text-xs text-muted-foreground">
-                        {totalItens} {totalItens === 1 ? 'item' : 'itens'}
-                        {resumoItens ? `: ${resumoItens}` : ''}
-                        {itens.length > 3 ? ` (+${itens.length - 3})` : ''}
-                        {sep.dataNecessidade
-                          ? ` · Previsto: ${formatarData(sep.dataNecessidade)}`
-                          : ''}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <Link
-                        to="/retirada-de-itens"
-                        className="rounded-md border px-2.5 py-1 text-xs font-medium text-foreground hover:bg-primary/10 hover:text-primary transition-colors"
-                      >
-                        Separar / Retirar
-                      </Link>
-                      {obraId && (
-                        <Link
-                          to={`/obras/${obraId}?aba=planejamento`}
-                          className="rounded-md border px-2.5 py-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
-                        >
-                          Ver Obra
-                        </Link>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </CardContent>
-      </Card>
     </div>
   );
 }

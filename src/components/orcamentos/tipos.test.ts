@@ -8,12 +8,15 @@ import {
   OPCOES_VALIDADE,
   adicionarLinha,
   atualizarLinha,
+  atividadesEmOrdemDeAdicao,
+  cascataVazia,
   chaveAtividade,
   dataBr,
   diasDeValidade,
   estadoDeEdicao,
   estadoInicialWizard,
   isoParaData,
+  linhaDaCascata,
   montarInput,
   numero,
   removerAtividade,
@@ -170,6 +173,27 @@ describe('transições de atividade/linha', () => {
     // Nova atividade fica no topo (índice 0)
     expect(s.atividades[0].subServicoId).toBe(8);
     expect(s.atividades[1].subServicoId).toBe(7);
+  });
+
+  it('atividadesEmOrdemDeAdicao devolve a ordem de adição (crescente) sem mutar', () => {
+    let s = estadoInicialWizard();
+    s = adicionarLinha(s, atividade(), linha({ descricao: 'primeira' }));
+    s = adicionarLinha(s, atividade(), linha({ descricao: 'segunda' }));
+    s = adicionarLinha(s, atividade({ subServicoId: 8 }), linha({ descricao: 'terceira' }));
+
+    // no estado a mais recente fica no topo
+    expect(s.atividades.map((a) => a.subServicoId)).toEqual([8, 7]);
+
+    const relatorio = atividadesEmOrdemDeAdicao(s.atividades);
+    expect(relatorio.map((a) => a.subServicoId)).toEqual([7, 8]);
+    // linhas da atividade também em ordem de adição
+    expect(relatorio[0].linhas.map((l) => l.descricao)).toEqual([
+      'primeira',
+      'segunda',
+    ]);
+    expect(relatorio[1].linhas.map((l) => l.descricao)).toEqual(['terceira']);
+    // não altera o estado usado pela UI (a mais recente segue no topo)
+    expect(s.atividades[0].subServicoId).toBe(8);
   });
 
   it('atualizarLinha aplica patch apenas no índice certo', () => {
@@ -393,6 +417,52 @@ describe('montarInput', () => {
       { epiId: 8, quantidade: 1, custoUnitario: null },
     ]);
     expect('nome' in input.atividades[0].linhas[0].epis![0]).toBe(false);
+  });
+
+  it('normaliza o que o zod do servidor exige > 0 (evita 400 no save)', () => {
+    const s = estadoInicialWizard({
+      atendimentoId: 10,
+      validade: '2026-10-01',
+    });
+    const comLinha = adicionarLinha(
+      s,
+      atividade(),
+      linha({
+        quantidade: 0,
+        areaM2: 0,
+        moPessoas: 0,
+        materiais: [
+          { materialId: 5, nome: 'Tinta', quantidade: 0, custoUnitario: 12 },
+          { materialId: 6, nome: 'Rolo', quantidade: 2, custoUnitario: 8 },
+        ],
+        epis: [
+          { epiId: 7, nome: 'Luva', quantidade: 0, custoUnitario: 1.5 },
+        ],
+      }),
+    );
+    const l = montarInput(comLinha).atividades[0].linhas[0];
+    expect(l.quantidade).toBe(1);
+    expect(l.areaM2).toBeNull();
+    expect(l.moPessoas).toBeNull();
+    expect(l.materiais).toEqual([{ materialId: 6, quantidade: 2 }]);
+    expect(l.epis).toEqual([]);
+  });
+
+  it('linha nova nasce com quantidade 1 (default do campo)', () => {
+    const nova = linhaDaCascata(
+      { ...cascataVazia(), verboId: 1, objetoId: 2 },
+      'Aplicar pintura',
+    );
+    expect(nova.quantidade).toBe(1);
+
+    const input = montarInput(
+      adicionarLinha(
+        estadoInicialWizard({ atendimentoId: 10, validade: '2026-10-01' }),
+        atividade(),
+        nova,
+      ),
+    );
+    expect(input.atividades[0].linhas[0].quantidade).toBe(1);
   });
 
   it('inclui ficha apenas quando há conteúdo e limpa campos de texto', () => {
