@@ -612,7 +612,7 @@ function ModalEditarUsuario({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <form
         onSubmit={handleSalvar}
-        className="max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-xl bg-background p-6 shadow-xl border"
+        className="max-h-[90dvh] w-full max-w-lg space-y-4 overflow-y-auto rounded-xl border bg-background p-4 shadow-xl sm:max-w-xl sm:p-6 md:max-w-2xl lg:max-w-3xl"
       >
         <h3 className="text-lg font-bold">Editar Usuário</h3>
         {err && (
@@ -620,82 +620,84 @@ function ModalEditarUsuario({
             {err}
           </p>
         )}
-        <div className="space-y-2">
-          <Label htmlFor="edit-nome">Nome *</Label>
-          <Input
-            id="edit-nome"
-            value={nome}
-            onChange={(e) => setNome(e.target.value)}
-            required
-            disabled={saving}
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="edit-telefone">Telefone</Label>
-          <PhoneInput
-            id="edit-telefone"
-            value={telefone}
-            onChange={setTelefone}
-            disabled={saving}
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="edit-email">E-mail</Label>
-          <EmailInput
-            id="edit-email"
-            value={email}
-            onChange={setEmail}
-            disabled={saving}
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="edit-cpfCnpj">CPF/CNPJ</Label>
-          <CpfCnpjInput
-            id="edit-cpfCnpj"
-            name="cpfCnpj_edit"
-            value={cpfCnpj}
-            onChange={setCpfCnpj}
-            disabled={saving}
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="edit-rg">RG</Label>
-          <Input
-            id="edit-rg"
-            name="rg_edit"
-            value={rg}
-            onChange={(e) => setRg(e.target.value)}
-            maxLength={20}
-            disabled={saving}
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="edit-papel">Perfis de Acesso *</Label>
-          <MultiSelectPapeis
-            papeis={papeis}
-            value={papelIds}
-            onChange={setPapelIds}
-            disabled={saving}
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="edit-cargo">Cargo</Label>
-          <select
-            id="edit-cargo"
-            value={cargoId ?? ''}
-            onChange={(e) =>
-              setCargoId(e.target.value ? Number(e.target.value) : undefined)
-            }
-            className={selectClasses}
-            disabled={saving}
-          >
-            <option value="">Nenhum</option>
-            {cargos.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.nome}
-              </option>
-            ))}
-          </select>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-2 sm:col-span-2">
+            <Label htmlFor="edit-nome">Nome *</Label>
+            <Input
+              id="edit-nome"
+              value={nome}
+              onChange={(e) => setNome(e.target.value)}
+              required
+              disabled={saving}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="edit-telefone">Telefone</Label>
+            <PhoneInput
+              id="edit-telefone"
+              value={telefone}
+              onChange={setTelefone}
+              disabled={saving}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="edit-email">E-mail</Label>
+            <EmailInput
+              id="edit-email"
+              value={email}
+              onChange={setEmail}
+              disabled={saving}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="edit-cpfCnpj">CPF/CNPJ</Label>
+            <CpfCnpjInput
+              id="edit-cpfCnpj"
+              name="cpfCnpj_edit"
+              value={cpfCnpj}
+              onChange={setCpfCnpj}
+              disabled={saving}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="edit-rg">RG</Label>
+            <Input
+              id="edit-rg"
+              name="rg_edit"
+              value={rg}
+              onChange={(e) => setRg(e.target.value)}
+              maxLength={20}
+              disabled={saving}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="edit-papel">Perfis de Acesso *</Label>
+            <MultiSelectPapeis
+              papeis={papeis}
+              value={papelIds}
+              onChange={setPapelIds}
+              disabled={saving}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="edit-cargo">Cargo</Label>
+            <select
+              id="edit-cargo"
+              value={cargoId ?? ''}
+              onChange={(e) =>
+                setCargoId(e.target.value ? Number(e.target.value) : undefined)
+              }
+              className={selectClasses}
+              disabled={saving}
+            >
+              <option value="">Nenhum</option>
+              {cargos.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.nome}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
         <div className="border-t pt-3 space-y-2">
           <button
