@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { StatusBadge } from '../ui/StatusBadge';
 import { AgendarVisita, type AgendarDados, type AgendarVisitaHandle } from '../agendamento/AgendarVisita';
-import { GestorItensVocabulario } from './GestorItensVocabulario';
 import { acaoPresente, type AcaoUI } from '../../lib/proximas-acoes';
 import { formatarDistancia, formatarDuracao } from '../../lib/formato';
 import {
@@ -36,10 +35,8 @@ export function ProcessDetailModal({
   onAgendarVisita,
   onCancelarAgendamento,
   onCriarOrcamento,
-  onAdicionarItem,
-  onRemoverItem,
 }: ProcessDetailModalProps) {
-  const [abaAtiva, setAbaAtiva] = useState<'geral' | 'itens' | 'historico' | 'agendamento'>('geral');
+  const [abaAtiva, setAbaAtiva] = useState<'geral' | 'historico' | 'agendamento'>('geral');
   const [descricaoDraft, setDescricaoDraft] = useState('');
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -57,6 +54,10 @@ export function ProcessDetailModal({
 
   const agendamentoAtivo = item.agendamentos && item.agendamentos.length > 0 ? item.agendamentos[0] : null;
   const temVisitaAgendada = Boolean(agendamentoAtivo);
+
+  // O botão "Iniciar Orçamento" só aparece quando o usuário marca a opção
+  // "Agendar visita técnica" (ou quando já existe uma visita para reagendar).
+  const [agendarSelecionado, setAgendarSelecionado] = useState(temVisitaAgendada);
 
   // Distância sede → endereço da visita (rota do agendamento). Informativa,
   // exibida apenas no card "Visita Técnica Agendada" quando disponível.
@@ -288,17 +289,6 @@ export function ProcessDetailModal({
           </button>
           <button
             type="button"
-            onClick={() => setAbaAtiva('itens')}
-            className={`rounded-xl px-4 py-2 text-xs font-bold transition-all ${
-              abaAtiva === 'itens'
-                ? 'bg-primary text-primary-foreground shadow-md'
-                : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-            }`}
-          >
-            Serviços & Vocabulário ({item.itens?.length || 0})
-          </button>
-          <button
-            type="button"
             onClick={() => setAbaAtiva('historico')}
             className={`rounded-xl px-4 py-2 text-xs font-bold transition-all ${
               abaAtiva === 'historico'
@@ -421,26 +411,6 @@ export function ProcessDetailModal({
           </div>
         )}
 
-        {/* Conteúdo Aba Itens / Vocabulário */}
-        {abaAtiva === 'itens' && (
-          <div className="space-y-4">
-            <GestorItensVocabulario
-              modo="atendimento"
-              itens={item.itens || []}
-              onAdicionar={async (novo) => {
-                if (onAdicionarItem) {
-                  await onAdicionarItem(item.id, novo);
-                }
-              }}
-              onRemover={async (itemId) => {
-                if (onRemoverItem) {
-                  await onRemoverItem(item.id, itemId);
-                }
-              }}
-            />
-          </div>
-        )}
-
         {/* Conteúdo Aba Histórico */}
         {abaAtiva === 'historico' && (
           <div className="space-y-4">
@@ -544,6 +514,7 @@ export function ProcessDetailModal({
               ref={agendarRef}
               disabled={salvando}
               modoReagendar={temVisitaAgendada}
+              onAgendarChange={setAgendarSelecionado}
               enderecoInicial={agendamentoAtivo?.endereco}
               titulo={temVisitaAgendada ? 'Reagendamento de Visita Técnica' : 'Seleção de Slots & CEP para Vistoria'}
             />
@@ -576,14 +547,16 @@ export function ProcessDetailModal({
           >
             Fechar
           </button>
-          <button
-            type="button"
-            onClick={handleSalvar}
-            disabled={salvando}
-            className="rounded-xl bg-primary px-5 py-2 text-xs font-bold text-primary-foreground shadow-md hover:bg-primary/90 transition-all disabled:opacity-50"
-          >
-            {salvando ? 'Processando...' : 'Iniciar Orçamento'}
-          </button>
+          {agendarSelecionado && (
+            <button
+              type="button"
+              onClick={handleSalvar}
+              disabled={salvando}
+              className="rounded-xl bg-primary px-5 py-2 text-xs font-bold text-primary-foreground shadow-md hover:bg-primary/90 transition-all disabled:opacity-50"
+            >
+              {salvando ? 'Processando...' : 'Iniciar Orçamento'}
+            </button>
+          )}
           <button
             type="button"
             onClick={() =>
@@ -593,16 +566,6 @@ export function ProcessDetailModal({
             className="rounded-xl bg-success px-5 py-2 text-xs font-bold text-success-foreground shadow-md hover:bg-success/90 transition-all disabled:opacity-50"
           >
             Finalizar Atendimento
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              void executarAcao({ label: 'Inativar', status: 'INATIVO', tone: 'destructive' })
-            }
-            disabled={salvando || !encerravel}
-            className="rounded-xl bg-destructive px-5 py-2 text-xs font-bold text-destructive-foreground shadow-md hover:bg-destructive/90 transition-all disabled:opacity-50"
-          >
-            Inativar
           </button>
         </div>
       </div>

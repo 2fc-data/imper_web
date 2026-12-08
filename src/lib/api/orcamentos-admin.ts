@@ -1,4 +1,4 @@
-import { api } from './core.js';
+import { api, UPLOAD_TIMEOUT_MS } from './core.js';
 import type {
   Urgencia,
   StatusOrcamento,
@@ -117,6 +117,11 @@ export interface CriarOrcamentoInput {
   ficha?: FichaInput;
   atividades: AtividadeInput[];
   despesas?: DespesaAdicionalInput[];
+  /**
+   * Até 4 fotos de referência. Cada item é uma data URL WebP (nova imagem)
+   * ou um caminho `/uploads/...` já salvo (preservado na edição).
+   */
+  imagens?: string[];
 }
 
 export interface OrcamentoAdminItem {
@@ -145,6 +150,7 @@ export interface OrcamentoAdminItem {
   ordemServico?: { id: number; codigo: string; status: string } | null;
   servicoMarketing?: { id: number; titulo: string } | null;
   ficha?: { id?: number } | null;
+  imagens?: OrcamentoImagemRow[];
   _count?: { atividades: number };
 }
 
@@ -177,14 +183,18 @@ export function rascunhoParaRetomar(
 export async function criarOrcamentoAdmin(
   input: CriarOrcamentoInput,
 ): Promise<OrcamentoAdminItem> {
-  return api.post<OrcamentoAdminItem>('/orcamentos', input);
+  return api.post<OrcamentoAdminItem>('/orcamentos', input, {
+    timeoutMs: UPLOAD_TIMEOUT_MS,
+  });
 }
 
 export async function editarOrcamentoAdmin(
   id: number,
   input: CriarOrcamentoInput,
 ): Promise<OrcamentoAdminItem> {
-  return api.patch<OrcamentoAdminItem>(`/orcamentos/${id}`, input);
+  return api.patch<OrcamentoAdminItem>(`/orcamentos/${id}`, input, {
+    timeoutMs: UPLOAD_TIMEOUT_MS,
+  });
 }
 
 export async function excluirOrcamentoAdmin(id: number): Promise<void> {
@@ -263,6 +273,12 @@ export interface OrcamentoDespesaAdicionalRow {
   valorTotal: string | number;
 }
 
+export interface OrcamentoImagemRow {
+  id: number;
+  ordem: number;
+  url: string;
+}
+
 export interface OrcamentoObraFichaDetalhe {
   id?: number;
   orcamentoId?: number;
@@ -292,6 +308,7 @@ export interface OrcamentoAdminDetalhe extends OrcamentoAdminItem {
   ficha: OrcamentoObraFichaDetalhe | null;
   atividades: OrcamentoAtividadeRow[];
   despesas?: OrcamentoDespesaAdicionalRow[];
+  imagens?: OrcamentoImagemRow[];
 }
 
 export async function obterOrcamentoAdminDetalhe(

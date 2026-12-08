@@ -25,6 +25,7 @@ interface AgendarVisitaProps {
   disabled?: boolean;
   titulo?: string;
   modoReagendar?: boolean;
+  onAgendarChange?: (agendar: boolean) => void;
   enderecoInicial?: {
     logradouro?: string;
     bairro?: string;
@@ -42,6 +43,7 @@ export const AgendarVisita = forwardRef<AgendarVisitaHandle, AgendarVisitaProps>
       disabled = false,
       titulo = 'Horários Disponíveis',
       modoReagendar = false,
+      onAgendarChange,
       enderecoInicial,
     },
     ref,
@@ -96,6 +98,7 @@ export const AgendarVisita = forwardRef<AgendarVisitaHandle, AgendarVisitaProps>
 
     function handleCheckboxChange(checked: boolean) {
       setAgendar(checked);
+      onAgendarChange?.(checked);
       setMostrarErros(false);
       if (!checked) {
         setAgendarSlot('');

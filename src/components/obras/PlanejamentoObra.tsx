@@ -10,7 +10,7 @@ import {
   type PlanejamentoAtividadeItem,
   type SalvarPlanejamentoPayload,
 } from '../../lib/api/planejamento';
-import { api, rotuloAreaUnidade } from '../../lib/api';
+import { api, rotuloAreaUnidade, urlDaApi } from '../../lib/api';
 import { Button } from '../ui/button';
 import {
   Card,
@@ -42,6 +42,7 @@ interface AtividadeFormState {
   materiais: Array<{ materialId: number; quantidade: number }>;
   epis: Array<{ epiId: number; quantidade: number }>;
   equipamentos: Array<{ equipamentoId: number }>;
+  imagemId?: string | null;
   dataPrevista?: string | null;
   revisaoSolicitada?: boolean;
   revisaoMotivo?: string | null;
@@ -183,6 +184,7 @@ export function PlanejamentoObra({ obraId, onObraAtualizada }: PlanejamentoObraP
             materiais: mats,
             epis,
             equipamentos,
+            imagemId: ativ.imagemId ?? null,
             dataPrevista: ativ.dataPrevista
               ? new Date(ativ.dataPrevista).toISOString().split('T')[0]
               : null,
@@ -234,7 +236,12 @@ export function PlanejamentoObra({ obraId, onObraAtualizada }: PlanejamentoObraP
   };
 
   const atualizarAtividadeCampo = <
-    K extends 'colaboradorId' | 'veiculoId' | 'dataDisparoWhatsapp' | 'dataPrevista',
+    K extends
+      | 'colaboradorId'
+      | 'veiculoId'
+      | 'dataDisparoWhatsapp'
+      | 'dataPrevista'
+      | 'imagemId',
   >(
     ativId: string,
     campo: K,
@@ -413,6 +420,7 @@ export function PlanejamentoObra({ obraId, onObraAtualizada }: PlanejamentoObraP
               ? new Date(a.dataDisparoWhatsapp).toISOString()
               : null,
             veiculoId: a.veiculoId ? Number(a.veiculoId) : null,
+            imagemId: a.imagemId ?? null,
             materiais: a.materiais.filter((m) => m.quantidade > 0),
             epis: a.epis.filter((e) => e.quantidade > 0),
             equipamentos: a.equipamentos,
@@ -687,6 +695,7 @@ export function PlanejamentoObra({ obraId, onObraAtualizada }: PlanejamentoObraP
                   dataPrevisao: '',
                   dataDisparoWhatsapp: '',
                   veiculoId: null,
+                  imagemId: null,
                   materiais: [],
                   epis: [],
                   equipamentos: [],
@@ -835,6 +844,71 @@ export function PlanejamentoObra({ obraId, onObraAtualizada }: PlanejamentoObraP
                           Cada atividade é disparada independentemente.
                         </p>
                       </div>
+                    </div>
+
+                    {/* Linha de Imagem de Referência da Atividade (opcional) */}
+                    <div className="flex flex-col gap-3 bg-muted/10 p-3 rounded-lg border border-border/40 sm:flex-row sm:items-center">
+                      <div className="w-full sm:w-64">
+                        <Label className="text-xs text-muted-foreground">
+                          Imagem da Atividade (opcional)
+                        </Label>
+                        <select
+                          value={formState.imagemId ?? ''}
+                          onChange={(e) =>
+                            atualizarAtividadeCampo(
+                              ativ.id,
+                              'imagemId',
+                              e.target.value || null,
+                            )
+                          }
+                          disabled={somenteLeitura}
+                          className="mt-1 w-full rounded-md border border-input bg-background px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                        >
+                          <option value="">Nenhuma imagem</option>
+                          {(obra.imagens ?? []).map((img, idx) => (
+                            <option key={img.id} value={img.url}>
+                              Foto {idx + 1}
+                            </option>
+                          ))}
+                        </select>
+                        {(obra.imagens ?? []).length === 0 && (
+                          <p className="mt-1 text-[11px] text-muted-foreground">
+                            Esta obra ainda não possui fotos de referência.
+                          </p>
+                        )}
+                      </div>
+
+                      {formState.imagemId ? (
+                        <div className="flex items-center gap-2">
+                          <img
+                            src={urlDaApi(formState.imagemId)}
+                            alt="Imagem selecionada para a atividade"
+                            className="h-16 w-16 rounded-md border border-border/60 object-cover"
+                          />
+                          {!somenteLeitura && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              className="text-xs"
+                              onClick={() =>
+                                atualizarAtividadeCampo(
+                                  ativ.id,
+                                  'imagemId',
+                                  null,
+                                )
+                              }
+                            >
+                              Remover
+                            </Button>
+                          )}
+                        </div>
+                      ) : (
+                        <p className="text-[11px] text-muted-foreground">
+                          A imagem escolhida aparece para o colaborador e é
+                          incluída na mensagem do disparo de WhatsApp.
+                        </p>
+                      )}
                     </div>
 
                     {/* Painel Expansível de Insumos & Ferramentas */}

@@ -108,6 +108,8 @@ export interface WizardState {
   atividades: AtividadeForm[];
   despesas: DespesaAdicionalForm[];
   ficha: FichaInput;
+  /** Fotos de referência (data URL WebP nova ou `/uploads/...` já salvo). */
+  imagens: string[];
 }
 
 export type AtualizarEstado = (fn: (s: WizardState) => WizardState) => void;
@@ -205,6 +207,7 @@ export function estadoInicialWizard(
     atividades: [],
     despesas: [],
     ficha: {},
+    imagens: [],
   };
   return parcial ? { ...base, ...parcial } : base;
 }
@@ -449,6 +452,7 @@ export function montarInput(state: WizardState): CriarOrcamentoInput {
       })),
     })),
     despesas: state.despesas.filter(despesaCompleta).map(despesaParaInput),
+    imagens: state.imagens,
   };
   if (temFicha(state.ficha)) input.ficha = montarFicha(state.ficha);
   return input;
@@ -624,6 +628,9 @@ export function estadoDeEdicao(
         quantidade: numero(d.quantidade),
         valorUnitario: numero(d.valorUnitario),
       })),
+    imagens: [...(det.imagens ?? [])]
+      .sort((a, b) => a.ordem - b.ordem)
+      .map((i) => i.url),
     ficha: hydrataFicha(det.ficha),
   });
 }

@@ -16,6 +16,20 @@ const API_BASE =
   (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') ??
   '/api';
 
+// Origem do backend sem o sufixo /api — usada por arquivos servidos em
+// /uploads (ex.: fotos de orçamento/obra).
+const API_ORIGIN = API_BASE.replace(/\/api$/, '');
+
+/** Resolve um caminho de upload para a origem da API (suporta URLs absolutas). */
+export function urlDaApi(caminho: string): string {
+  if (!caminho) return caminho;
+  if (/^(?:https?:)?\/\//.test(caminho) || caminho.startsWith('data:')) {
+    return caminho;
+  }
+  if (caminho.startsWith('/uploads/')) return `${API_ORIGIN}${caminho}`;
+  return caminho;
+}
+
 export function getToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
 }
@@ -28,21 +42,30 @@ export function setToken(token: string | null): void {
   }
 }
 
-async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const headers = new Headers(options.headers);
+interface RequestOptions extends RequestInit {
+  /** Tempo máximo em ms antes de abortar (padrão: 10s). */
+  timeoutMs?: number;
+}
+
+async function request<T>(
+  path: string,
+  options: RequestOptions = {},
+): Promise<T> {
+  const { timeoutMs = 10_000, ...init } = options;
+  const headers = new Headers(init.headers);
   const token = getToken();
   if (token) {
     headers.set('Authorization', `Bearer ${token}`);
   }
-  if (options.body && !(options.body instanceof FormData)) {
+  if (init.body && !(init.body instanceof FormData)) {
     headers.set('Content-Type', 'application/json');
   }
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 10_000);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(`${API_BASE}${path}`, {
-      ...options,
+      ...init,
       headers,
       signal: controller.signal,
     });
@@ -104,20 +127,26 @@ function montarQuery(params?: QueryParams): string {
 export const api = {
   get: <T>(path: string, params?: QueryParams) =>
     request<T>(`${path}${montarQuery(params)}`),
-  post: <T>(path: string, body?: unknown) =>
+  post: <T>(path: string, body?: unknown, options?: RequestOptions) =>
     request<T>(path, {
+      ...options,
       method: 'POST',
       body: body === undefined ? undefined : JSON.stringify(body),
     }),
-  patch: <T>(path: string, body?: unknown) =>
+  patch: <T>(path: string, body?: unknown, options?: RequestOptions) =>
     request<T>(path, {
+      ...options,
       method: 'PATCH',
       body: body === undefined ? undefined : JSON.stringify(body),
     }),
-  put: <T>(path: string, body?: unknown) =>
+  put: <T>(path: string, body?: unknown, options?: RequestOptions) =>
     request<T>(path, {
+      ...options,
       method: 'PUT',
       body: body === undefined ? undefined : JSON.stringify(body),
     }),
   del: <T>(path: string) => request<T>(path, { method: 'DELETE' }),
 };
+
+/** Tempo estendido para envios com fotos (base64 WebP no corpo). */
+export const UPLOAD_TIMEOUT_MS = 60_000;

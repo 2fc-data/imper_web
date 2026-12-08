@@ -12,7 +12,7 @@ import {
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { Button } from '../components/ui/button';
 import { InputMoeda } from '../components/ui/input-moeda';
-import { api, rotuloAreaUnidade, type AreaUnidade } from '../lib/api';
+import { api, rotuloAreaUnidade, urlDaApi, type AreaUnidade } from '../lib/api';
 import { listarExecucoes, type ExecucaoAtividadeItem } from '../lib/api';
 import { obterPlanejamentoObra, type DadosPlanejamentoObra } from '../lib/api/planejamento';
 import { obterOrcamentoAdminDetalhe, type OrcamentoAdminDetalhe } from '../lib/api/orcamentos-admin';
@@ -36,6 +36,7 @@ interface Obra {
   user?: { id: number; nome: string; email: string };
   aprovadoPor?: { nome: string };
   orcamento?: { id: number; codigo: string; valorTotal: number; atividades: AtividadeComparavel[] };
+  imagens?: Array<{ id: number; url: string; ordem: number }>;
   etapas: ObraEtapa[];
   aditivos: Aditivo[];
 }
@@ -706,6 +707,12 @@ export function ObraDetalhePage() {
   const totalAtividades = obra.etapas?.flatMap((e) => e.atividades).length ?? 0;
   const totalAditivos = obra.aditivos?.length ?? 0;
 
+  // Fotos de referência: usa as cópias da obra; recorre ao orçamento quando a
+  // obra ainda não tem imagens próprias (obras antigas/pré-aprovação).
+  const fotosObra = (obra.imagens?.length ?? 0) > 0
+    ? (obra.imagens ?? [])
+    : (orcamentoDetalhe?.imagens ?? []);
+
   // ── Render ───────────────────────────────────────────────────────────────
   return (
     <div className="space-y-6 pb-8">
@@ -771,6 +778,37 @@ export function ObraDetalhePage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Fotos de referência (cópias da obra, vindas do orçamento) */}
+      {fotosObra.length > 0 && (
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-normal text-muted-foreground">
+              Fotos de Referência ({fotosObra.length})
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-wrap gap-3">
+            {[...fotosObra]
+              .sort((a, b) => a.ordem - b.ordem)
+              .map((imagem) => (
+                <a
+                  key={imagem.id}
+                  href={urlDaApi(imagem.url)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="block h-28 w-28 overflow-hidden rounded-md border border-border bg-muted transition-opacity hover:opacity-80"
+                >
+                  <img
+                    src={urlDaApi(imagem.url)}
+                    alt="Foto de referência da obra"
+                    className="h-full w-full object-cover"
+                    loading="lazy"
+                  />
+                </a>
+              ))}
+          </CardContent>
+        </Card>
+      )}
 
       {/* Alerta conclusão disponível */}
       {podeConcluir && (

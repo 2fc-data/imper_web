@@ -62,6 +62,7 @@ export interface PlanejamentoAtividadeItem {
   revisaoSolicitadaEm?: string | null;
   revisaoResposta?: string | null;
   revisaoRespondidaEm?: string | null;
+  imagemId?: string | null;
   verbo?: { id: number; nome: string } | null;
   objeto?: { id: number; nome: string } | null;
   local?: { id: number; nome: string } | null;
@@ -114,6 +115,7 @@ export interface DadosPlanejamentoObra {
     statusWhatsapp: string | null;
     cliente: string;
     enderecoCompleto: string;
+    imagens?: Array<{ id: number; url: string; ordem: number }>;
     etapas: PlanejamentoEtapaItem[];
   };
   catalogos: {
@@ -135,6 +137,7 @@ export interface SalvarPlanejamentoPayload {
     dataPrevisao?: string | null;
     dataDisparoWhatsapp?: string | null;
     veiculoId?: number | null;
+    imagemId?: string | null;
     materiais: Array<{ materialId: number; quantidade: number }>;
     epis: Array<{ epiId: number; quantidade: number }>;
     equipamentos: Array<{ equipamentoId: number }>;

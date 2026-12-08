@@ -4,7 +4,7 @@
 import type { WizardState } from './tipos';
 
 /** Bump para invalidar rascunhos gravados por versões anteriores do formato. */
-export const VERSAO_RASCUNHO = 1;
+export const VERSAO_RASCUNHO = 2;
 
 export interface RascunhoLocal {
   versao: number;
