@@ -216,14 +216,22 @@ export interface EstiloBarra {
 }
 
 const ESTILOS: Record<SituacaoGantt, EstiloBarra> = {
-  SEM_PREVISAO: { cor: 'bg-muted-foreground/40', rotulo: 'Sem previsão' },
+  SEM_PREVISAO: {
+    cor: 'bg-muted-foreground/20 border border-dashed border-muted-foreground/60',
+    rotulo: 'Sem previsão',
+  },
   CONCLUIDA_NO_PRAZO: { cor: 'bg-success', rotulo: 'Concluída no prazo' },
   CONCLUIDA_ADIANTADA: { cor: 'bg-success', rotulo: 'Concluída adiantada' },
   CONCLUIDA_ATRASADA: { cor: 'bg-destructive', rotulo: 'Concluída com atraso' },
   EM_DIA: { cor: 'bg-primary', rotulo: 'Em dia' },
   ATRASADA: { cor: 'bg-destructive', rotulo: 'Atrasada' },
-  PENDENTE: { cor: 'bg-muted-foreground/40 border border-border', rotulo: 'Prevista' },
+  PENDENTE: { cor: 'bg-muted-foreground/45 border border-border', rotulo: 'Prevista' },
 };
+
+/** Estilo (cor + rótulo) de uma situação — usado na legenda e no Gantt. */
+export function estiloSituacao(s: SituacaoGantt): EstiloBarra {
+  return ESTILOS[s];
+}
 
 export function tipoBarra(a: AtividadeGantt): EstiloBarra {
   return ESTILOS[a.situacao];

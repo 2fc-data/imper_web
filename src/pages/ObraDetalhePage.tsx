@@ -18,6 +18,8 @@ import { obterPlanejamentoObra, type DadosPlanejamentoObra } from '../lib/api/pl
 import { obterOrcamentoAdminDetalhe, type OrcamentoAdminDetalhe } from '../lib/api/orcamentos-admin';
 import { brl } from '../lib/format';
 import { atividadesDePlanejamento } from '../lib/gantt';
+import { custosPorAtividade } from '../lib/curva-s';
+import { CurvaSFinanceira } from '../components/obras/CurvaSFinanceira';
 
 // ── Types ──────────────────────────────────────────────────────────────────
 interface ObraMaterial { id: string; material: { nome: string }; quantidade: number; custoUnitario: number }
@@ -133,7 +135,14 @@ function AbaEscopo({ etapas }: { etapas: ObraEtapa[] }) {
 }
 
 // ── Aba Cronograma ────────────────────────────────────────────────────────
-function AbaCronograma({ obraId }: { obraId: number }) {
+function AbaCronograma({
+  obraId,
+  custos,
+}: {
+  obraId: number;
+  /** Mapa `atividadeId → valor (R$)` do payload da obra (curva S). */
+  custos: Record<string, number>;
+}) {
   const [dados, setDados] = useState<DadosPlanejamentoObra | null>(null);
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -184,7 +193,7 @@ function AbaCronograma({ obraId }: { obraId: number }) {
   const atividades = dados ? atividadesDePlanejamento(dados.obra.etapas) : [];
 
   return (
-    <div className="pt-4">
+    <div className="space-y-4 pt-4">
       <GanttCronograma
         atividades={atividades}
         vazio={
@@ -196,6 +205,8 @@ function AbaCronograma({ obraId }: { obraId: number }) {
           </div>
         }
       />
+
+      {atividades.length > 0 && <CurvaSFinanceira atividades={atividades} custos={custos} />}
     </div>
   );
 }
@@ -707,6 +718,12 @@ export function ObraDetalhePage() {
   const totalAtividades = obra.etapas?.flatMap((e) => e.atividades).length ?? 0;
   const totalAditivos = obra.aditivos?.length ?? 0;
 
+  // Custo por atividade (payload da obra) — alimenta a curva S financeira
+  // da aba Cronograma; join por id com as datas do planejamento.
+  const custosAtividades = custosPorAtividade(
+    obra.etapas?.filter((e) => !e.inativo) ?? [],
+  );
+
   // Fotos de referência: usa as cópias da obra; recorre ao orçamento quando a
   // obra ainda não tem imagens próprias (obras antigas/pré-aprovação).
   const fotosObra = (obra.imagens?.length ?? 0) > 0
@@ -1121,7 +1138,9 @@ export function ObraDetalhePage() {
       {aba === 'planejamento' && (
         <PlanejamentoObra obraId={obra.id} onObraAtualizada={carregar} />
       )}
-      {aba === 'cronograma' && <AbaCronograma obraId={obra.id} />}
+      {aba === 'cronograma' && (
+        <AbaCronograma obraId={obra.id} custos={custosAtividades} />
+      )}
       {aba === 'escopo' && <AbaEscopo etapas={obra.etapas} />}
       {aba === 'execucao' && (
         <AbaExecucao obraId={obra.id} />

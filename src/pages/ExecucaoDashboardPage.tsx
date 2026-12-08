@@ -1,6 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Legend,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import {
   MultiSelectColaboradores,
   type ColaboradorOption,
 } from '../components/obras/MultiSelectColaboradores';
@@ -12,6 +23,10 @@ import {
   CardTitle,
 } from '../components/ui/card';
 import {
+  filterSelectClasses,
+  labelClasses,
+} from '../components/ui/form-classes';
+import {
   delegarAtividadeExecucao,
   listarExecucoes,
   listarSeparacoes,
@@ -21,7 +36,12 @@ import {
   type SeparacaoItem,
   type StatusExecucao,
 } from '../lib/api';
-import { formatarData, formatarEnderecoObra } from '../lib/format';
+import {
+  brl,
+  formatarData,
+  formatarEnderecoObra,
+  paraNumeroMoeda,
+} from '../lib/format';
 import { cn } from '../lib/utils';
 
 interface Props {
@@ -95,6 +115,32 @@ export interface AtividadeAgrupada {
   dataPrevisao: string | null;
   prazo: PrazoCategoria;
   colaboradores: Array<{ id: number; nome: string }>;
+  /** Mão de obra orçada da atividade (R$). */
+  moValorTotal: number;
+  /** Faturamento da linha: MO + materiais + EPIs (R$). */
+  linhaValorTotal: number;
+}
+
+/**
+ * Rateia os valores da linha do orçamento entre os colaboradores atribuídos.
+ * custo = mão de obra ÷ nº de atribuídos.
+ * lucro = faturamento ÷ nº de atribuídos − custo.
+ */
+export function calcularCustoLucroAtividade(
+  moValorTotal: number,
+  linhaValorTotal: number,
+  qtdColaboradores: number,
+): { custo: number; lucro: number } {
+  const atribuidos = Math.max(1, qtdColaboradores);
+  const custo = moValorTotal / atribuidos;
+  const lucro = linhaValorTotal / atribuidos - custo;
+  return { custo, lucro };
+}
+
+/** Encurta rótulo de atividade para o eixo X do gráfico. */
+function rotuloAtividade(descricao: string, max = 18): string {
+  const limpo = descricao.trim();
+  return limpo.length > max ? `${limpo.slice(0, max - 1)}…` : limpo;
 }
 
 const PRAZO_COLUNAS: Array<{
@@ -128,12 +174,6 @@ const PRAZO_COLUNAS: Array<{
     badge: 'bg-muted text-muted-foreground',
   },
 ];
-
-function iniciais(nome: string): string {
-  const partes = nome.trim().split(/\s+/);
-  if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
-  return `${partes[0][0] ?? ''}${partes[partes.length - 1][0] ?? ''}`.toUpperCase();
-}
 
 export function ExecucaoDashboardPage({ viewAtiva: _viewAtiva }: Props) {
   const [execucoes, setExecucoes] = useState<ExecucaoAtividadeItem[]>([]);
@@ -208,6 +248,8 @@ export function ExecucaoDashboardPage({ viewAtiva: _viewAtiva }: Props) {
           dataPrevisao: exe.dataPrevisao ?? null,
           prazo,
           colaboradores: colab ? [colab] : [],
+          moValorTotal: paraNumeroMoeda(exe.atividade?.moValorTotal) ?? 0,
+          linhaValorTotal: paraNumeroMoeda(exe.atividade?.linhaValorTotal) ?? 0,
         });
       } else {
         if (
@@ -252,8 +294,7 @@ export function ExecucaoDashboardPage({ viewAtiva: _viewAtiva }: Props) {
       }
     }
     const lista = Array.from(contagem.values()).sort((a, b) => b.qtd - a.qtd);
-    const max = Math.max(1, semResponsavel, ...lista.map((x) => x.qtd));
-    return { lista, semResponsavel, max };
+    return { lista, semResponsavel };
   }, [atividadesSemana, colaboradores]);
 
   const atividadesFiltradas = useMemo(() => {
@@ -265,6 +306,37 @@ export function ExecucaoDashboardPage({ viewAtiva: _viewAtiva }: Props) {
       a.colaboradores.some((c) => c.id === filtroColabId),
     );
   }, [atividadesSemana, filtroColabId]);
+
+  // Custo e lucro do colaborador selecionado em cada atividade da semana
+  const serieFinanceira = useMemo(() => {
+    if (typeof filtroColabId !== 'number') return [];
+    return atividadesFiltradas.map((at) => {
+      const { custo, lucro } = calcularCustoLucroAtividade(
+        at.moValorTotal,
+        at.linhaValorTotal,
+        at.colaboradores.length,
+      );
+      return {
+        atividadeId: at.atividadeId,
+        rotulo: rotuloAtividade(at.descricao),
+        descricao: at.descricao,
+        custo,
+        lucro,
+      };
+    });
+  }, [atividadesFiltradas, filtroColabId]);
+
+  const totaisFinanceiros = useMemo(
+    () =>
+      serieFinanceira.reduce(
+        (acc, p) => ({
+          custo: acc.custo + p.custo,
+          lucro: acc.lucro + p.lucro,
+        }),
+        { custo: 0, lucro: 0 },
+      ),
+    [serieFinanceira],
+  );
 
   const ultimasExecutadas = useMemo(() => {
     return execucoes
@@ -372,94 +444,52 @@ export function ExecucaoDashboardPage({ viewAtiva: _viewAtiva }: Props) {
         </Card>
       </div>
 
-      {/* Carga visual por colaborador na semana */}
+      {/* Filtro de atividades por colaborador na semana */}
       <Card>
         <CardHeader className="pb-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <CardTitle className="text-sm">
-                Distribuição da Equipe na Semana
-              </CardTitle>
-              <CardDescription>
-                Clique em um colaborador para filtrar suas atividades no quadro
-                abaixo.
-              </CardDescription>
-            </div>
-            {filtroColabId !== null && (
-              <button
-                type="button"
-                onClick={() => setFiltroColabId(null)}
-                className="text-xs font-medium text-primary hover:underline"
-              >
-                Limpar filtro
-              </button>
-            )}
+          <div>
+            <CardTitle className="text-sm">
+              Distribuição da Equipe na Semana
+            </CardTitle>
+            <CardDescription>
+              Selecione um colaborador para filtrar suas atividades no quadro
+              abaixo.
+            </CardDescription>
           </div>
         </CardHeader>
         <CardContent>
-          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-            <button
-              type="button"
-              onClick={() =>
-                setFiltroColabId((prev) => (prev === 'SEM' ? null : 'SEM'))
-              }
-              className={cn(
-                'flex flex-col gap-1.5 rounded-xl border p-3 text-left transition-colors',
-                filtroColabId === 'SEM'
-                  ? 'border-warning bg-warning/10'
-                  : 'hover:bg-muted/40',
-              )}
+          <div className="w-full max-w-md space-y-1.5">
+            <label
+              htmlFor="filtro-colaborador-execucao"
+              className={labelClasses}
             >
-              <div className="flex items-center justify-between text-xs font-medium">
-                <span className="text-warning">Sem responsável</span>
-                <span className="font-bold">{cargaPorColaborador.semResponsavel}</span>
-              </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-                <div
-                  className="h-full rounded-full bg-warning transition-all"
-                  style={{
-                    width: `${(cargaPorColaborador.semResponsavel / cargaPorColaborador.max) * 100}%`,
-                  }}
-                />
-              </div>
-            </button>
-
-            {cargaPorColaborador.lista.map((c) => {
-              const ativo = filtroColabId === c.id;
-              return (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() =>
-                    setFiltroColabId((prev) => (prev === c.id ? null : c.id))
-                  }
-                  className={cn(
-                    'flex flex-col gap-1.5 rounded-xl border p-3 text-left transition-colors',
-                    ativo
-                      ? 'border-primary bg-primary/10'
-                      : 'hover:bg-muted/40',
-                  )}
-                >
-                  <div className="flex items-center justify-between gap-2 text-xs font-medium">
-                    <span className="flex items-center gap-1.5 truncate">
-                      <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/15 text-[10px] font-bold text-primary">
-                        {iniciais(c.nome)}
-                      </span>
-                      <span className="truncate">{c.nome}</span>
-                    </span>
-                    <span className="font-bold">{c.qtd}</span>
-                  </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-                    <div
-                      className="h-full rounded-full bg-primary transition-all"
-                      style={{
-                        width: `${(c.qtd / cargaPorColaborador.max) * 100}%`,
-                      }}
-                    />
-                  </div>
-                </button>
-              );
-            })}
+              Colaborador
+            </label>
+            <select
+              id="filtro-colaborador-execucao"
+              className={filterSelectClasses}
+              value={filtroColabId === null ? 'TODOS' : String(filtroColabId)}
+              onChange={(e) => {
+                const valor = e.target.value;
+                if (valor === 'TODOS') setFiltroColabId(null);
+                else if (valor === 'SEM') setFiltroColabId('SEM');
+                else setFiltroColabId(Number(valor));
+              }}
+            >
+              <option value="TODOS">Todos os colaboradores</option>
+              {cargaPorColaborador.semResponsavel > 0 && (
+                <option value="SEM">
+                  Sem responsável ({cargaPorColaborador.semResponsavel})
+                </option>
+              )}
+              {cargaPorColaborador.lista
+                .filter((c) => c.qtd > 0)
+                .map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nome} ({c.qtd})
+                  </option>
+                ))}
+            </select>
           </div>
         </CardContent>
       </Card>
@@ -660,6 +690,126 @@ export function ExecucaoDashboardPage({ viewAtiva: _viewAtiva }: Props) {
         </CardContent>
       </Card>
 
+      {/* Custo e lucro do colaborador selecionado */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-sm">Custo e Lucro por Atividade</CardTitle>
+          <CardDescription>
+            {typeof filtroColabId === 'number'
+              ? `Valores da semana rateados para ${
+                  colaboradores.find((c) => c.id === filtroColabId)?.nome ??
+                  'colaborador'
+                }.`
+              : 'Selecione um colaborador específico no filtro acima.'}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {typeof filtroColabId !== 'number' ? (
+            <p className="text-sm text-muted-foreground">
+              Escolha um colaborador no seletor acima para ver quanto ele custou
+              e quanto gerou de lucro em cada atividade da semana.
+            </p>
+          ) : serieFinanceira.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              Nenhuma atividade na semana para este colaborador.
+            </p>
+          ) : (
+            <div className="space-y-4">
+              <div className="h-[320px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={serieFinanceira}
+                    margin={{ top: 8, right: 12, left: -10, bottom: 0 }}
+                  >
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      className="stroke-border/60"
+                      vertical={false}
+                    />
+                    <XAxis
+                      dataKey="rotulo"
+                      tick={{ fontSize: 10 }}
+                      interval={0}
+                      angle={-30}
+                      textAnchor="end"
+                      height={70}
+                    />
+                    <YAxis
+                      tick={{ fontSize: 10 }}
+                      tickFormatter={(v: number) =>
+                        v.toLocaleString('pt-BR', { maximumFractionDigits: 0 })
+                      }
+                    />
+                    <Tooltip
+                      formatter={(value) => brl(Number(value))}
+                      labelFormatter={(_, payload) =>
+                        String(payload?.[0]?.payload?.descricao ?? '')
+                      }
+                      contentStyle={{
+                        backgroundColor: 'var(--color-card, #fff)',
+                        borderRadius: '12px',
+                        border: '1px solid #e2e8f0',
+                        fontSize: '12px',
+                      }}
+                    />
+                    <Legend
+                      wrapperStyle={{ fontSize: 12 }}
+                      formatter={(value) => (
+                        <span
+                          className="text-xs font-medium"
+                          style={{
+                            color: value === 'Lucro' ? '#10b981' : '#f59e0b',
+                          }}
+                        >
+                          {value}
+                        </span>
+                      )}
+                    />
+                    <Bar
+                      dataKey="custo"
+                      name="Custo"
+                      fill="#f59e0b"
+                      radius={[6, 6, 0, 0]}
+                    />
+                    <Bar
+                      dataKey="lucro"
+                      name="Lucro"
+                      fill="#10b981"
+                      radius={[6, 6, 0, 0]}
+                    >
+                      {serieFinanceira.map((p) => (
+                        <Cell
+                          key={p.atividadeId}
+                          fill={p.lucro < 0 ? '#ef4444' : '#10b981'}
+                        />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+
+              <div className="flex flex-wrap gap-2 text-xs">
+                <span className="rounded-md bg-muted px-2 py-1">
+                  Custo total: <strong>{brl(totaisFinanceiros.custo)}</strong>
+                </span>
+                <span className="rounded-md bg-muted px-2 py-1">
+                  Lucro total: <strong>{brl(totaisFinanceiros.lucro)}</strong>
+                </span>
+                <span className="rounded-md bg-muted px-2 py-1">
+                  {serieFinanceira.length}{' '}
+                  {serieFinanceira.length === 1 ? 'atividade' : 'atividades'}
+                </span>
+              </div>
+
+              {serieFinanceira.some((p) => p.lucro < 0) && (
+                <p className="text-[11px] text-muted-foreground">
+                  Barra de lucro em vermelho indica prejuízo na atividade.
+                </p>
+              )}
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

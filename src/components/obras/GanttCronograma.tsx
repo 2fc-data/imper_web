@@ -15,6 +15,7 @@ import {
   dataLocal,
   detalheSituacao,
   diasEntre,
+  estiloSituacao,
   formatarDia,
   intervaloBarra,
   paraData,
@@ -22,6 +23,7 @@ import {
   tipoBarra,
   type AtividadeGantt,
   type JanelaEtapa,
+  type SituacaoGantt,
 } from '../../lib/gantt';
 
 export interface GanttCronogramaProps {
@@ -39,6 +41,15 @@ interface Dica {
 }
 
 const LARGURA_LABEL = 'hidden w-44 shrink-0 md:block'; // = md:left-44 da linha de hoje
+
+/** Legenda fixa de cores — mesma matriz de `estiloSituacao` (sem divergir). */
+const LEGENDA: Array<{ situacao: SituacaoGantt; rotulo: string }> = [
+  { situacao: 'CONCLUIDA_NO_PRAZO', rotulo: 'Concluída' },
+  { situacao: 'EM_DIA', rotulo: 'Em andamento' },
+  { situacao: 'ATRASADA', rotulo: 'Atrasada' },
+  { situacao: 'PENDENTE', rotulo: 'Prevista' },
+  { situacao: 'SEM_PREVISAO', rotulo: 'Sem previsão' },
+];
 
 function janelaDaEtapa(
   nome: string,
@@ -103,6 +114,19 @@ export function GanttCronograma({ atividades, janelasEtapa, vazio }: GanttCronog
 
   return (
     <div className="space-y-4">
+      {/* Legenda de cores */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-muted-foreground">
+        {LEGENDA.map((item) => (
+          <span key={item.situacao} className="inline-flex items-center gap-1.5">
+            <span
+              aria-hidden
+              className={`h-2.5 w-4 rounded-full ${estiloSituacao(item.situacao).cor}`}
+            />
+            {item.rotulo}
+          </span>
+        ))}
+      </div>
+
       <div className="overflow-x-auto pb-1">
         <div className="min-w-[560px]">
           {/* Escala temporal */}
@@ -133,12 +157,16 @@ export function GanttCronograma({ atividades, janelasEtapa, vazio }: GanttCronog
               const janela = janelaDaEtapa(nome, lista, janelasEtapa);
               return (
                 <section key={nome} className="mb-2">
-                  <div className="mb-1 flex items-baseline gap-2">
-                    <h4 className="text-xs font-semibold uppercase tracking-wide text-foreground">
+                  <div className="mb-1 flex flex-wrap items-center gap-2">
+                    <h4 className="border-l-2 border-primary/70 pl-2 text-xs font-semibold uppercase tracking-wide text-foreground">
                       {nome}
                     </h4>
+                    <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                      {lista.filter((a) => a.situacao.startsWith('CONCLUIDA')).length}/
+                      {lista.length} concluídas
+                    </span>
                     {janela && (
-                      <span className="text-[10px] text-muted-foreground">
+                      <span className="rounded-full border border-border/60 px-1.5 py-0.5 text-[10px] text-muted-foreground">
                         {formatarDia(janela.inicio)} a {formatarDia(janela.fim)}
                       </span>
                     )}
@@ -152,9 +180,12 @@ export function GanttCronograma({ atividades, janelasEtapa, vazio }: GanttCronog
                       : null;
                     const detalhe = detalheSituacao(a);
                     return (
-                      <div key={a.id} className="flex h-7 items-center">
+                      <div
+                        key={a.id}
+                        className="group flex h-7 items-center rounded-md transition-colors hover:bg-muted/40"
+                      >
                         <div
-                          className={`${LARGURA_LABEL} truncate pr-3 text-xs text-muted-foreground`}
+                          className={`${LARGURA_LABEL} truncate pr-3 text-xs text-muted-foreground transition-colors group-hover:text-foreground`}
                           title={a.descricao}
                         >
                           {a.descricao}
@@ -163,7 +194,7 @@ export function GanttCronograma({ atividades, janelasEtapa, vazio }: GanttCronog
                           {pos && (
                             <button
                               type="button"
-                              className={`absolute top-1.5 bottom-1.5 rounded-full ${estilo.cor} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary`}
+                              className={`absolute top-1.5 bottom-1.5 rounded-full shadow-sm ${estilo.cor} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary`}
                               style={{ left: `${pos.left}%`, width: `${pos.width}%` }}
                               aria-label={`${a.descricao} — ${estilo.rotulo}${detalhe ? `, ${detalhe}` : ''}, prevista em ${formatarData(a.dataPrevista)}`}
                               onMouseEnter={(e) => mostrarDica(e, a)}
@@ -183,8 +214,15 @@ export function GanttCronograma({ atividades, janelasEtapa, vazio }: GanttCronog
               );
             })}
 
-            {/* Linha de hoje (corta todas as etapas) */}
+            {/* Grade vertical (marcos) + linha de hoje — cortam todas as etapas */}
             <div className="pointer-events-none absolute inset-y-0 left-0 right-0 md:left-44">
+              {marcos.map((m) => (
+                <div
+                  key={m.data.toISOString()}
+                  className="absolute inset-y-0 border-l border-border/40"
+                  style={{ left: `${m.left}%` }}
+                />
+              ))}
               <div
                 className="absolute inset-y-0 border-l border-dashed border-primary/70"
                 style={{ left: `${hojePct}%` }}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  calcularCustoLucroAtividade,
   classificarPrazoAtividade,
   formatarNomeCompletoObra,
 } from './ExecucaoDashboardPage';
@@ -42,5 +43,32 @@ describe('classificarPrazoAtividade', () => {
       'SEMANA',
     );
     expect(classificarPrazoAtividade('2026-12-20T10:00:00', agora)).toBeNull();
+  });
+});
+
+describe('calcularCustoLucroAtividade', () => {
+  it('rateia custo e lucro entre os colaboradores atribuídos', () => {
+    expect(calcularCustoLucroAtividade(300, 500, 1)).toEqual({
+      custo: 300,
+      lucro: 200,
+    });
+
+    const trio = calcularCustoLucroAtividade(300, 500, 3);
+    expect(trio.custo).toBeCloseTo(100, 5);
+    expect(trio.lucro).toBeCloseTo(500 / 3 - 100, 5);
+  });
+
+  it('trata zero colaboradores como um só', () => {
+    expect(calcularCustoLucroAtividade(300, 500, 0)).toEqual({
+      custo: 300,
+      lucro: 200,
+    });
+  });
+
+  it('retorna lucro negativo quando o custo supera o faturamento', () => {
+    expect(calcularCustoLucroAtividade(400, 300, 1)).toEqual({
+      custo: 400,
+      lucro: -100,
+    });
   });
 });
