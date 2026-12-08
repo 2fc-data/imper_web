@@ -9,6 +9,7 @@ import {
   areaUnidadeDe,
   listarTermos,
   rotuloAreaUnidade,
+  urlDaApi,
   type OpcaoCascata,
 } from '../../lib/api';
 import {
@@ -68,6 +69,8 @@ interface Props {
  * Todos os selects são independentes entre si (cada um lista todas as
  * opções ativas, sem filtragem cruzada nem bloqueio).
  */
+const MAX_IMAGENS = 4;
+
 export function PassoCobertura({ state, set, onSalvar, salvando, erroGlobal }: Props) {
   const [cascata, setCascata] = useState<ValorCascata>(() => ({
     ...cascataVazia(),
@@ -91,6 +94,74 @@ export function PassoCobertura({ state, set, onSalvar, salvando, erroGlobal }: P
     verbo?: string;
     objeto?: string;
   }>({});
+
+  const [convertendoImagem, setConvertendoImagem] = useState(false);
+  const [erroImagem, setErroImagem] = useState<string | null>(null);
+
+  // Converte a foto escolhida para WebP comprimido no navegador e guarda a
+  // data URL no estado do wizard (até 4 imagens, uma por vez).
+  const adicionarImagem = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      setErroImagem('Selecione um arquivo de imagem.');
+      return;
+    }
+    if (state.imagens.length >= MAX_IMAGENS) {
+      setErroImagem(`Máximo de ${MAX_IMAGENS} imagens.`);
+      return;
+    }
+
+    setErroImagem(null);
+    setConvertendoImagem(true);
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const MAX_WIDTH = 1280;
+        const scale = Math.min(1, MAX_WIDTH / img.width, MAX_WIDTH / img.height);
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          setConvertendoImagem(false);
+          setErroImagem('Não foi possível processar a imagem.');
+          return;
+        }
+
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const webpDataUrl = canvas.toDataURL('image/webp', 0.82);
+        set((s) =>
+          s.imagens.length >= MAX_IMAGENS
+            ? s
+            : { ...s, imagens: [...s.imagens, webpDataUrl] },
+        );
+        setConvertendoImagem(false);
+      };
+      img.onerror = () => {
+        setConvertendoImagem(false);
+        setErroImagem('Não foi possível ler a imagem.');
+      };
+      img.src = event.target?.result as string;
+    };
+    reader.onerror = () => {
+      setConvertendoImagem(false);
+      setErroImagem('Não foi possível ler o arquivo.');
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const removerImagem = (indice: number) => {
+    set((s) => ({
+      ...s,
+      imagens: s.imagens.filter((_, i) => i !== indice),
+    }));
+  };
 
   // Preenche como padrão o serviço selecionado no Passo 1 caso ainda não tenha atividades adicionadas com outro serviço
   useEffect(() => {
@@ -367,6 +438,63 @@ export function PassoCobertura({ state, set, onSalvar, salvando, erroGlobal }: P
               onChange={(e) => setTitulo(e.target.value.toUpperCase())}
             />
           </label>
+        </div>
+
+        <div className="mt-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className={labelClasses}>Imagens (opcional)</span>
+            <span className="text-xs text-muted-foreground">
+              {state.imagens.length}/{MAX_IMAGENS}
+            </span>
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Fotos de referência do local ou do serviço. Convertidas
+            automaticamente para WebP.
+          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            {state.imagens.map((src, i) => (
+              <div
+                key={`${i}-${src.slice(0, 32)}`}
+                className="relative h-20 w-20 overflow-hidden rounded-md border border-border bg-muted"
+              >
+                <img
+                  src={urlDaApi(src)}
+                  alt={`Imagem ${i + 1}`}
+                  className="h-full w-full object-cover"
+                />
+                <button
+                  type="button"
+                  onClick={() => removerImagem(i)}
+                  aria-label={`Remover imagem ${i + 1}`}
+                  title="Remover imagem"
+                  className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/60 text-xs leading-none text-white hover:bg-black/80"
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+            {state.imagens.length < MAX_IMAGENS ? (
+              <label
+                className={`${btnSecundarioClasses} cursor-pointer ${
+                  convertendoImagem ? 'pointer-events-none opacity-60' : ''
+                }`}
+              >
+                {convertendoImagem ? 'Convertendo...' : 'Adicionar imagem'}
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={adicionarImagem}
+                  disabled={convertendoImagem}
+                />
+              </label>
+            ) : null}
+          </div>
+          {erroImagem ? (
+            <p className="mt-1 text-xs font-medium text-destructive">
+              {erroImagem}
+            </p>
+          ) : null}
         </div>
       </div>
 

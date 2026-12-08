@@ -2,6 +2,7 @@
 export {
   getToken,
   setToken,
+  urlDaApi,
   api,
 } from './core.js';
 export type { LoginResponse } from './core.js';

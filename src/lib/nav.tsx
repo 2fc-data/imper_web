@@ -44,17 +44,17 @@ export const NAV_ITEMS: NavItem[] = [
     icon: <Icon d="M12 3a3 3 0 100 6 3 3 0 000-6zM8 21v-2a4 4 0 018 0v2" />,
     children: [
       {
+        to: '/atendimentos',
+        label: 'Atendimentos',
+        icon: <Icon d="M12 3a3 3 0 100 6 3 3 0 000-6zM8 21v-2a4 4 0 018 0v2" />,
+        requiredPermissions: ['criar_atendimento', 'editar_atendimento'],
+      },
+      {
         to: '/agendamentos',
         label: 'Agendamentos',
         icon: (
           <Icon d="M8 7V3m8 4V3M3 11h18M5 5h14a2 2 0 012 2v13a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2z" />
         ),
-        requiredPermissions: ['criar_atendimento', 'editar_atendimento'],
-      },
-      {
-        to: '/atendimentos',
-        label: 'Atendimentos',
-        icon: <Icon d="M12 3a3 3 0 100 6 3 3 0 000-6zM8 21v-2a4 4 0 018 0v2" />,
         requiredPermissions: ['criar_atendimento', 'editar_atendimento'],
       },
       {

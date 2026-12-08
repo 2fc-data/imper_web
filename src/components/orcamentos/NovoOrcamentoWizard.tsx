@@ -280,6 +280,28 @@ export function NovoOrcamentoWizard({
         ? await criarOrcamentoAdmin(input)
         : await editarOrcamentoAdmin(acao.id, input);
     salvoIdRef.current = salvo.id;
+
+    // Troca as data URLs WebP enviadas pelas URLs persistidas pelo servidor:
+    // evita reenviar a imagem inteira a cada autosave e libera o rascunho
+    // local (localStorage) do peso dos base64.
+    const urlsPersistidas = salvo.imagens ?? [];
+    if (urlsPersistidas.length > 0) {
+      setState((atual) => {
+        // Só aplica quando o prefixo do estado atual ainda é o snapshot
+        // enviado (nenhuma imagem removida/alterada durante o request).
+        const prefixoIntacto = s.imagens.every(
+          (imagem, i) => atual.imagens[i] === imagem,
+        );
+        if (!prefixoIntacto) return atual;
+        const proximas = [...atual.imagens];
+        s.imagens.forEach((imagem, i) => {
+          const url = urlsPersistidas[i]?.url;
+          if (url && imagem.startsWith('data:')) proximas[i] = url;
+        });
+        return { ...atual, imagens: proximas };
+      });
+    }
+
     return salvo.id;
   };
 

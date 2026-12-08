@@ -478,12 +478,13 @@ export function AgendamentoList({
                                 rows={4}
                                 className="w-full rounded-md border bg-background px-2 py-1.5 text-xs text-foreground"
                                 placeholder="Registrar observações deste atendimento..."
+                                readOnly={item.status === 'REALIZADO'}
                                 disabled={obsSaving}
                               />
                               <div className="flex items-center gap-2">
                                 <button
                                   type="button"
-                                  disabled={obsSaving}
+                                  disabled={obsSaving || item.status === 'REALIZADO'}
                                   onClick={() => handleSalvarObs(item.id)}
                                   className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground disabled:opacity-50"
                                 >
@@ -575,7 +576,10 @@ export function AgendamentoList({
                                     id={`planejar-orcamento-${item.id}`}
                                     className="h-4 w-4 rounded border-input text-primary focus:ring-primary"
                                     checked={false}
-                                    disabled={planejando}
+                                    disabled={
+                                      planejando ||
+                                      item.status === 'REALIZADO'
+                                    }
                                     onChange={(e) => {
                                       if (e.target.checked) {
                                         void handlePlanejarOrcamento(item);
@@ -590,7 +594,9 @@ export function AgendamentoList({
                                   </label>
                                 </div>
                                 <p className="text-muted-foreground text-[11px]">
-                                  Marca como REALIZADO e abre o Novo Orçamento.
+                                  {item.status === 'REALIZADO'
+                                    ? 'Orçamento já planejado — edição bloqueada.'
+                                    : 'Marca como REALIZADO e abre o Novo Orçamento.'}
                                 </p>
                                 {planejando && (
                                   <p className="text-muted-foreground text-[11px]">

@@ -635,13 +635,8 @@ function ObrasRoute() {
 }
 
 function ObraDetalheRoute() {
-  const [viewAtiva, setViewAtiva] = useState<'analises' | 'lista' | 'novo'>('lista');
-
   return (
-    <ProtectedLayout
-      requiredPermissions={['ver_obras']}
-      sidebar={<ObrasSidebar viewAtiva={viewAtiva} onNavegar={setViewAtiva} />}
-    >
+    <ProtectedLayout requiredPermissions={['ver_obras']}>
       <ObraDetalhePage />
     </ProtectedLayout>
   );
