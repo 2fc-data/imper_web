@@ -124,6 +124,15 @@ export interface CriarOrcamentoInput {
   imagens?: string[];
 }
 
+export type FormaPagamento =
+  | 'DINHEIRO' | 'PIX' | 'BOLETO' | 'CARTAO_CREDITO' | 'CARTAO_DEBITO' | 'TRANSFERENCIA';
+
+export interface PagamentoAprovacaoInput {
+  formaPagamento: FormaPagamento;
+  numeroParcelas: number;
+  dataPrimeiraParcela: string; // yyyy-mm-dd
+}
+
 export interface OrcamentoAdminItem {
   id: number;
   codigo: string;
@@ -142,6 +151,9 @@ export interface OrcamentoAdminItem {
   aprovadoEm: string | null;
   confirmadoPorUser: boolean;
   dataConfirmacao: string | null;
+  formaPagamento?: FormaPagamento | null;
+  numeroParcelas?: number | null;
+  dataPrimeiraParcela?: string | null;
   createdAt: string;
   updatedAt: string;
   atendimento?: { id: number; user: { id: number; nome: string } | null };
@@ -209,8 +221,11 @@ export async function enviarOrcamentoAdmin(
 
 export async function aprovarOrcamentoAdmin(
   id: number,
+  pagamento?: PagamentoAprovacaoInput,
 ): Promise<OrcamentoAdminItem> {
-  return api.post<OrcamentoAdminItem>(`/orcamentos/${id}/aprovar`);
+  return pagamento
+    ? api.post<OrcamentoAdminItem>(`/orcamentos/${id}/aprovar`, pagamento)
+    : api.post<OrcamentoAdminItem>(`/orcamentos/${id}/aprovar`);
 }
 
 export async function recusarOrcamentoAdmin(

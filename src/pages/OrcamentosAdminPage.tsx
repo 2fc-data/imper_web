@@ -10,14 +10,18 @@ import {
   rascunhoParaRetomar,
   recusarOrcamentoAdmin,
   type OrcamentoAdminItem,
+  type PagamentoAprovacaoInput,
 } from '../lib/api';
 import {
   mensagemDeErro,
   NovoOrcamentoWizard,
   pendenciasDe409,
 } from '../components/orcamentos/NovoOrcamentoWizard';
+import { AprovarOrcamentoModal } from '../components/orcamentos/AprovarOrcamentoModal';
 import { PendenciasAprovacaoModal } from '../components/orcamentos/PendenciasAprovacaoModal';
 import { RecusaOrcamentoModal } from '../components/orcamentos/RecusaOrcamentoModal';
+import { rotuloFormaPagamento } from '../components/orcamentos/pagamento-aprovacao';
+import { dataBr } from '../components/orcamentos/tipos';
 import {
   carregarRascunho,
   limparRascunho,
@@ -48,7 +52,7 @@ interface OrcamentoListProps {
   onStatusFiltroChange: (v: string) => void;
   onEnviar: (id: number) => void;
   onEditar: (orcamento: OrcamentoAdminItem) => void;
-  onAprovar: (id: number) => void;
+  onAprovar: (orcamento: OrcamentoAdminItem) => void;
   onRecusar: (orcamento: OrcamentoAdminItem) => void;
   onExcluir: (orcamento: OrcamentoAdminItem) => void;
   onVisualizar: (orcamento: OrcamentoAdminItem) => void;
@@ -304,7 +308,7 @@ export function OrcamentoList({
                           <>
                             <button
                               type="button"
-                              onClick={() => onAprovar(item.id)}
+                              onClick={() => onAprovar(item)}
                               className={acaoClasses('sucesso')}
                             >
                               Aprovar
@@ -353,6 +357,8 @@ export function OrcamentosAdminPage({
   const [recusaAlvo, setRecusaAlvo] = useState<OrcamentoAdminItem | null>(
     null,
   );
+  const [aprovacaoAlvo, setAprovacaoAlvo] =
+    useState<OrcamentoAdminItem | null>(null);
   const [pendencias, setPendencias] = useState<string[] | null>(null);
   const [erroAcao, setErroAcao] = useState<string | null>(null);
 
@@ -468,9 +474,12 @@ export function OrcamentosAdminPage({
     }
   };
 
-  const handleAprovar = async (id: number) => {
+  const handleAprovar = async (pagamento?: PagamentoAprovacaoInput) => {
+    if (!aprovacaoAlvo) return;
+    const alvo = aprovacaoAlvo;
+    setAprovacaoAlvo(null);
     try {
-      await aprovarOrcamentoAdmin(id);
+      await aprovarOrcamentoAdmin(alvo.id, pagamento);
       await carregarOrcamentos();
     } catch (err) {
       tratarErroAcao(err, 'Falha ao aprovar');
@@ -554,7 +563,7 @@ export function OrcamentosAdminPage({
           onStatusFiltroChange={setStatusFiltro}
           onEnviar={handleEnviar}
           onEditar={handleEditar}
-          onAprovar={handleAprovar}
+          onAprovar={(o) => setAprovacaoAlvo(o)}
           onRecusar={(o) => setRecusaAlvo(o)}
           onExcluir={handleExcluir}
           onVisualizar={(orcamento) => setOrcamentoSelecionado(orcamento)}
@@ -637,6 +646,18 @@ export function OrcamentosAdminPage({
                   { minimumFractionDigits: 2 },
                 )}
               </p>
+              {orcamentoSelecionado.formaPagamento ? (
+                <p>
+                  <strong className="text-foreground">Pagamento:</strong>{' '}
+                  {rotuloFormaPagamento(orcamentoSelecionado.formaPagamento)}
+                  {orcamentoSelecionado.numeroParcelas
+                    ? ` em ${orcamentoSelecionado.numeroParcelas}x`
+                    : ''}
+                  {orcamentoSelecionado.dataPrimeiraParcela
+                    ? ` — 1ª parcela em ${dataBr(orcamentoSelecionado.dataPrimeiraParcela)}`
+                    : ''}
+                </p>
+              ) : null}
               <p>
                 <strong className="text-foreground">Validade:</strong>{' '}
                 {new Date(orcamentoSelecionado.validade).toLocaleDateString(
@@ -676,6 +697,12 @@ export function OrcamentosAdminPage({
         aberto={recusaAlvo !== null}
         onConfirmar={handleRecusar}
         onFechar={() => setRecusaAlvo(null)}
+      />
+      <AprovarOrcamentoModal
+        aberto={aprovacaoAlvo !== null}
+        valorTotal={Number(aprovacaoAlvo?.valorTotal ?? 0)}
+        onConfirmar={handleAprovar}
+        onFechar={() => setAprovacaoAlvo(null)}
       />
     </div>
   );

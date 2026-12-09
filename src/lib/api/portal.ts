@@ -1,7 +1,11 @@
 import type { AtendimentoItem, AtendimentoLogItem } from './atendimentos.js';
 import type { AgendamentoItem } from './agendamentos.js';
 import { api } from './core.js';
-import type { OrcamentoAdminDetalhe } from './orcamentos-admin.js';
+import type {
+  FormaPagamento,
+  OrcamentoAdminDetalhe,
+  PagamentoAprovacaoInput,
+} from './orcamentos-admin.js';
 
 export interface PerfilAtualizado {
   id: number;
@@ -147,10 +151,24 @@ export function obterOrcamentoPortal(id: number): Promise<OrcamentoAdminDetalhe>
   return api.get(`/portal/orcamentos/${id}`);
 }
 
+export interface ObraCriadaPortal {
+  id: number;
+  codigo: string;
+  parcelas?: {
+    numero: number;
+    vencimento: string;
+    valor: string | number;
+    formaPagamento: FormaPagamento;
+  }[];
+}
+
 export function aprovarOrcamentoPortal(
   id: number,
-): Promise<{ orcamento: { id: number; status: string }; obra: { id: number; codigo: string } }> {
-  return api.post(`/portal/orcamentos/${id}/aprovar`);
+  pagamento?: PagamentoAprovacaoInput,
+): Promise<{ orcamento: { id: number; status: string }; obra: ObraCriadaPortal }> {
+  return pagamento
+    ? api.post(`/portal/orcamentos/${id}/aprovar`, pagamento)
+    : api.post(`/portal/orcamentos/${id}/aprovar`);
 }
 
 export function recusarOrcamentoPortal(

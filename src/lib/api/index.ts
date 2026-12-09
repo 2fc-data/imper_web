@@ -62,6 +62,7 @@ export type {
   AtendimentoPortalDetalhe,
   ObraPortalItem,
   ObraPortalDetalhe,
+  ObraCriadaPortal,
   EnderecoPortal,
   ExecucaoPortal,
   EtapaPortal,
@@ -260,6 +261,8 @@ export {
 export type {
   FichaInput,
   AreaUnidade,
+  FormaPagamento,
+  PagamentoAprovacaoInput,
   OrcamentoAdminItem,
   OrcamentoAdminDetalhe,
   OrcamentoAtividadeRow,
@@ -404,7 +407,6 @@ export {
   desfazerConferenciaItemListaCompras,
 } from './listas-compras.js';
 export type {
-  FormaPagamento,
   ListaCompraDto,
   ListaCompraItemDto,
   MetodoPagamento,
