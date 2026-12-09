@@ -139,6 +139,8 @@ export default function EquipamentosAdminPage({
       estadoConservacaoId: e.estadoConservacaoId ?? undefined,
       custoUnitario:
         e.custoUnitario == null ? undefined : Number(e.custoUnitario),
+      quantidadeMinima:
+        e.quantidadeMinima == null ? undefined : Number(e.quantidadeMinima),
       dataGarantia: toLocalDateTime(e.dataGarantia),
       observacoes: e.observacoes ?? undefined,
     });
@@ -171,6 +173,7 @@ export default function EquipamentosAdminPage({
         statusId: form.statusId || 0,
         estadoConservacaoId: form.estadoConservacaoId,
         custoUnitario: form.custoUnitario ?? null,
+        quantidadeMinima: form.quantidadeMinima ?? null,
         dataGarantia: fromLocalDateTime(form.dataGarantia ?? ''),
         observacoes: form.observacoes || undefined,
       };
