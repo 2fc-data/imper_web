@@ -233,6 +233,7 @@ export default function EpisAdminPage({
     setForm({
       codigo: e.codigo,
       nome: e.nome,
+      numeroPatrimonio: e.numeroPatrimonio ?? undefined,
       numeroCa: e.numeroCa ?? '',
       dataValidade: toLocalDateTime(e.dataValidade),
       custoUnitario:
@@ -267,6 +268,7 @@ export default function EpisAdminPage({
       const payload: EpiInput = {
         codigo: form.codigo,
         nome: form.nome ?? '',
+        numeroPatrimonio: form.numeroPatrimonio || undefined,
         numeroCa: form.numeroCa || undefined,
         dataValidade: fromLocalDateTime(form.dataValidade ?? ''),
         custoUnitario: form.custoUnitario,

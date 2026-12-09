@@ -1,4 +1,4 @@
-import { type FormEvent, useMemo, useEffect, useState } from 'react';
+import { type FormEvent, useCallback, useMemo, useEffect, useState } from 'react';
 import type { EpiLookups, EquipamentoLookups } from '../lib/api';
 import { Button } from './ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card';
@@ -70,11 +70,24 @@ export function ItemForm({
 
   const [patrimonios, setPatrimonios] = useState<PatrimoniosDisponiveis | null>(null);
 
-  useEffect(() => {
-    if (!isEpi) {
-      obterPatrimoniosDisponiveis().then(setPatrimonios);
-    }
+  const carregarPatrimonios = useCallback(() => {
+    if (isEpi) return;
+    obterPatrimoniosDisponiveis().then(setPatrimonios);
   }, [isEpi]);
+
+  useEffect(() => {
+    carregarPatrimonios();
+  }, [carregarPatrimonios]);
+
+  // A lista pode envelhecer (outra aba/tela cadastrou um patrimônio enquanto
+  // este formulário estava aberto). Recarregar ao voltar o foco à janela evita
+  // oferecer um número que já foi registrado.
+  useEffect(() => {
+    if (isEpi) return;
+    const onFocus = () => carregarPatrimonios();
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, [isEpi, carregarPatrimonios]);
 
   return (
     <Card className="border-border/60 shadow-sm">
@@ -169,27 +182,59 @@ export function ItemForm({
             )}
 
             {/* Linha 2 Equipamento: Patrimônio, Status e Conservação */}
-            {!isEpi && (
-              <>
-                <div className="space-y-1.5">
-                  <Label htmlFor="numeroPatrimonio">Nº de Patrimônio</Label>
-                  <select
-                    id="numeroPatrimonio"
-                    className={selectClasses}
-                    value={form.numeroPatrimonio ?? ''}
-                    onChange={(e) => setForm({ ...form, numeroPatrimonio: e.target.value || undefined })}
-                  >
-                    <option value="">Sem patrimônio</option>
-                    {patrimonios?.disponiveis.map((num) => (
-                      <option key={num} value={num.toString()}>{num}</option>
-                    ))}
-                    {patrimonios && (
-                      <option key={patrimonios.proximo} value={patrimonios.proximo.toString()}>
-                        {patrimonios.proximo} (Próximo na sequência)
-                      </option>
-                    )}
-                  </select>
-                </div>
+            {!isEpi && (() => {
+              // Números já registrados nunca são oferecidos. Em modo edição o
+              // valor atual do registro é reinjetado na lista, para que o
+              // select não caia no "Sem patrimônio" (o valor foi excluído de
+              // `disponiveis` justamente porque já está em uso).
+              const usados = new Set(patrimonios?.existentes ?? []);
+              const valorAtual = form.numeroPatrimonio
+                ? Number(form.numeroPatrimonio)
+                : null;
+              // O valor atual do registro é sempre válido (já está em uso nele).
+              const atualEhValido =
+                form.numeroPatrimonio !== undefined &&
+                form.numeroPatrimonio !== '' &&
+                valorAtual !== null &&
+                Number.isInteger(valorAtual);
+              // `disponiveis` já vem sem números em uso; o filtro extra é
+              // defesa contra uma lista desatualizada.
+              const opcoes = (patrimonios?.disponiveis ?? []).filter(
+                (num) => !usados.has(num),
+              );
+              // Nunca oferecer o "próximo" se ele já estiver em uso.
+              const proximo =
+                patrimonios && !usados.has(patrimonios.proximo)
+                  ? patrimonios.proximo
+                  : null;
+
+              return (
+                <>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="numeroPatrimonio">Nº de Patrimônio</Label>
+                    <select
+                      id="numeroPatrimonio"
+                      className={selectClasses}
+                      value={form.numeroPatrimonio ?? ''}
+                      onFocus={carregarPatrimonios}
+                      onChange={(e) => setForm({ ...form, numeroPatrimonio: e.target.value || undefined })}
+                    >
+                      <option value="">Sem patrimônio</option>
+                      {atualEhValido && (
+                        <option value={valorAtual!.toString()}>
+                          {valorAtual} (atual)
+                        </option>
+                      )}
+                      {opcoes.map((num) => (
+                        <option key={num} value={num.toString()}>{num}</option>
+                      ))}
+                      {proximo !== null && (
+                        <option key={proximo} value={proximo.toString()}>
+                          {proximo} (Próximo na sequência)
+                        </option>
+                      )}
+                    </select>
+                  </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="statusId" required>
                     Status
@@ -247,7 +292,8 @@ export function ItemForm({
                   />
                 </div>
               </>
-            )}
+            );
+            })()}
 
             {/* Estoque e Custos (EPI e Equipamento) */}
             {isEpi && (
