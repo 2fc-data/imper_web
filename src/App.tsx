@@ -1,5 +1,5 @@
 import { Component, lazy, type ReactNode, Suspense, useEffect, useState } from 'react';
-import { Navigate, Route, Routes, useSearchParams } from 'react-router-dom';
+import { Navigate, Route, Routes, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from './auth/AuthContext';
 import { LandingLayout } from './components/landing/LandingLayout';
 import { AdminLayout } from './components/layout/AdminLayout';
@@ -10,6 +10,7 @@ import {
   AtendimentosSidebar,
   CalendarioSidebar,
   CatalogosSidebar,
+  ComprasSidebar,
   DashboardSidebar,
   EpisSidebar,
   EquipamentosSidebar,
@@ -27,6 +28,10 @@ import {
   UsuariosSidebar,
 } from './components/layout/sidebarContent';
 import { homeFor } from './lib/nav';
+import {
+  COMPRAS_SLUG_PADRAO,
+  comprasTipoPorSlug,
+} from './lib/compras-tipos';
 
 const ObrasAdminPage = lazy(() =>
   import('./pages/ObrasAdminPage').then((m) => ({ default: m.ObrasAdminPage })),
@@ -55,6 +60,9 @@ const AtendimentosAdminPage = lazy(() =>
 );
 const CatalogosPage = lazy(() =>
   import('./pages/CatalogosPage').then((m) => ({ default: m.CatalogosPage })),
+);
+const ComprasPage = lazy(() =>
+  import('./pages/ComprasPage').then((m) => ({ default: m.ComprasPage })),
 );
 const DashboardPage = lazy(() => import('./pages/DashboardPage'));
 const EpisAdminPage = lazy(() => import('./pages/EpisAdminPage'));
@@ -352,9 +360,27 @@ function OrcamentosRoute() {
   );
 }
 
+function ComprasRoute() {
+  const { tipo: slug } = useParams();
+  const def = comprasTipoPorSlug(slug);
+
+  if (!def) {
+    return <Navigate to={`/compras/${COMPRAS_SLUG_PADRAO}`} replace />;
+  }
+
+  return (
+    <ProtectedLayout
+      requiredPermissions={def.permissoes}
+      sidebar={<ComprasSidebar tipoAtivo={def.slug} />}
+    >
+      <ComprasPage tipo={def.tipo} titulo={def.titulo} />
+    </ProtectedLayout>
+  );
+}
+
 function EquipamentosRoute() {
   const [viewAtiva, setViewAtiva] = useState<
-    'analises' | 'lista' | 'novo' | 'compras'
+    'analises' | 'lista' | 'novo'
   >('lista');
 
   return (
@@ -459,7 +485,7 @@ function ManutencoesVeiculosRoute() {
 
 function EpisRoute() {
   const [viewAtiva, setViewAtiva] = useState<
-    'analises' | 'lista' | 'novo' | 'compras'
+    'analises' | 'lista' | 'novo'
   >('lista');
 
   return (
@@ -478,7 +504,7 @@ function EpisRoute() {
 
 function MateriaisRoute() {
   const [viewAtiva, setViewAtiva] = useState<
-    'analises' | 'lista' | 'novo' | 'compras'
+    'analises' | 'lista' | 'novo'
   >('lista');
 
   return (
@@ -500,7 +526,7 @@ function MateriaisRoute() {
 
 function DespesasExtrasRoute() {
   const [viewAtiva, setViewAtiva] = useState<
-    'analises' | 'lista' | 'novo' | 'compras'
+    'analises' | 'lista' | 'novo'
   >('lista');
 
   return (
@@ -752,6 +778,11 @@ export default function App() {
             path="/catalogos/etapas-de-obra"
           />
           <Route element={<CatalogosRoute />} path="/catalogos/:recurso" />
+          <Route element={<ComprasRoute />} path="/compras/:tipo" />
+          <Route
+            element={<Navigate to={`/compras/${COMPRAS_SLUG_PADRAO}`} replace />}
+            path="/compras"
+          />
           <Route element={<EquipamentosRoute />} path="/equipamentos" />
           <Route element={<ManutencoesRoute />} path="/manutencoes" />
           <Route element={<VeiculosRoute />} path="/veiculos" />
