@@ -296,7 +296,7 @@ export function ItemForm({
             })()}
 
             {/* Estoque e Custos (EPI e Equipamento) */}
-            {isEpi && (
+            {(isEpi || isEquipamento) && (
               <>
                 <div className="space-y-1.5">
                   <Label htmlFor="quantidadeMinima">Qtde. Mínima - Estoque</Label>
@@ -313,6 +313,7 @@ export function ItemForm({
                     })}
                   />
                 </div>
+                {isEpi && (
                 <div className="space-y-1.5">
                   <Label htmlFor="estoqueAtual">Estoque Atual</Label>
                   <Input
@@ -327,6 +328,7 @@ export function ItemForm({
                     className="bg-muted cursor-not-allowed font-medium"
                   />
                 </div>
+                )}
               </>
             )}
 

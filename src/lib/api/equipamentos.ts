@@ -38,6 +38,7 @@ export interface EquipamentoItem {
   dataGarantia: string | null;
   observacoes: string | null;
   custoUnitario?: number | string | null;
+  quantidadeMinima?: number | string | null;
   ativo: boolean;
   createdAt: string;
   updatedAt: string;
@@ -60,6 +61,7 @@ export interface EquipamentoInput {
   dataGarantia?: string;
   observacoes?: string;
   custoUnitario?: number | null;
+  quantidadeMinima?: number | null;
 }
 
 export async function listarEquipamentos(params?: {

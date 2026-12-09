@@ -404,8 +404,10 @@ export {
   desfazerConferenciaItemListaCompras,
 } from './listas-compras.js';
 export type {
+  FormaPagamento,
   ListaCompraDto,
   ListaCompraItemDto,
+  MetodoPagamento,
   OpcaoCatalogo,
   RodadaResumoDto,
 } from './listas-compras.js';

@@ -18,6 +18,16 @@ export interface FornecedorResumoDto {
   nome: string;
 }
 
+export type FormaPagamento =
+  | 'DINHEIRO'
+  | 'PIX'
+  | 'CARTAO_CREDITO'
+  | 'CARTAO_DEBITO'
+  | 'BOLETO'
+  | 'TRANSFERENCIA';
+
+export type MetodoPagamento = 'AVISTA' | 'APRAZO' | 'PARCELADO';
+
 export interface ListaCompraItemDto {
   id: number;
   quantidade: number | string;
@@ -26,6 +36,11 @@ export interface ListaCompraItemDto {
   dataCompra: string | null;
   fornecedorId?: number | null;
   fornecedor?: FornecedorResumoDto | null;
+  formaPagamento?: FormaPagamento | null;
+  metodoPagamento?: MetodoPagamento | null;
+  automatico?: boolean;
+  saldoNoDisparo?: number | string | null;
+  quantidadeMinimaNoDisparo?: number | string | null;
   status: StatusItemLista;
   material?: {
     id: number; nome: string;
@@ -117,6 +132,8 @@ export interface ComprarItemInput {
   fornecedorId?: number | null;
   valorUnitario?: number | null;
   dataCompra?: string | null;
+  formaPagamento?: FormaPagamento | null;
+  metodoPagamento?: MetodoPagamento | null;
 }
 
 export async function listarListasComprasPendentesAprovacao(): Promise<ListaCompraDto[]> {

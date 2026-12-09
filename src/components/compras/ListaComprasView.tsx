@@ -18,8 +18,10 @@ import {
   conferirItemListaCompras,
   desfazerConferenciaItemListaCompras,
   salvarItensListaCompras,
+  type FormaPagamento,
   type ListaCompraDto,
   type ListaCompraItemDto,
+  type MetodoPagamento,
   type OpcaoCatalogo,
   type RodadaResumoDto,
 } from '../../lib/api';
@@ -67,7 +69,32 @@ type EdicaoCompra = {
   fornecedorId: string;
   valorUnitario: string;
   dataCompra: string;
+  formaPagamento: string;
+  metodoPagamento: string;
 };
+
+const FORMAS_PAGAMENTO: { valor: FormaPagamento; rotulo: string }[] = [
+  { valor: 'DINHEIRO', rotulo: 'Dinheiro' },
+  { valor: 'PIX', rotulo: 'PIX' },
+  { valor: 'CARTAO_CREDITO', rotulo: 'Cartão de crédito' },
+  { valor: 'CARTAO_DEBITO', rotulo: 'Cartão de débito' },
+  { valor: 'BOLETO', rotulo: 'Boleto' },
+  { valor: 'TRANSFERENCIA', rotulo: 'Transferência' },
+];
+
+const METODOS_PAGAMENTO: { valor: MetodoPagamento; rotulo: string }[] = [
+  { valor: 'AVISTA', rotulo: 'À vista' },
+  { valor: 'APRAZO', rotulo: 'A prazo' },
+  { valor: 'PARCELADO', rotulo: 'Parcelado' },
+];
+
+function rotuloFormaPagamento(v: FormaPagamento | null | undefined): string {
+  return FORMAS_PAGAMENTO.find((f) => f.valor === v)?.rotulo ?? '—';
+}
+
+function rotuloMetodoPagamento(v: MetodoPagamento | null | undefined): string {
+  return METODOS_PAGAMENTO.find((m) => m.valor === v)?.rotulo ?? '—';
+}
 
 function hoje(): string {
   return new Date().toISOString().slice(0, 10);
@@ -464,6 +491,8 @@ export function ListaComprasView({
               ? String(valorUnitarioItem(item))
               : '',
         dataCompra: (item.dataCompra ?? hoje()).slice(0, 10),
+        formaPagamento: item.formaPagamento ?? '',
+        metodoPagamento: item.metodoPagamento ?? '',
       }
     );
   }
@@ -477,7 +506,14 @@ export function ListaComprasView({
 
   function edicaoCompraById(itemId: number): EdicaoCompra {
     const item = lista?.itens.find((i) => i.id === itemId);
-    if (!item) return { fornecedorId: '', valorUnitario: '', dataCompra: hoje() };
+    if (!item)
+      return {
+        fornecedorId: '',
+        valorUnitario: '',
+        dataCompra: hoje(),
+        formaPagamento: '',
+        metodoPagamento: '',
+      };
     return edicaoCompra(item);
   }
 
@@ -641,6 +677,8 @@ export function ListaComprasView({
           valorUnitario: valorUnitario ?? undefined,
           fornecedorId,
           dataCompra,
+          formaPagamento: (edicao.formaPagamento || null) as FormaPagamento | null,
+          metodoPagamento: (edicao.metodoPagamento || null) as MetodoPagamento | null,
         });
       }
     } catch (e) {
@@ -678,6 +716,8 @@ export function ListaComprasView({
               <th className="px-3 py-2 text-right">Valor unit.</th>
               <th className="px-3 py-2 text-right">Valor total</th>
               <th className="px-3 py-2">Data</th>
+              <th className="px-3 py-2">Forma pagto.</th>
+              <th className="px-3 py-2">Método</th>
               <th className="px-3 py-2">Status</th>
               {mostrarAcoes && <th className="px-3 py-2 text-right">Ações</th>}
             </tr>
@@ -704,6 +744,20 @@ export function ListaComprasView({
                     {(tipo === 'EPI' || tipo === 'EQUIPAMENTO') && (
                       <span className="block text-xs text-muted-foreground">
                         {subtituloItem(item, tipo)}
+                      </span>
+                    )}
+                    {item.automatico && (
+                      <span className="mt-0.5 block">
+                        <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
+                          Automático
+                        </span>
+                        {item.saldoNoDisparo != null &&
+                          item.quantidadeMinimaNoDisparo != null && (
+                            <span className="block text-xs text-muted-foreground">
+                              Saldo no disparo: {fmtQtd(item.saldoNoDisparo)} ·
+                              Mínima: {fmtQtd(item.quantidadeMinimaNoDisparo)}
+                            </span>
+                          )}
                       </span>
                     )}
                   </td>
@@ -767,6 +821,46 @@ export function ListaComprasView({
                       />
                     ) : (
                       formatarData(dataCompraItem(item))
+                    )}
+                  </td>
+                  <td className="px-3 py-2">
+                    {editavel ? (
+                      <select
+                        aria-label="Forma de pagamento"
+                        value={edicao.formaPagamento}
+                        onChange={(e) =>
+                          atualizarCompra(item.id, { formaPagamento: e.target.value })
+                        }
+                        className={selectClasses}
+                        disabled={ocupado || !acaoCompra}
+                      >
+                        <option value="">—</option>
+                        {FORMAS_PAGAMENTO.map((f) => (
+                          <option key={f.valor} value={f.valor}>{f.rotulo}</option>
+                        ))}
+                      </select>
+                    ) : (
+                      rotuloFormaPagamento(item.formaPagamento)
+                    )}
+                  </td>
+                  <td className="px-3 py-2">
+                    {editavel ? (
+                      <select
+                        aria-label="Método de pagamento"
+                        value={edicao.metodoPagamento}
+                        onChange={(e) =>
+                          atualizarCompra(item.id, { metodoPagamento: e.target.value })
+                        }
+                        className={selectClasses}
+                        disabled={ocupado || !acaoCompra}
+                      >
+                        <option value="">—</option>
+                        {METODOS_PAGAMENTO.map((m) => (
+                          <option key={m.valor} value={m.valor}>{m.rotulo}</option>
+                        ))}
+                      </select>
+                    ) : (
+                      rotuloMetodoPagamento(item.metodoPagamento)
                     )}
                   </td>
                   <td className="px-3 py-2">
