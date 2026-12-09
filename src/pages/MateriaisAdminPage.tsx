@@ -1,7 +1,6 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { MateriaisAnalyticsDashboard } from '../components/analytics/MateriaisAnalyticsDashboard';
 import { RecordsFilter } from '../components/RecordsFilter';
-import { ListaComprasView } from '../components/compras/ListaComprasView';
 import { Button } from '../components/ui/button';
 import { inputClasses as inputCls } from '../components/ui/form-classes';
 import { SearchInput } from '../components/ui/search-input';
@@ -343,8 +342,8 @@ export default function MateriaisAdminPage({
   viewAtiva = 'lista',
   onNavegar,
 }: {
-  viewAtiva?: 'analises' | 'lista' | 'novo' | 'compras';
-  onNavegar?: (v: 'analises' | 'lista' | 'novo' | 'compras') => void;
+  viewAtiva?: 'analises' | 'lista' | 'novo';
+  onNavegar?: (v: 'analises' | 'lista' | 'novo') => void;
 }) {
   const [materiais, setMateriais] = useState<MaterialItem[]>([]);
   const [lookups, setLookups] = useState<MaterialLookups | null>(null);
@@ -495,10 +494,6 @@ export default function MateriaisAdminPage({
           .includes(busca.trim().toLowerCase())
       : true;
   });
-
-  if (viewAtiva === 'compras') {
-    return <ListaComprasView tipo="MATERIAL" titulo="Materiais" />;
-  }
 
   if (viewAtiva === 'analises') {
     return (

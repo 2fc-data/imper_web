@@ -1,7 +1,6 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { DespesasExtrasAnalyticsDashboard } from '../components/analytics/DespesasExtrasAnalyticsDashboard';
 import { RecordsFilter } from '../components/RecordsFilter';
-import { ListaComprasView } from '../components/compras/ListaComprasView';
 import { Button } from '../components/ui/button';
 import { inputClasses as inputCls } from '../components/ui/form-classes';
 import { SearchInput } from '../components/ui/search-input';
@@ -308,10 +307,8 @@ export default function DespesasExtrasAdminPage({
   viewAtiva = 'lista',
   onNavegar,
 }: {
-  viewAtiva?: 'analises' | 'lista' | 'novo' | 'compras';
-  onNavegar?: (
-    v: 'analises' | 'lista' | 'novo' | 'compras',
-  ) => void;
+  viewAtiva?: 'analises' | 'lista' | 'novo';
+  onNavegar?: (v: 'analises' | 'lista' | 'novo') => void;
 }) {
   const [itens, setItens] = useState<MaterialItem[]>([]);
   const [lookups, setLookups] = useState<MaterialLookups | null>(null);
@@ -435,10 +432,6 @@ export default function DespesasExtrasAdminPage({
 
 
 
-
-  if (viewAtiva === 'compras') {
-    return <ListaComprasView tipo="DESPESAS_EXTRAS" titulo="Despesas Extras" />;
-  }
 
   if (viewAtiva === 'analises') {
     return (
