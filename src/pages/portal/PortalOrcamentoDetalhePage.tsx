@@ -8,13 +8,25 @@ import {
   CardHeader,
   CardTitle,
 } from '../../components/ui/card';
-import type { OrcamentoAdminDetalhe } from '../../lib/api';
+import type {
+  ObraCriadaPortal,
+  OrcamentoAdminDetalhe,
+  PagamentoAprovacaoInput,
+} from '../../lib/api';
 import {
   aprovarOrcamentoPortal,
   obterOrcamentoPortal,
   recusarOrcamentoPortal,
 } from '../../lib/api';
 import { brl, formatarData } from '../../lib/format';
+import { PagamentoOrcamentoForm } from '../../components/orcamentos/PagamentoOrcamentoForm';
+import { dataBr } from '../../components/orcamentos/tipos';
+import {
+  estadoPreferencia,
+  PREFERENCIA_VAZIA,
+  rotuloFormaPagamento,
+  type PreferenciaPagamentoFormulario,
+} from '../../components/orcamentos/pagamento-aprovacao';
 
 export default function PortalOrcamentoDetalhePage() {
   const { id } = useParams<{ id: string }>();
@@ -29,7 +41,9 @@ export default function PortalOrcamentoDetalhePage() {
   const [acaoErro, setAcaoErro] = useState<string | null>(null);
   const [recusaAberta, setRecusaAberta] = useState(false);
   const [motivoRecusa, setMotivoRecusa] = useState('');
-  const [obraCriada, setObraCriada] = useState<{ id: number; codigo: string } | null>(null);
+  const [aprovacaoAberta, setAprovacaoAberta] = useState(false);
+  const [pagamento, setPagamento] = useState<PreferenciaPagamentoFormulario>(PREFERENCIA_VAZIA);
+  const [obraCriada, setObraCriada] = useState<ObraCriadaPortal | null>(null);
 
   useEffect(() => {
     if (!Number.isFinite(numeroId) || numeroId <= 0) {
@@ -64,14 +78,17 @@ export default function PortalOrcamentoDetalhePage() {
     return <Navigate to="/portal/orcamentos" replace />;
   }
 
-  async function handleAprovar() {
+  async function handleAprovar(pagamentoEscolhido?: PagamentoAprovacaoInput) {
     if (!orcamento) return;
     setProcessando('aprovar');
     setAcaoErro(null);
     try {
-      const res = await aprovarOrcamentoPortal(orcamento.id);
-      setOrcamento((prev) => (prev ? { ...prev, status: 'APROVADO' } : prev));
+      const res = await aprovarOrcamentoPortal(orcamento.id, pagamentoEscolhido);
+      setOrcamento((prev) =>
+        prev ? { ...prev, status: 'APROVADO', ...(pagamentoEscolhido ?? {}) } : prev,
+      );
       setObraCriada(res.obra);
+      setAprovacaoAberta(false);
       setRecusaAberta(false);
     } catch (err) {
       setAcaoErro(err instanceof Error ? err.message : 'Falha ao aprovar orçamento');
@@ -95,6 +112,8 @@ export default function PortalOrcamentoDetalhePage() {
       setProcessando(null);
     }
   }
+
+  const estadoPagamento = estadoPreferencia(pagamento);
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
@@ -141,6 +160,7 @@ export default function PortalOrcamentoDetalhePage() {
                   disabled={processando !== null}
                   onClick={() => {
                     setAcaoErro(null);
+                    setAprovacaoAberta(false);
                     setRecusaAberta((prev) => !prev);
                   }}
                 >
@@ -150,7 +170,13 @@ export default function PortalOrcamentoDetalhePage() {
                   type="button"
                   size="sm"
                   disabled={processando !== null}
-                  onClick={handleAprovar}
+                  onClick={() => {
+                    if (aprovacaoAberta) return;
+                    setAcaoErro(null);
+                    setPagamento(PREFERENCIA_VAZIA);
+                    setRecusaAberta(false);
+                    setAprovacaoAberta(true);
+                  }}
                 >
                   {processando === 'aprovar' ? 'Aprovando...' : 'Aprovar'}
                 </Button>
@@ -168,6 +194,9 @@ export default function PortalOrcamentoDetalhePage() {
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-300">
               <span>
                 Orçamento aprovado! A obra <strong>{obraCriada.codigo}</strong> foi gerada e iniciará na data e horário estabelecidos.
+                {obraCriada.parcelas?.length
+                  ? ` Pagamento: ${obraCriada.parcelas.length}x de ${brl(Number(obraCriada.parcelas[0].valor))} — 1ª em ${dataBr(obraCriada.parcelas[0].vencimento)}.`
+                  : null}
               </span>
               <Link
                 to={`/portal/obras/${obraCriada.id}`}
@@ -224,6 +253,66 @@ export default function PortalOrcamentoDetalhePage() {
             </Card>
           )}
 
+          {orcamento.status === 'ENVIADO' && aprovacaoAberta && (
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-medium">
+                  Aprovar orçamento
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <p className="text-sm">
+                  <span className="text-muted-foreground">
+                    Valor total da obra:{' '}
+                  </span>
+                  <span className="font-semibold">
+                    {brl(orcamento.valorTotal)}
+                  </span>
+                </p>
+                <PagamentoOrcamentoForm
+                  valorTotal={Number(orcamento.valorTotal)}
+                  valor={pagamento}
+                  onChange={setPagamento}
+                />
+                <div className="flex items-center justify-end gap-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={processando !== null}
+                    onClick={() => setAprovacaoAberta(false)}
+                  >
+                    Cancelar
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={
+                      processando !== null || estadoPagamento === 'parcial'
+                    }
+                    onClick={() =>
+                      handleAprovar(
+                        estadoPagamento === 'valido' && pagamento.formaPagamento
+                          ? {
+                              formaPagamento: pagamento.formaPagamento,
+                              numeroParcelas: pagamento.numeroParcelas,
+                              dataPrimeiraParcela: pagamento.dataPrimeiraParcela,
+                            }
+                          : undefined,
+                      )
+                    }
+                  >
+                    {processando === 'aprovar'
+                      ? 'Aprovando...'
+                      : estadoPagamento === 'vazio'
+                        ? 'Aprovar sem pagamento'
+                        : 'Confirmar aprovação'}
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-normal text-muted-foreground">
@@ -237,6 +326,30 @@ export default function PortalOrcamentoDetalhePage() {
                   {brl(orcamento.valorTotal)}
                 </span>
               </p>
+              {orcamento.status === 'APROVADO' && orcamento.formaPagamento && (
+                <>
+                  <p>
+                    <span className="text-muted-foreground">
+                      Pagamento escolhido:{' '}
+                    </span>
+                    <span className="font-semibold">
+                      {rotuloFormaPagamento(orcamento.formaPagamento)}
+                    </span>
+                  </p>
+                  <p>
+                    <span className="text-muted-foreground">Parcelas: </span>
+                    {`${orcamento.numeroParcelas ?? 1}x`}
+                  </p>
+                  {orcamento.dataPrimeiraParcela && (
+                    <p>
+                      <span className="text-muted-foreground">
+                        1ª parcela:{' '}
+                      </span>
+                      {dataBr(orcamento.dataPrimeiraParcela)}
+                    </p>
+                  )}
+                </>
+              )}
               <p>
                 <span className="text-muted-foreground">Validade: </span>
                 {formatarData(orcamento.validade)}

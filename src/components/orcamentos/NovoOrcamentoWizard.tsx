@@ -10,7 +10,9 @@ import {
   obterOrcamentoAdminDetalhe,
   recusarOrcamentoAdmin,
   type OrcamentoAdminItem,
+  type PagamentoAprovacaoInput,
 } from '../../lib/api';
+import { AprovarOrcamentoModal } from './AprovarOrcamentoModal';
 import { PassoClienteServico } from './PassoClienteServico';
 import { PassoCobertura } from './PassoCobertura';
 import { PassoFichaResumo } from './PassoFichaResumo';
@@ -35,6 +37,7 @@ import {
   estadoDeEdicao,
   estadoInicialWizard,
   montarInput,
+  totaisDoEstado,
   validarAte,
   validarPasso,
   type AtualizarEstado,
@@ -118,6 +121,7 @@ export function NovoOrcamentoWizard({
   const [autosave, setAutosave] = useState(estadoAutosaveInicial);
   const [pendencias, setPendencias] = useState<string[] | null>(null);
   const [recusaAberta, setRecusaAberta] = useState(false);
+  const [aprovacaoAberta, setAprovacaoAberta] = useState(false);
 
   // Espelhos para o autosave não depender de closures obsoletas: o id criado
   // na primeira gravação e o estado corrente (usado pelo "Tentar novamente").
@@ -441,10 +445,10 @@ export function NovoOrcamentoWizard({
 
   const acaoEnviar = () => comSalvo((id) => enviarOrcamentoAdmin(id));
 
-  const acaoAprovar = () =>
+  const acaoAprovar = (pagamento?: PagamentoAprovacaoInput) =>
     comSalvo(async (id) => {
       try {
-        await aprovarOrcamentoAdmin(id);
+        await aprovarOrcamentoAdmin(id, pagamento);
       } catch (err) {
         const p = pendenciasDe409(err);
         if (p) {
@@ -454,6 +458,11 @@ export function NovoOrcamentoWizard({
         throw err;
       }
     });
+
+  const confirmarAprovacao = (pagamento?: PagamentoAprovacaoInput) => {
+    setAprovacaoAberta(false);
+    void acaoAprovar(pagamento);
+  };
 
   const confirmarRecusa = (motivo: string) => {
     setRecusaAberta(false);
@@ -636,7 +645,7 @@ export function NovoOrcamentoWizard({
                 <button
                   type="button"
                   className={btnPrimarioClasses}
-                  onClick={acaoAprovar}
+                  onClick={() => setAprovacaoAberta(true)}
                   disabled={salvando}
                 >
                   Aprovar
@@ -666,6 +675,13 @@ export function NovoOrcamentoWizard({
         aberto={recusaAberta}
         onConfirmar={confirmarRecusa}
         onFechar={() => setRecusaAberta(false)}
+      />
+      <AprovarOrcamentoModal
+        aberto={aprovacaoAberta}
+        valorTotal={totaisDoEstado(state).total}
+        processando={salvando}
+        onConfirmar={confirmarAprovacao}
+        onFechar={() => setAprovacaoAberta(false)}
       />
     </div>
   );
