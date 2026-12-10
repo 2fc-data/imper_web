@@ -269,6 +269,8 @@ export function ListaComprasView({
 
   const modo = modoDaLista(lista?.status ?? null);
   const ehMaterial = tipo === 'MATERIAL' || tipo === 'DESPESAS_EXTRAS';
+  // Salvar e Enviar exigem ao menos um item do catálogo na lista.
+  const rascunhoVazio = rascunho.length === 0;
 
   const [rodadas, setRodadas] = useState<RodadaResumoDto[]>([]);
   const chaveRodadas = `${tipo}|${setor}|${mesAtual}|${ano}|${tipoDespesaId}`;
@@ -518,6 +520,10 @@ export function ListaComprasView({
   }
 
   async function salvarRascunho() {
+    if (rascunhoVazio) {
+      setErro('Adicione ao menos um item do catálogo antes de salvar.');
+      return;
+    }
     await executar(() =>
       salvarItensListaCompras(
         tipo,
@@ -532,6 +538,12 @@ export function ListaComprasView({
 
   async function enviar() {
     if (!lista) return;
+    if (rascunhoVazio) {
+      setErro(
+        'Adicione ao menos um item do catálogo antes de enviar para aprovação.',
+      );
+      return;
+    }
     await executar(async () => {
       await salvarItensListaCompras(
         tipo,
@@ -1120,8 +1132,16 @@ export function ListaComprasView({
           </div>
         )}
 
-        <div className="flex flex-wrap gap-2 border-t pt-3 sm:justify-end">
-          <Button onClick={salvarRascunho} disabled={ocupado || !podeCriar}>
+        <div className="flex flex-wrap items-center gap-2 border-t pt-3 sm:justify-end">
+          {rascunhoVazio && (
+            <p className="mr-auto text-xs text-muted-foreground">
+              Adicione ao menos um item do catálogo para salvar ou enviar.
+            </p>
+          )}
+          <Button
+            onClick={salvarRascunho}
+            disabled={ocupado || !podeCriar || rascunhoVazio}
+          >
             Salvar
           </Button>
           <Button
@@ -1132,7 +1152,7 @@ export function ListaComprasView({
               !podeCriar ||
               !lista ||
               !podeEnviar(modo) ||
-              rascunho.length === 0
+              rascunhoVazio
             }
           >
             Enviar para aprovação

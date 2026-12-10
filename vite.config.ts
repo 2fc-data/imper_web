@@ -80,5 +80,13 @@ export default defineConfig({
     },
   },
   test: { globals: true, environment: 'jsdom', include: ['src/**/*.{test,spec}.{ts,tsx}'], passWithNoTests: true },
-  server: { port: 5173, proxy: { '/api': { target: 'http://localhost:3000', changeOrigin: true } } },
+  server: {
+    port: 5173,
+    proxy: {
+      '/api': { target: 'http://localhost:3000', changeOrigin: true },
+      // Fotos de referência/orçamento vivem em /uploads no backend. Sem este
+      // proxy o Vite responde com o index.html (SPA fallback) e a <img> quebra.
+      '/uploads': { target: 'http://localhost:3000', changeOrigin: true },
+    },
+  },
 });

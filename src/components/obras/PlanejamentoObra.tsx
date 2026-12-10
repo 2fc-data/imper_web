@@ -11,6 +11,10 @@ import {
   type SalvarPlanejamentoPayload,
 } from '../../lib/api/planejamento';
 import { api, rotuloAreaUnidade, urlDaApi } from '../../lib/api';
+import {
+  veiculoIndisponivelNaData,
+  veiculosDisponiveis,
+} from '../../lib/veiculos-disponiveis';
 import { Button } from '../ui/button';
 import {
   Card,
@@ -21,6 +25,7 @@ import {
 } from '../ui/card';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
+import { Lightbox } from '../ui/lightbox';
 import { StatusBadge } from '../ui/StatusBadge';
 import {
   MultiSelectColaboradores,
@@ -94,6 +99,9 @@ export function PlanejamentoObra({ obraId, onObraAtualizada }: PlanejamentoObraP
   const [salvandoCronograma, setSalvandoCronograma] = useState(false);
   const [revisaoRespondendo, setRevisaoRespondendo] = useState<string | null>(null);
   const [respostaRevisao, setRespostaRevisao] = useState<Record<string, string>>({});
+
+  // URL da imagem da atividade ampliada no visualizador (null = fechado)
+  const [imagemAmpliada, setImagemAmpliada] = useState<string | null>(null);
 
   // Estados do formulário
   const [dataInicioPrevista, setDataInicioPrevista] = useState<string>('');
@@ -512,7 +520,7 @@ export function PlanejamentoObra({ obraId, onObraAtualizada }: PlanejamentoObraP
     setSucesso(null);
     try {
       await api.post(`/obras/${obraId}/concluir`);
-      setSucesso(`Obra ${dados.obra.codigo} concluída com sucesso! 🎉`);
+      setSucesso(`Obra ${dados.obra.codigo} concluída com sucesso!`);
       await carregar();
       onObraAtualizada?.();
     } catch (err) {
@@ -654,7 +662,7 @@ export function PlanejamentoObra({ obraId, onObraAtualizada }: PlanejamentoObraP
                   disabled={disparando || salvando}
                   className="w-full text-xs font-semibold hover:border-primary hover:text-primary"
                 >
-                  {disparando ? 'Disparando...' : '📲 Disparar WhatsApp Agora'}
+                  {disparando ? 'Disparando...' : 'Disparar WhatsApp Agora'}
                 </Button>
               </div>
             )}
@@ -702,6 +710,10 @@ export function PlanejamentoObra({ obraId, onObraAtualizada }: PlanejamentoObraP
                 };
                 const expandido = Boolean(insumosAbertos[ativ.id]);
                 const buscaEquip = buscaEquipamentoPorAtiv[ativ.id] || '';
+
+                // Data da atividade usada para checar a disponibilidade do veículo
+                const dataAtividade =
+                  formState.dataPrevista || formState.dataPrevisao || null;
 
                 // Filtro para input com 3 letras de ferramentas/equipamentos
                 const equipamentosFiltrados =
@@ -803,9 +815,16 @@ export function PlanejamentoObra({ obraId, onObraAtualizada }: PlanejamentoObraP
                           className="mt-1 w-full rounded-md border border-input bg-background px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                         >
                           <option value="">Nenhum / Não necessário</option>
-                          {catalogos.veiculos.map((v) => (
+                          {veiculosDisponiveis(
+                            catalogos.veiculos,
+                            dataAtividade,
+                            formState.veiculoId,
+                          ).map((v) => (
                             <option key={v.id} value={v.id}>
                               {v.nome} - {v.placa} {v.modelo ? `(${v.modelo})` : ''}
+                              {veiculoIndisponivelNaData(v.manutencoes, dataAtividade)
+                                ? ' — em manutenção na data'
+                                : ''}
                             </option>
                           ))}
                         </select>
@@ -880,11 +899,21 @@ export function PlanejamentoObra({ obraId, onObraAtualizada }: PlanejamentoObraP
 
                       {formState.imagemId ? (
                         <div className="flex items-center gap-2">
-                          <img
-                            src={urlDaApi(formState.imagemId)}
-                            alt="Imagem selecionada para a atividade"
-                            className="h-16 w-16 rounded-md border border-border/60 object-cover"
-                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setImagemAmpliada(formState.imagemId ?? null)
+                            }
+                            title="Ampliar imagem"
+                            aria-label="Ampliar imagem da atividade"
+                            className="block h-16 w-16 cursor-zoom-in overflow-hidden rounded-md border border-border/60 transition hover:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+                          >
+                            <img
+                              src={urlDaApi(formState.imagemId)}
+                              alt="Imagem selecionada para a atividade"
+                              className="h-full w-full object-cover"
+                            />
+                          </button>
                           {!somenteLeitura && (
                             <Button
                               type="button"
@@ -917,7 +946,7 @@ export function PlanejamentoObra({ obraId, onObraAtualizada }: PlanejamentoObraP
                         {/* 0. Cronograma & Revisão */}
                         <div className="p-3.5 rounded-lg border border-primary/25 bg-primary/5 space-y-4 text-xs">
                           <div className="flex items-center justify-between">
-                            <p className="font-semibold text-foreground">📅 Cronograma</p>
+                            <p className="font-semibold text-foreground">Cronograma</p>
                             {formState.dataPrevista && (
                               <span className="text-[10px] text-muted-foreground">
                                 Prevista: {formState.dataPrevista}
@@ -955,7 +984,7 @@ export function PlanejamentoObra({ obraId, onObraAtualizada }: PlanejamentoObraP
                                   </span>
                                 ) : formState.dataPrevista ? (
                                   <span className="inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold bg-warning/15 text-warning">
-                                    📋 Programada
+                                    Programada
                                   </span>
                                 ) : (
                                   <span className="inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold bg-muted/50 text-muted-foreground">
@@ -1042,7 +1071,7 @@ export function PlanejamentoObra({ obraId, onObraAtualizada }: PlanejamentoObraP
                         <div>
                           <div className="flex items-center justify-between mb-2">
                             <p className="font-semibold text-foreground">
-                              📦 Materiais Sugeridos para a Atividade:
+                              Materiais Sugeridos para a Atividade:
                             </p>
                             <Button
                               type="button"
@@ -1177,7 +1206,7 @@ export function PlanejamentoObra({ obraId, onObraAtualizada }: PlanejamentoObraP
                         <div>
                           <div className="flex items-center justify-between mb-2">
                             <p className="font-semibold text-foreground">
-                              🦺 EPIs Recomendados:
+                              EPIs Recomendados:
                             </p>
                             <Button
                               type="button"
@@ -1306,7 +1335,7 @@ export function PlanejamentoObra({ obraId, onObraAtualizada }: PlanejamentoObraP
                         {/* 3. Ferramentas & Equipamentos (Input com 3 letras traz lista relacionada) */}
                         <div className="space-y-2">
                           <p className="font-semibold text-foreground">
-                            🛠️ Ferramentas & Equipamentos do Almoxarifado:
+                            Ferramentas & Equipamentos do Almoxarifado:
                           </p>
 
                           {/* Equipamentos Selecionados */}
@@ -1473,7 +1502,7 @@ export function PlanejamentoObra({ obraId, onObraAtualizada }: PlanejamentoObraP
         <div className="flex items-center gap-3">
           {somenteLeitura ? (
             <p className="text-xs text-muted-foreground italic">
-              👁 Visualização somente leitura — apenas administradores podem editar
+              Visualização somente leitura — apenas administradores podem editar
             </p>
           ) : (
             <>
@@ -1495,7 +1524,7 @@ export function PlanejamentoObra({ obraId, onObraAtualizada }: PlanejamentoObraP
                   disabled={salvando || disparando}
                   className="text-xs font-semibold"
                 >
-                  {salvando ? 'Salvando...' : 'Salvar & Notificar Equipe via WhatsApp 📲'}
+                  {salvando ? 'Salvando...' : 'Salvar & Notificar Equipe via WhatsApp'}
                 </Button>
               )}
             </>
@@ -1514,6 +1543,24 @@ export function PlanejamentoObra({ obraId, onObraAtualizada }: PlanejamentoObraP
           )}
         </div>
       </div>
+
+      {/* Visualizador da imagem da atividade em tamanho ampliado */}
+      <Lightbox
+        imagens={
+          imagemAmpliada
+            ? [
+                {
+                  url: urlDaApi(imagemAmpliada),
+                  alt: 'Imagem da atividade',
+                },
+              ]
+            : []
+        }
+        indice={imagemAmpliada ? 0 : null}
+        onFechar={() => setImagemAmpliada(null)}
+        onNavegar={() => undefined}
+        titulo="Imagem da atividade"
+      />
     </div>
   );
 }

@@ -7,7 +7,6 @@ import { inputClasses as campoInput, labelClasses as campoLabel } from '../compo
 import { AgendarVisita, type AgendarDados, type AgendarVisitaHandle } from '../components/agendamento/AgendarVisita';
 import { CORES_STATUS, ROTULOS_STATUS } from '../lib/atendimento-status';
 import { acaoPresente, montarAcoesAtendimento, type AcaoUI } from '../lib/proximas-acoes';
-import { PipelineKanban } from '../components/atendimento-flow/PipelineKanban';
 import { ProcessDetailModal } from '../components/atendimento-flow/ProcessDetailModal';
 import { ProcessFilters } from '../components/ui/ProcessFilters';
 import {
@@ -63,6 +62,8 @@ interface AtendimentoListProps {
     visitaSolicitada: boolean,
   ) => Promise<void> | void;
   onCriarOrcamento?: (id: number) => void;
+  /** Abre o modal de detalhes (gestor de itens, logs e agendamento). */
+  onSelecionar?: (item: AtendimentoItem) => void;
 }
 
 export function AtendimentoList({
@@ -75,6 +76,7 @@ export function AtendimentoList({
   onEncaminhar,
   onToggleVisitaSolicitada,
   onCriarOrcamento,
+  onSelecionar,
 }: AtendimentoListProps) {
   const [expandidoId, setExpandidoId] = useState<number | null>(null);
   const [logs, setLogs] = useState<AtendimentoLogItem[]>([]);
@@ -254,13 +256,24 @@ export function AtendimentoList({
                       {new Date(item.createdAt).toLocaleDateString('pt-BR')}
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <button
-                        type="button"
-                        onClick={() => alternarExpandido(item.id)}
-                        className="rounded-md border px-2.5 py-1 text-xs font-medium text-foreground hover:bg-primary/10 hover:text-primary transition-colors"
-                      >
-                        {expandidoId === item.id ? '▾ Fechar' : '▸ Atendimento'}
-                      </button>
+                      <div className="flex flex-wrap items-center justify-end gap-1.5">
+                        {onSelecionar && (
+                          <button
+                            type="button"
+                            onClick={() => onSelecionar(item)}
+                            className="rounded-md border px-2.5 py-1 text-xs font-medium text-foreground hover:bg-primary/10 hover:text-primary transition-colors"
+                          >
+                            ▸ Detalhes
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => alternarExpandido(item.id)}
+                          className="rounded-md border px-2.5 py-1 text-xs font-medium text-foreground hover:bg-primary/10 hover:text-primary transition-colors"
+                        >
+                          {expandidoId === item.id ? '▾ Fechar' : '▸ Atendimento'}
+                        </button>
+                      </div>
                     </td>
                   </tr>
                   {expandidoId === item.id && (
@@ -829,7 +842,6 @@ export function AtendimentosAdminPage({
   onNavegar,
 }: AtendimentosAdminPageProps) {
   const navigate = useNavigate();
-  const [modoVisao, setModoVisao] = useState<'kanban' | 'tabela'>('kanban');
   const [atendimentos, setAtendimentos] = useState<AtendimentoItem[]>([]);
   const [atendimentosTodos, setAtendimentosTodos] = useState<AtendimentoItem[]>(
     [],
@@ -1036,31 +1048,6 @@ export function AtendimentosAdminPage({
                 Gerenciamento unificado de leads, visitas, orçamentos e obras.
               </p>
             </div>
-
-            <div className="flex items-center gap-1 rounded-lg border bg-muted p-1">
-              <button
-                type="button"
-                onClick={() => setModoVisao('kanban')}
-                className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
-                  modoVisao === 'kanban'
-                    ? 'bg-background text-foreground shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                Kanban (Funil)
-              </button>
-              <button
-                type="button"
-                onClick={() => setModoVisao('tabela')}
-                className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
-                  modoVisao === 'tabela'
-                    ? 'bg-background text-foreground shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                Tabela
-              </button>
-            </div>
           </div>
 
           <ProcessFilters
@@ -1081,30 +1068,18 @@ export function AtendimentosAdminPage({
             onDataAteChange={setCriadoAte}
           />
 
-          {modoVisao === 'kanban' ? (
-            <PipelineKanban
-              items={
-                (busca || statusFiltro || criadoDe || criadoAte)
-                  ? atendimentos
-                  : atendimentosTodos
-              }
-              loading={loading}
-              onSelectCard={handleAbrirModal}
-              onCriarOrcamento={handleCriarOrcamento}
-            />
-          ) : (
-            <AtendimentoList
-              atendimentos={atendimentos}
-              loading={loading}
-              onStatusChange={handleStatusInline}
-              onCarregarLogs={handleCarregarLogs}
-              onRegistrarLog={handleRegistrarLog}
-              onAgendarVisita={handleAgendarVisita}
-              onEncaminhar={handleEncaminhar}
-              onToggleVisitaSolicitada={handleToggleVisita}
-              onCriarOrcamento={handleCriarOrcamento}
-            />
-          )}
+          <AtendimentoList
+            atendimentos={atendimentos}
+            loading={loading}
+            onStatusChange={handleStatusInline}
+            onCarregarLogs={handleCarregarLogs}
+            onRegistrarLog={handleRegistrarLog}
+            onAgendarVisita={handleAgendarVisita}
+            onEncaminhar={handleEncaminhar}
+            onToggleVisitaSolicitada={handleToggleVisita}
+            onCriarOrcamento={handleCriarOrcamento}
+            onSelecionar={handleAbrirModal}
+          />
         </div>
       )}
       {initialView === 'novo' && (

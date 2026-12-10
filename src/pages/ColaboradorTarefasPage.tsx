@@ -187,7 +187,7 @@ export default function ColaboradorTarefasPage() {
           </CardHeader>
           <CardContent className="p-4 space-y-3 text-xs">
             <div>
-              <p className="font-semibold text-slate-900 mb-0.5">📍 Local da Obra:</p>
+              <p className="font-semibold text-slate-900 mb-0.5">Local da Obra:</p>
               <p className="text-slate-600 leading-relaxed">{obra.endereco}</p>
               <a
                 href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(obra.endereco)}`}
@@ -195,13 +195,12 @@ export default function ColaboradorTarefasPage() {
                 rel="noreferrer"
                 className="inline-flex items-center gap-1.5 mt-2 text-primary font-bold hover:underline"
               >
-                🗺️ Abrir no Google Maps / Waze
+                Abrir no Google Maps / Waze
               </a>
             </div>
 
             {veiculo && (
-              <div className="pt-2 border-t border-slate-100 flex items-center gap-2">
-                <span className="text-base">🚗</span>
+              <div className="pt-2 border-t border-slate-100">
                 <div>
                   <p className="font-semibold text-slate-900">
                     Veículo Designado:
@@ -292,7 +291,7 @@ export default function ColaboradorTarefasPage() {
                       </p>
                       {tarefa.dataPrevisao && (
                         <p className="text-[11px] text-slate-500 mt-0.5">
-                          📅 Previsão: {new Date(tarefa.dataPrevisao).toLocaleDateString('pt-BR')}
+                          Previsão: {new Date(tarefa.dataPrevisao).toLocaleDateString('pt-BR')}
                         </p>
                       )}
                     </div>
@@ -302,19 +301,19 @@ export default function ColaboradorTarefasPage() {
                   <div className="pt-2 border-t border-slate-100/80 space-y-1.5 text-[11px]">
                     {tarefa.materiais.length > 0 && (
                       <p className="text-slate-600">
-                        <strong className="text-slate-700">📦 Materiais:</strong>{' '}
+                        <strong className="text-slate-700">Materiais:</strong>{' '}
                         {tarefa.materiais.join(', ')}
                       </p>
                     )}
                     {tarefa.epis.length > 0 && (
                       <p className="text-slate-600">
-                        <strong className="text-slate-700">🦺 EPIs:</strong>{' '}
+                        <strong className="text-slate-700">EPIs:</strong>{' '}
                         {tarefa.epis.join(', ')}
                       </p>
                     )}
                     {tarefa.equipamentos.length > 0 && (
                       <p className="text-slate-600">
-                        <strong className="text-slate-700">🛠️ Ferramentas:</strong>{' '}
+                        <strong className="text-slate-700">Ferramentas:</strong>{' '}
                         {tarefa.equipamentos.join(', ')}
                       </p>
                     )}
@@ -387,7 +386,7 @@ export default function ColaboradorTarefasPage() {
             {/* Captura de Foto WebP */}
             <div className="space-y-2">
               <label className="block text-xs font-semibold text-slate-700">
-                📸 Foto de Comprovação do Serviço (salva em WebP)
+                Foto de Comprovação do Serviço (salva em WebP)
               </label>
 
               <input

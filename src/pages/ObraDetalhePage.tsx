@@ -12,6 +12,7 @@ import {
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { Button } from '../components/ui/button';
 import { InputMoeda } from '../components/ui/input-moeda';
+import { Lightbox, type ImagemLightbox } from '../components/ui/lightbox';
 import { api, rotuloAreaUnidade, urlDaApi, type AreaUnidade } from '../lib/api';
 import { listarExecucoes, type ExecucaoAtividadeItem } from '../lib/api';
 import { obterPlanejamentoObra, type DadosPlanejamentoObra } from '../lib/api/planejamento';
@@ -592,6 +593,8 @@ export function ObraDetalhePage() {
   const [aba, setAba] = useState<'escopo' | 'execucao' | 'aditivos' | 'planejamento' | 'cronograma' | 'orcamento'>(searchParams.get('aba') === 'planejamento' ? 'planejamento' : 'escopo')
   const [modalAditivo, setModalAditivo] = useState(false);
   const [concluindo, setConcluindo] = useState(false);
+  // Índice da foto ampliada no visualizador (null = fechado)
+  const [fotoAberta, setFotoAberta] = useState<number | null>(null);
 
   // Orçamento completo (admin)
   const [orcamentoDetalhe, setOrcamentoDetalhe] = useState<OrcamentoAdminDetalhe | null>(null);
@@ -729,6 +732,11 @@ export function ObraDetalhePage() {
   const fotosObra = (obra.imagens?.length ?? 0) > 0
     ? (obra.imagens ?? [])
     : (orcamentoDetalhe?.imagens ?? []);
+  const fotosOrdenadas = [...fotosObra].sort((a, b) => a.ordem - b.ordem);
+  const fotosLightbox: ImagemLightbox[] = fotosOrdenadas.map((f) => ({
+    url: urlDaApi(f.url),
+    alt: 'Foto de referência da obra',
+  }));
 
   // ── Render ───────────────────────────────────────────────────────────────
   return (
@@ -805,27 +813,35 @@ export function ObraDetalhePage() {
             </CardTitle>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-3">
-            {[...fotosObra]
-              .sort((a, b) => a.ordem - b.ordem)
-              .map((imagem) => (
-                <a
-                  key={imagem.id}
-                  href={urlDaApi(imagem.url)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="block h-28 w-28 overflow-hidden rounded-md border border-border bg-muted transition-opacity hover:opacity-80"
-                >
-                  <img
-                    src={urlDaApi(imagem.url)}
-                    alt="Foto de referência da obra"
-                    className="h-full w-full object-cover"
-                    loading="lazy"
-                  />
-                </a>
-              ))}
+            {fotosOrdenadas.map((imagem, idx) => (
+              <button
+                key={imagem.id}
+                type="button"
+                onClick={() => setFotoAberta(idx)}
+                title="Ampliar foto"
+                aria-label={`Ampliar foto ${idx + 1} de ${fotosOrdenadas.length}`}
+                className="block h-20 w-20 cursor-zoom-in overflow-hidden rounded-md border border-border bg-muted transition hover:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+              >
+                <img
+                  src={urlDaApi(imagem.url)}
+                  alt={`Foto de referência da obra ${idx + 1}`}
+                  className="h-full w-full object-cover transition-transform duration-200 hover:scale-105"
+                  loading="lazy"
+                />
+              </button>
+            ))}
           </CardContent>
         </Card>
       )}
+
+      {/* Visualizador de fotos em tamanho ampliado */}
+      <Lightbox
+        imagens={fotosLightbox}
+        indice={fotoAberta}
+        onFechar={() => setFotoAberta(null)}
+        onNavegar={setFotoAberta}
+        titulo="Fotos de referência"
+      />
 
       {/* Alerta conclusão disponível */}
       {podeConcluir && (

@@ -99,6 +99,16 @@ export interface Cargo {
   ativo: boolean;
 }
 
+/** Resetar a senha de um usuário (requer permissão `resetar_senha_usuario`). */
+export async function resetarSenhaUsuario(
+  id: number,
+  novaSenha: string,
+): Promise<{ ok: boolean }> {
+  return api.post<{ ok: boolean }>(`/usuarios/${id}/resetar-senha`, {
+    novaSenha,
+  });
+}
+
 export async function listarCargos(): Promise<Cargo[]> {
   return api.get('/usuarios/cargos');
 }

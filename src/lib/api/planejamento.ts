@@ -9,11 +9,19 @@ export interface ColaboradorOption {
   papeis?: Array<{ papel: { id: number; nome: string } }>;
 }
 
+export interface VeiculoManutencaoJanela {
+  data: string;
+  dataSaida: string | null;
+  status: string;
+}
+
 export interface VeiculoOption {
   id: number;
   nome: string;
   placa: string;
   modelo: string | null;
+  /** Manutenções ainda em aberto (não concluídas/canceladas) do veículo. */
+  manutencoes?: VeiculoManutencaoJanela[];
 }
 
 export interface EpiOption {

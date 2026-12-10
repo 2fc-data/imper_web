@@ -26,6 +26,7 @@ import {
   listarCargos,
   listarPapeis,
   listarUsuarios,
+  resetarSenhaUsuario,
   type PapelRbac,
   type Usuario,
 } from '../lib/api';
@@ -1055,6 +1056,10 @@ export default function UsuariosPage({
   const [selecoes, setSelecoes] = useState<Record<number, number[]>>({});
   const [refreshKey, setRefreshKey] = useState(0);
   const [editandoUsuario, setEditandoUsuario] = useState<Usuario | null>(null);
+  const [resetandoUsuario, setResetandoUsuario] = useState<Usuario | null>(
+    null,
+  );
+  const [sucesso, setSucesso] = useState<string | null>(null);
   const [cargos, setCargos] = useState<Cargo[]>([]);
 
   useEffect(() => {
@@ -1076,6 +1081,9 @@ export default function UsuariosPage({
   const podeDefinirPerfil =
     user?.permissoes?.includes('editar_usuario') ||
     user?.permissoes?.includes('definir_perfil');
+
+  const podeResetarSenha =
+    user?.permissoes?.includes('resetar_senha_usuario') ?? false;
 
   function valorDe(u: Usuario): number[] {
     return selecoes[u.id] ?? u.papeis.map((p) => p.id);
@@ -1161,6 +1169,12 @@ export default function UsuariosPage({
       {error && (
         <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
           {error}
+        </p>
+      )}
+
+      {sucesso && (
+        <p className="rounded-md bg-success/10 px-3 py-2 text-sm text-success">
+          {sucesso}
         </p>
       )}
 
@@ -1293,6 +1307,19 @@ export default function UsuariosPage({
                       </td>
                       <td className="px-4 py-3 text-right">
                         <div className="flex items-center justify-end gap-2">
+                          {podeResetarSenha && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-7 px-2 text-xs"
+                              onClick={() => {
+                                setSucesso(null);
+                                setResetandoUsuario(u);
+                              }}
+                            >
+                              Senha
+                            </Button>
+                          )}
                           <Button
                             variant="ghost"
                             size="sm"
@@ -1329,6 +1356,118 @@ export default function UsuariosPage({
           }}
         />
       )}
+
+      {resetandoUsuario && (
+        <ModalResetarSenha
+          usuario={resetandoUsuario}
+          onFechar={() => setResetandoUsuario(null)}
+          onSalvo={() => {
+            setResetandoUsuario(null);
+            setSucesso(
+              `Senha de "${resetandoUsuario.nome}" redefinida com sucesso.`,
+            );
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function ModalResetarSenha({
+  usuario,
+  onFechar,
+  onSalvo,
+}: {
+  usuario: Usuario;
+  onFechar: () => void;
+  onSalvo: () => void;
+}) {
+  const [novaSenha, setNovaSenha] = useState('');
+  const [confirmacao, setConfirmacao] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  async function handleSalvar(e: FormEvent) {
+    e.preventDefault();
+    setErr(null);
+    if (novaSenha.length < 6) {
+      setErr('A nova senha deve ter pelo menos 6 caracteres');
+      return;
+    }
+    if (novaSenha !== confirmacao) {
+      setErr('As senhas não conferem');
+      return;
+    }
+    setSaving(true);
+    try {
+      await resetarSenhaUsuario(usuario.id, novaSenha);
+      onSalvo();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'Falha ao redefinir a senha');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      <form
+        onSubmit={handleSalvar}
+        className="w-full max-w-md space-y-4 rounded-xl border bg-background p-4 shadow-xl sm:p-6"
+      >
+        <div className="space-y-1">
+          <h3 className="text-lg font-bold">Redefinir senha</h3>
+          <p className="text-sm text-muted-foreground">
+            Usuário: <span className="font-medium">{usuario.nome}</span> (
+            {usuario.email})
+          </p>
+        </div>
+        {err && (
+          <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            {err}
+          </p>
+        )}
+        <div className="space-y-2">
+          <Label htmlFor="reset-nova-senha">Nova senha *</Label>
+          <Input
+            id="reset-nova-senha"
+            type="password"
+            autoComplete="new-password"
+            value={novaSenha}
+            onChange={(e) => setNovaSenha(e.target.value)}
+            required
+            disabled={saving}
+          />
+          <p className="text-xs text-muted-foreground">
+            Mínimo de 6 caracteres.
+          </p>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="reset-confirmacao">Confirmar nova senha *</Label>
+          <Input
+            id="reset-confirmacao"
+            type="password"
+            autoComplete="new-password"
+            value={confirmacao}
+            onChange={(e) => setConfirmacao(e.target.value)}
+            required
+            disabled={saving}
+          />
+        </div>
+        <div className="flex justify-end gap-2 border-t pt-3">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onFechar}
+            disabled={saving}
+          >
+            Cancelar
+          </Button>
+          <Button type="submit" disabled={saving}>
+            {saving ? 'Salvando…' : 'Redefinir senha'}
+          </Button>
+        </div>
+      </form>
     </div>
   );
 }
