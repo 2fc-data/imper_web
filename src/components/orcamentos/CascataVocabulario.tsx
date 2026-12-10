@@ -21,11 +21,14 @@ interface Props {
   /**
    * `reduzida` — só Etapa + Serviço (seleção do que será feito).
    * `termos` — só Verbo/Objeto/Local/Característica (etapa/serviço vêm de fora).
+   * `local` — só o campo Local (para exibir fora do grupo de termos).
    * `completa` (padrão) — todas as dimensões.
    */
-  modo?: 'reduzida' | 'completa' | 'termos';
+  modo?: 'reduzida' | 'completa' | 'termos' | 'local';
   /** Se true, usa `servicos_marketing` (título) no select em vez de `sub_servicos`. Padrão: true no wizard de orçamento. */
   usarServicosMarketing?: boolean;
+  /** Esconde o campo Local no modo `termos` (quando ele é exibido em outro card). */
+  ocultarLocal?: boolean;
   erros?: {
     etapa?: string;
     subServico?: string;
@@ -44,10 +47,12 @@ export function CascataVocabulario({
   onChange,
   modo = 'completa',
   usarServicosMarketing = true,
+  ocultarLocal = false,
   erros,
 }: Props) {
   const soEtapasSubs = modo === 'reduzida';
   const soTermos = modo === 'termos';
+  const soLocal = modo === 'local';
   const [etapas, setEtapas] = useState<Etapa[]>([]);
   const [subs, setSubs] = useState<SubServico[]>([]);
   const [servicosMarketing, setServicosMarketing] = useState<ServicoMarketing[]>([]);
@@ -68,6 +73,17 @@ export function CascataVocabulario({
   useEffect(() => {
     if (soEtapasSubs) return;
     let vivo = true;
+    if (soLocal) {
+      // modo `local`: só o seletor de locais é renderizado
+      listarTermos('locais', { ativo: true })
+        .then((locs) => {
+          if (vivo) setLocais(locs);
+        })
+        .catch(() => {});
+      return () => {
+        vivo = false;
+      };
+    }
     Promise.all([
       listarTermos('locais', { ativo: true }),
       listarTermos('caracteristicas', { ativo: true }),
@@ -86,11 +102,11 @@ export function CascataVocabulario({
     return () => {
       vivo = false;
     };
-  }, [soEtapasSubs]);
+  }, [soEtapasSubs, soLocal]);
 
-  // etapas (uma vez; não busca em modo `termos` — não são renderizadas)
+  // etapas (uma vez; não busca em modo `termos`/`local` — não são renderizadas)
   useEffect(() => {
-    if (soTermos) return;
+    if (soTermos || soLocal) return;
     let vivo = true;
     listarEtapas(true)
       .then((r) => {
@@ -100,11 +116,11 @@ export function CascataVocabulario({
     return () => {
       vivo = false;
     };
-  }, [soTermos]);
+  }, [soTermos, soLocal]);
 
   // serviços de marketing: carregados quando usarServicosMarketing for true
   useEffect(() => {
-    if (soTermos || !usarServicosMarketing) return;
+    if (soTermos || soLocal || !usarServicosMarketing) return;
     let vivo = true;
     listarServicos()
       .then((r) => {
@@ -126,7 +142,7 @@ export function CascataVocabulario({
     return () => {
       vivo = false;
     };
-  }, [soTermos, usarServicosMarketing]);
+  }, [soTermos, soLocal, usarServicosMarketing]);
 
   // Sincroniza subServicoNome quando subServicoId for definido externamente (ex.: pré-preenchido pelo Passo 1)
   useEffect(() => {
@@ -143,7 +159,7 @@ export function CascataVocabulario({
   // sub-serviços: filtrados pela etapa quando selecionada; sem etapa, todos
   // os ativos (com prefixo de etapa no label para desambiguar)
   useEffect(() => {
-    if (soTermos || usarServicosMarketing) return;
+    if (soTermos || soLocal || usarServicosMarketing) return;
     let vivo = true;
     listarSubServicos(valor.etapaId ?? undefined, true)
       .then((r) => {
@@ -166,7 +182,7 @@ export function CascataVocabulario({
       vivo = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [soTermos, usarServicosMarketing, valor.etapaId]);
+  }, [soTermos, soLocal, usarServicosMarketing, valor.etapaId]);
 
   const mudarEtapa = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const id = e.target.value ? Number(e.target.value) : null;
@@ -226,17 +242,18 @@ export function CascataVocabulario({
     onChange(base);
   };
 
+  // `local` renderiza um único campo, sem grid próprio (o layout vem de fora)
+  const classeGrid = soLocal
+    ? ''
+    : soEtapasSubs
+      ? 'grid gap-3 sm:grid-cols-2'
+      : soTermos
+        ? `grid gap-3 sm:grid-cols-2 ${ocultarLocal ? 'lg:grid-cols-3' : 'lg:grid-cols-4'}`
+        : 'grid gap-3 sm:grid-cols-2 lg:grid-cols-3';
+
   return (
-    <div
-      className={
-        soEtapasSubs
-          ? 'grid gap-3 sm:grid-cols-2'
-          : soTermos
-            ? 'grid gap-3 sm:grid-cols-2 lg:grid-cols-4'
-            : 'grid gap-3 sm:grid-cols-2 lg:grid-cols-3'
-      }
-    >
-      {soTermos ? null : (
+    <div className={classeGrid}>
+      {soTermos || soLocal ? null : (
         <>
           <label className="flex flex-col gap-1">
             <span className={labelClasses}>
@@ -295,23 +312,25 @@ export function CascataVocabulario({
         </>
       )}
 
-      {soEtapasSubs ? null : (
+      {soEtapasSubs || soLocal ? null : (
         <>
-          <label className="flex flex-col gap-1">
-            <span className={labelClasses}>Local</span>
-            <select
-              className={`${selectClasses} uppercase`}
-              value={valor.localId ?? ''}
-              onChange={mudarOpcao('local', locais)}
-            >
-              <option value="">SELECIONE...</option>
-              {locais.map((o) => (
-                <option key={o.id} value={o.id} className="uppercase">
-                  {o.nome.toUpperCase()}
-                </option>
-              ))}
-            </select>
-          </label>
+          {ocultarLocal ? null : (
+            <label className="flex flex-col gap-1">
+              <span className={labelClasses}>Local</span>
+              <select
+                className={`${selectClasses} uppercase`}
+                value={valor.localId ?? ''}
+                onChange={mudarOpcao('local', locais)}
+              >
+                <option value="">SELECIONE...</option>
+                {locais.map((o) => (
+                  <option key={o.id} value={o.id} className="uppercase">
+                    {o.nome.toUpperCase()}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
 
           <label className="flex flex-col gap-1">
             <span className={labelClasses}>
@@ -372,6 +391,24 @@ export function CascataVocabulario({
           </label>
         </>
       )}
+
+      {soLocal ? (
+        <label className="flex flex-col gap-1">
+          <span className={labelClasses}>Local</span>
+          <select
+            className={`${selectClasses} uppercase`}
+            value={valor.localId ?? ''}
+            onChange={mudarOpcao('local', locais)}
+          >
+            <option value="">SELECIONE...</option>
+            {locais.map((o) => (
+              <option key={o.id} value={o.id} className="uppercase">
+                {o.nome.toUpperCase()}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
     </div>
   );
 }

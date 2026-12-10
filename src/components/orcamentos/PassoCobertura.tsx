@@ -427,7 +427,12 @@ export function PassoCobertura({ state, set, onSalvar, salvando, erroGlobal }: P
           modo="reduzida"
           erros={errosValidacao}
         />
-        <div className="mt-3">
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <CascataVocabulario
+            valor={cascata}
+            onChange={(novo) => setCascata(novo)}
+            modo="local"
+          />
           <label className="flex flex-col gap-1">
             <span className={labelClasses}>Título (opcional)</span>
             <input
@@ -525,6 +530,7 @@ export function PassoCobertura({ state, set, onSalvar, salvando, erroGlobal }: P
             setCascata(novo);
           }}
           modo="termos"
+          ocultarLocal
           erros={errosValidacao}
         />
         <div className="mt-3">

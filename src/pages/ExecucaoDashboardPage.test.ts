@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  calcularCustoLucroAtividade,
+  calcularValoresAtividade,
   classificarPrazoAtividade,
   formatarNomeCompletoObra,
 } from './ExecucaoDashboardPage';
@@ -46,29 +46,34 @@ describe('classificarPrazoAtividade', () => {
   });
 });
 
-describe('calcularCustoLucroAtividade', () => {
-  it('rateia custo e lucro entre os colaboradores atribuídos', () => {
-    expect(calcularCustoLucroAtividade(300, 500, 1)).toEqual({
-      custo: 300,
-      lucro: 200,
+describe('calcularValoresAtividade', () => {
+  it('rateia atividade, materiais, EPIs e mão de obra entre os colaboradores', () => {
+    // linha = MO 60 + materiais 50 + EPIs 9,80 = 119,80
+    expect(calcularValoresAtividade(60, 50, 119.8, 1)).toEqual({
+      vlrAtividade: 119.8,
+      vlrMateriais: 50,
+      vlrEpis: 9.8,
+      valorColaborador: 60,
     });
 
-    const trio = calcularCustoLucroAtividade(300, 500, 3);
-    expect(trio.custo).toBeCloseTo(100, 5);
-    expect(trio.lucro).toBeCloseTo(500 / 3 - 100, 5);
+    const trio = calcularValoresAtividade(60, 50, 119.8, 3);
+    expect(trio.vlrAtividade).toBeCloseTo(119.8 / 3, 2);
+    expect(trio.vlrMateriais).toBeCloseTo(50 / 3, 2);
+    expect(trio.vlrEpis).toBeCloseTo(9.8 / 3, 2);
+    expect(trio.valorColaborador).toBeCloseTo(60 / 3, 2);
   });
 
   it('trata zero colaboradores como um só', () => {
-    expect(calcularCustoLucroAtividade(300, 500, 0)).toEqual({
-      custo: 300,
-      lucro: 200,
+    expect(calcularValoresAtividade(60, 50, 119.8, 0)).toEqual({
+      vlrAtividade: 119.8,
+      vlrMateriais: 50,
+      vlrEpis: 9.8,
+      valorColaborador: 60,
     });
   });
 
-  it('retorna lucro negativo quando o custo supera o faturamento', () => {
-    expect(calcularCustoLucroAtividade(400, 300, 1)).toEqual({
-      custo: 400,
-      lucro: -100,
-    });
+  it('zera EPIs quando a linha não tem folga e nunca retorna negativo', () => {
+    expect(calcularValoresAtividade(60, 50, 110, 1).vlrEpis).toBe(0);
+    expect(calcularValoresAtividade(400, 0, 300, 1).vlrEpis).toBe(0);
   });
 });

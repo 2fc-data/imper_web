@@ -4,7 +4,6 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Cell,
   Legend,
   ResponsiveContainer,
   Tooltip,
@@ -117,24 +116,45 @@ export interface AtividadeAgrupada {
   colaboradores: Array<{ id: number; nome: string }>;
   /** Mão de obra orçada da atividade (R$). */
   moValorTotal: number;
+  /** Valor dos materiais da atividade (R$). */
+  materiaisValor: number;
   /** Faturamento da linha: MO + materiais + EPIs (R$). */
   linhaValorTotal: number;
 }
 
+export interface ValoresAtividade {
+  /** Faturamento da atividade rateado entre os colaboradores. */
+  vlrAtividade: number;
+  /** Materiais rateados entre os colaboradores. */
+  vlrMateriais: number;
+  /** EPIs rateados (derivados: linha − MO − materiais). */
+  vlrEpis: number;
+  /** Mão de obra rateada do colaborador. */
+  valorColaborador: number;
+}
+
 /**
  * Rateia os valores da linha do orçamento entre os colaboradores atribuídos.
- * custo = mão de obra ÷ nº de atribuídos.
- * lucro = faturamento ÷ nº de atribuídos − custo.
+ * vlrAtividade = faturamento ÷ nº de atribuídos.
+ * vlrMateriais / vlrEpis = componentes da linha ÷ nº de atribuídos.
+ * valorColaborador = mão de obra ÷ nº de atribuídos.
  */
-export function calcularCustoLucroAtividade(
+export function calcularValoresAtividade(
   moValorTotal: number,
+  materiaisValor: number,
   linhaValorTotal: number,
   qtdColaboradores: number,
-): { custo: number; lucro: number } {
+): ValoresAtividade {
   const atribuidos = Math.max(1, qtdColaboradores);
-  const custo = moValorTotal / atribuidos;
-  const lucro = linhaValorTotal / atribuidos - custo;
-  return { custo, lucro };
+  // ObraAtividade não guarda episValor: deriva da linha (linha = MO + mat + EPIs).
+  const vlrEpis = Math.max(0, linhaValorTotal - moValorTotal - materiaisValor);
+  const centavos = (v: number) => Math.round(v * 100) / 100;
+  return {
+    vlrAtividade: centavos(linhaValorTotal / atribuidos),
+    vlrMateriais: centavos(materiaisValor / atribuidos),
+    vlrEpis: centavos(vlrEpis / atribuidos),
+    valorColaborador: centavos(moValorTotal / atribuidos),
+  };
 }
 
 /** Encurta rótulo de atividade para o eixo X do gráfico. */
@@ -142,6 +162,18 @@ function rotuloAtividade(descricao: string, max = 18): string {
   const limpo = descricao.trim();
   return limpo.length > max ? `${limpo.slice(0, max - 1)}…` : limpo;
 }
+
+/** Séries do gráfico "Valores por Atividade" (rótulo, chave e cor da barra). */
+const SERIES_VALORES: Array<{
+  key: keyof ValoresAtividade;
+  nome: string;
+  cor: string;
+}> = [
+  { key: 'vlrAtividade', nome: 'Vlr Atividade', cor: '#3b82f6' },
+  { key: 'vlrMateriais', nome: 'Vlr Materiais', cor: '#f59e0b' },
+  { key: 'vlrEpis', nome: 'Vlr EPIs', cor: '#8b5cf6' },
+  { key: 'valorColaborador', nome: 'Valor Colaborador', cor: '#10b981' },
+];
 
 const PRAZO_COLUNAS: Array<{
   key: PrazoCategoria;
@@ -249,6 +281,7 @@ export function ExecucaoDashboardPage({ viewAtiva: _viewAtiva }: Props) {
           prazo,
           colaboradores: colab ? [colab] : [],
           moValorTotal: paraNumeroMoeda(exe.atividade?.moValorTotal) ?? 0,
+          materiaisValor: paraNumeroMoeda(exe.atividade?.materiaisValor) ?? 0,
           linhaValorTotal: paraNumeroMoeda(exe.atividade?.linhaValorTotal) ?? 0,
         });
       } else {
@@ -307,12 +340,13 @@ export function ExecucaoDashboardPage({ viewAtiva: _viewAtiva }: Props) {
     );
   }, [atividadesSemana, filtroColabId]);
 
-  // Custo e lucro do colaborador selecionado em cada atividade da semana
+  // Valores da atividade rateados para o colaborador selecionado
   const serieFinanceira = useMemo(() => {
     if (typeof filtroColabId !== 'number') return [];
     return atividadesFiltradas.map((at) => {
-      const { custo, lucro } = calcularCustoLucroAtividade(
+      const valores = calcularValoresAtividade(
         at.moValorTotal,
+        at.materiaisValor,
         at.linhaValorTotal,
         at.colaboradores.length,
       );
@@ -320,8 +354,7 @@ export function ExecucaoDashboardPage({ viewAtiva: _viewAtiva }: Props) {
         atividadeId: at.atividadeId,
         rotulo: rotuloAtividade(at.descricao),
         descricao: at.descricao,
-        custo,
-        lucro,
+        ...valores,
       };
     });
   }, [atividadesFiltradas, filtroColabId]);
@@ -330,10 +363,12 @@ export function ExecucaoDashboardPage({ viewAtiva: _viewAtiva }: Props) {
     () =>
       serieFinanceira.reduce(
         (acc, p) => ({
-          custo: acc.custo + p.custo,
-          lucro: acc.lucro + p.lucro,
+          vlrAtividade: acc.vlrAtividade + p.vlrAtividade,
+          vlrMateriais: acc.vlrMateriais + p.vlrMateriais,
+          vlrEpis: acc.vlrEpis + p.vlrEpis,
+          valorColaborador: acc.valorColaborador + p.valorColaborador,
         }),
-        { custo: 0, lucro: 0 },
+        { vlrAtividade: 0, vlrMateriais: 0, vlrEpis: 0, valorColaborador: 0 },
       ),
     [serieFinanceira],
   );
@@ -690,13 +725,13 @@ export function ExecucaoDashboardPage({ viewAtiva: _viewAtiva }: Props) {
         </CardContent>
       </Card>
 
-      {/* Custo e lucro do colaborador selecionado */}
+      {/* Valores da atividade rateados para o colaborador selecionado */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-sm">Custo e Lucro por Atividade</CardTitle>
+          <CardTitle className="text-sm">Valores por Atividade</CardTitle>
           <CardDescription>
             {typeof filtroColabId === 'number'
-              ? `Valores da semana rateados para ${
+              ? `Vlr Atividade, Vlr Materiais, Vlr EPIs e Valor Colaborador rateados para ${
                   colaboradores.find((c) => c.id === filtroColabId)?.nome ??
                   'colaborador'
                 }.`
@@ -706,8 +741,8 @@ export function ExecucaoDashboardPage({ viewAtiva: _viewAtiva }: Props) {
         <CardContent>
           {typeof filtroColabId !== 'number' ? (
             <p className="text-sm text-muted-foreground">
-              Escolha um colaborador no seletor acima para ver quanto ele custou
-              e quanto gerou de lucro em cada atividade da semana.
+              Escolha um colaborador no seletor acima para ver os valores de
+              cada atividade da semana.
             </p>
           ) : serieFinanceira.length === 0 ? (
             <p className="text-sm text-muted-foreground">
@@ -758,54 +793,47 @@ export function ExecucaoDashboardPage({ viewAtiva: _viewAtiva }: Props) {
                         <span
                           className="text-xs font-medium"
                           style={{
-                            color: value === 'Lucro' ? '#10b981' : '#f59e0b',
+                            color:
+                              SERIES_VALORES.find((s) => s.nome === value)
+                                ?.cor ?? '#64748b',
                           }}
                         >
                           {value}
                         </span>
                       )}
                     />
-                    <Bar
-                      dataKey="custo"
-                      name="Custo"
-                      fill="#f59e0b"
-                      radius={[6, 6, 0, 0]}
-                    />
-                    <Bar
-                      dataKey="lucro"
-                      name="Lucro"
-                      fill="#10b981"
-                      radius={[6, 6, 0, 0]}
-                    >
-                      {serieFinanceira.map((p) => (
-                        <Cell
-                          key={p.atividadeId}
-                          fill={p.lucro < 0 ? '#ef4444' : '#10b981'}
-                        />
-                      ))}
-                    </Bar>
+                    {SERIES_VALORES.map((s) => (
+                      <Bar
+                        key={s.key}
+                        dataKey={s.key}
+                        name={s.nome}
+                        fill={s.cor}
+                        radius={[6, 6, 0, 0]}
+                      />
+                    ))}
                   </BarChart>
                 </ResponsiveContainer>
               </div>
 
               <div className="flex flex-wrap gap-2 text-xs">
                 <span className="rounded-md bg-muted px-2 py-1">
-                  Custo total: <strong>{brl(totaisFinanceiros.custo)}</strong>
+                  Vlr Atividade: <strong>{brl(totaisFinanceiros.vlrAtividade)}</strong>
                 </span>
                 <span className="rounded-md bg-muted px-2 py-1">
-                  Lucro total: <strong>{brl(totaisFinanceiros.lucro)}</strong>
+                  Vlr Materiais: <strong>{brl(totaisFinanceiros.vlrMateriais)}</strong>
+                </span>
+                <span className="rounded-md bg-muted px-2 py-1">
+                  Vlr EPIs: <strong>{brl(totaisFinanceiros.vlrEpis)}</strong>
+                </span>
+                <span className="rounded-md bg-muted px-2 py-1">
+                  Valor Colaborador:{' '}
+                  <strong>{brl(totaisFinanceiros.valorColaborador)}</strong>
                 </span>
                 <span className="rounded-md bg-muted px-2 py-1">
                   {serieFinanceira.length}{' '}
                   {serieFinanceira.length === 1 ? 'atividade' : 'atividades'}
                 </span>
               </div>
-
-              {serieFinanceira.some((p) => p.lucro < 0) && (
-                <p className="text-[11px] text-muted-foreground">
-                  Barra de lucro em vermelho indica prejuízo na atividade.
-                </p>
-              )}
             </div>
           )}
         </CardContent>

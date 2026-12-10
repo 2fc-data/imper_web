@@ -24,6 +24,8 @@ export interface ExecucaoAtividadeItem {
     descricao: string;
     /** Mão de obra orçada da linha (moValorHora × moPessoas × moHoras). */
     moValorTotal?: number | string | null;
+    /** Valor dos materiais da linha. */
+    materiaisValor?: number | string | null;
     /** Faturamento da linha (MO + materiais + EPIs). */
     linhaValorTotal?: number | string | null;
     obraEtapa: {
