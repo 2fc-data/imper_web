@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../auth/AuthContext';
 import {
+  adicionarImagemObra,
   dispararWhatsappPlanejamento,
   obterPlanejamentoObra,
   salvarPlanejamentoObra,
@@ -102,6 +103,49 @@ export function PlanejamentoObra({ obraId, onObraAtualizada }: PlanejamentoObraP
 
   // URL da imagem da atividade ampliada no visualizador (null = fechado)
   const [imagemAmpliada, setImagemAmpliada] = useState<string | null>(null);
+  const [enviandoImagemAtiv, setEnviandoImagemAtiv] = useState<string | null>(null);
+
+  const handleUploadImagemAtividade = (
+    ativId: string,
+    file: File | undefined,
+  ) => {
+    if (!file) return;
+    setEnviandoImagemAtiv(ativId);
+    setErro(null);
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const dataUrl = typeof reader.result === 'string' ? reader.result : '';
+        if (!dataUrl) throw new Error('Arquivo de imagem inválido.');
+        const novaImg = await adicionarImagemObra(obraId, dataUrl);
+        setDados((prev) =>
+          prev
+            ? {
+                ...prev,
+                obra: {
+                  ...prev.obra,
+                  imagens: [...(prev.obra.imagens ?? []), novaImg],
+                },
+              }
+            : prev,
+        );
+        atualizarAtividadeCampo(ativId, 'imagemId', novaImg.url);
+      } catch (err) {
+        setErro(
+          err instanceof Error
+            ? err.message
+            : 'Erro ao enviar imagem para a atividade.',
+        );
+      } finally {
+        setEnviandoImagemAtiv(null);
+      }
+    };
+    reader.onerror = () => {
+      setErro('Falha ao ler o arquivo de imagem.');
+      setEnviandoImagemAtiv(null);
+    };
+    reader.readAsDataURL(file);
+  };
 
   // Estados do formulário
   const [dataInicioPrevista, setDataInicioPrevista] = useState<string>('');
@@ -894,6 +938,24 @@ export function PlanejamentoObra({ obraId, onObraAtualizada }: PlanejamentoObraP
                           <p className="mt-1 text-[11px] text-muted-foreground">
                             Esta obra ainda não possui fotos de referência.
                           </p>
+                        )}
+                        {!somenteLeitura && (
+                          <label className="mt-2 inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-input bg-background px-2.5 py-1 text-xs font-medium text-foreground shadow-sm transition-colors hover:bg-muted">
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="sr-only"
+                              disabled={enviandoImagemAtiv === ativ.id}
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                handleUploadImagemAtividade(ativ.id, file);
+                                e.target.value = '';
+                              }}
+                            />
+                            {enviandoImagemAtiv === ativ.id
+                              ? 'Enviando imagem...'
+                              : '+ Adicionar imagem'}
+                          </label>
                         )}
                       </div>
 

@@ -326,7 +326,9 @@ export function ExecucaoDashboardPage({ viewAtiva: _viewAtiva }: Props) {
         }
       }
     }
-    const lista = Array.from(contagem.values()).sort((a, b) => b.qtd - a.qtd);
+    const lista = Array.from(contagem.values()).sort(
+      (a, b) => b.qtd - a.qtd || a.nome.localeCompare(b.nome, 'pt-BR'),
+    );
     return { lista, semResponsavel };
   }, [atividadesSemana, colaboradores]);
 
@@ -517,13 +519,11 @@ export function ExecucaoDashboardPage({ viewAtiva: _viewAtiva }: Props) {
                   Sem responsável ({cargaPorColaborador.semResponsavel})
                 </option>
               )}
-              {cargaPorColaborador.lista
-                .filter((c) => c.qtd > 0)
-                .map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.nome} ({c.qtd})
-                  </option>
-                ))}
+              {cargaPorColaborador.lista.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.nome} ({c.qtd})
+                </option>
+              ))}
             </select>
           </div>
         </CardContent>

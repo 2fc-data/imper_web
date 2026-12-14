@@ -147,11 +147,16 @@ export async function salvarItensListaCompras(
   ano: number,
   itens: ItemCompraInput[],
   tipoDespesaId?: number,
+  novaCompra?: boolean,
 ): Promise<ListaCompraDto> {
   const query = tipoDespesaId ? `?tipoDespesaId=${tipoDespesaId}` : '';
   return api.put<ListaCompraDto>(
     `/listas-compras/${tipo}/${setor}/${mes}/${ano}/itens${query}`,
-    { itens, tipoDespesaId },
+    {
+      itens,
+      tipoDespesaId,
+      ...(novaCompra ? { novaCompra: true } : {}),
+    },
   );
 }
 

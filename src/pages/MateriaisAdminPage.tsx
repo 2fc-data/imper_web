@@ -43,11 +43,15 @@ function saldoDe(m: MaterialItem): number {
   return toNum(m.saldo?.saldo);
 }
 
+function estoqueAtualDe(m: MaterialItem): number {
+  return m.estoqueAtual ?? toNum(m.quantidadeMinima) + (m.totalConferido ?? 0);
+}
+
 function abaixoDoMinimo(m: MaterialItem): boolean {
   return (
     m.status === 'ATIVO' &&
     m.quantidadeMinima !== null &&
-    saldoDe(m) < m.quantidadeMinima
+    estoqueAtualDe(m) <= m.quantidadeMinima
   );
 }
 
@@ -79,28 +83,6 @@ function BadgeStatus({ status }: { status: StatusMaterial }) {
       )}
     >
       {status === 'ATIVO' ? 'Ativo' : 'Inativo'}
-    </span>
-  );
-}
-
-function BadgeSaldo({
-  valor,
-  destaque,
-}: {
-  valor: number;
-  destaque?: boolean;
-}) {
-  return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium',
-        destaque
-          ? 'bg-destructive/10 text-destructive'
-          : 'bg-muted text-muted-foreground',
-      )}
-    >
-      {destaque && '⚠'}
-      {valor} un.
     </span>
   );
 }
@@ -596,13 +578,18 @@ export default function MateriaisAdminPage({
                     <CardTitle className="text-base">{m.nome}</CardTitle>
                     <BadgeStatus status={m.status} />
                   </div>
-                  <BadgeSaldo valor={saldoDe(m)} destaque={baixo} />
                 </div>
                 <CardDescription>
                   Unidade: {m.unidade?.nome}
                   {m.quantidadeMinima !== null &&
                     ` · Qtde. Mínima - Estoque: ${m.quantidadeMinima}`}
-                  {` · Estoque Atual: ${m.estoqueAtual ?? ((m.quantidadeMinima ?? 0) + (m.totalConferido ?? 0))}`}
+                  <span
+                    className={
+                      baixo ? 'font-semibold text-destructive' : undefined
+                    }
+                  >
+                    {` · Estoque Atual: ${estoqueAtualDe(m)}`}
+                  </span>
                   {m.custoUnitario !== null &&
                     ` · custo ${formatarValor(toNum(m.custoUnitario))}`}
                 </CardDescription>

@@ -449,7 +449,24 @@ export default function EpisAdminPage({
               <CardDescription className="text-sm">
                 CA: {e.numeroCa ?? '—'}
                 {e.quantidadeMinima !== null && ` · Qtde. Mínima - Estoque: ${e.quantidadeMinima}`}
-                {` · Estoque Atual: ${e.estoqueAtual ?? ((e.quantidadeMinima ?? 0) + (e.totalConferido ?? 0))}`}
+                {(() => {
+                  const estoqueAtual =
+                    e.estoqueAtual ??
+                    (e.quantidadeMinima ?? 0) + (e.totalConferido ?? 0);
+                  const baixo =
+                    e.ativo &&
+                    e.quantidadeMinima !== null &&
+                    estoqueAtual <= e.quantidadeMinima;
+                  return (
+                    <span
+                      className={
+                        baixo ? 'font-semibold text-destructive' : undefined
+                      }
+                    >
+                      {` · Estoque Atual: ${estoqueAtual}`}
+                    </span>
+                  );
+                })()}
               </CardDescription>
             </CardHeader>
             <CardContent>

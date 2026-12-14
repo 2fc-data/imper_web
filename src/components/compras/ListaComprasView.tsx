@@ -228,6 +228,13 @@ export function ListaComprasView({
   const { user } = useAuth();
   const podeCriar = user?.permissoes.includes('criar_lista_compras') ?? false;
   const podeAprovarPerm = user?.permissoes.includes('aprovar_lista_compras') ?? false;
+  const ehAdmin = [
+    ...(user?.papeis ?? []),
+    ...(user?.papel ? [user.papel] : []),
+  ].some((p) => {
+    const n = p.trim().toUpperCase();
+    return n === 'ADMIN' || n === 'ADMINISTRATIVO';
+  });
 
   const [ano, setAno] = useState(() => new Date().getFullYear());
   const [mesAtual, setMesAtual] = useState(() => new Date().getMonth() + 1);
@@ -274,12 +281,24 @@ export function ListaComprasView({
 
   const [rodadas, setRodadas] = useState<RodadaResumoDto[]>([]);
   const chaveRodadas = `${tipo}|${setor}|${mesAtual}|${ano}|${tipoDespesaId}`;
+  const [criandoNova, setCriandoNova] = useState(false);
   const [selecaoRodada, setSelecaoRodada] = useState<{
     chave: string;
     id: number;
   } | null>(null);
   const rodadaSelecionadaId =
     selecaoRodada?.chave === chaveRodadas ? selecaoRodada.id : null;
+
+  useEffect(() => {
+    setCriandoNova(false);
+  }, [chaveRodadas]);
+
+  function iniciarNovaCompra() {
+    setCriandoNova(true);
+    setLista(null);
+    setRascunho([]);
+    setErro(null);
+  }
 
   const carregamentoRef = useRef(0);
   const carregarLista = useCallback(async () => {
@@ -524,55 +543,49 @@ export function ListaComprasView({
       setErro('Adicione ao menos um item do catálogo antes de salvar.');
       return;
     }
-    await executar(() =>
-      salvarItensListaCompras(
+    const eraNova = criandoNova;
+    await executar(async () => {
+      const salva = await salvarItensListaCompras(
         tipo,
         setor,
         mesAtual,
         ano,
         rascunho,
         tipoDespesaId === '' ? (lista?.tipoDespesaId ?? undefined) : tipoDespesaId,
-      ),
-    );
+        eraNova ? true : undefined,
+      );
+      if (eraNova) {
+        setCriandoNova(false);
+        setSelecaoRodada({ chave: chaveRodadas, id: salva.id });
+      }
+    });
   }
 
   async function enviar() {
-    if (!lista) return;
+    if (!lista && !criandoNova) return;
     if (rascunhoVazio) {
       setErro(
         'Adicione ao menos um item do catálogo antes de enviar para aprovação.',
       );
       return;
     }
+    const eraNova = criandoNova;
     await executar(async () => {
-      await salvarItensListaCompras(
+      const salva = await salvarItensListaCompras(
         tipo,
         setor,
         mesAtual,
         ano,
         rascunho,
         tipoDespesaId === '' ? (lista?.tipoDespesaId ?? undefined) : tipoDespesaId,
+        eraNova ? true : undefined,
       );
-      await enviarListaCompras(lista.id);
+      await enviarListaCompras(salva.id);
+      if (eraNova) {
+        setCriandoNova(false);
+        setSelecaoRodada({ chave: chaveRodadas, id: salva.id });
+      }
     });
-  }
-
-  async function criarListaMes() {
-    if (tipo === 'DESPESAS_EXTRAS' && tipoDespesaId === '') {
-      setErro('Selecione um tipo de despesa para criar a lista.');
-      return;
-    }
-    setSelecaoRodada(null);
-    await executar(() =>
-      salvarItensListaCompras(
-        tipo,
-        setor,
-        mesAtual,
-        ano,
-        [],
-        tipoDespesaId === '' ? undefined : tipoDespesaId,
-      ),
-    );
   }
 
   async function aprovar() {
@@ -1164,7 +1177,8 @@ export function ListaComprasView({
 
   function conteudoAprovacao() {
     const usuarioEhCriador = Boolean(user?.id && lista?.enviadoPor?.id === user.id);
-    const acao = podeAprovarPerm && podeAprovar(modo) && !usuarioEhCriador;
+    const bloqueadoAutoAprovacao = usuarioEhCriador && !ehAdmin;
+    const acao = podeAprovarPerm && podeAprovar(modo) && !bloqueadoAutoAprovacao;
     return (
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1184,9 +1198,9 @@ export function ListaComprasView({
                 Recusar
               </Button>
             </div>
-          ) : usuarioEhCriador && podeAprovar(modo) ? (
+          ) : bloqueadoAutoAprovacao && podeAprovar(modo) ? (
             <span className="text-xs italic text-amber-600 dark:text-amber-400">
-              Você enviou esta lista. A aprovação deve ser feita por outro administrador.
+              Você enviou esta lista. A autorização deve ser feita por outro perfil.
             </span>
           ) : null}
         </div>
@@ -1344,8 +1358,6 @@ export function ListaComprasView({
     ? rodadas.findIndex((r) => r.id === lista.id)
     : -1;
   const numeroRodada = indiceRodada >= 0 ? indiceRodada + 1 : null;
-  const ultimaRodada = rodadas.length > 0 ? rodadas[rodadas.length - 1] : null;
-  const podeNovaCompra = podeCriar && ultimaRodada?.status === 'COMPRADA';
 
   return (
     <div className="space-y-6">
@@ -1356,7 +1368,6 @@ export function ListaComprasView({
           </h1>
           <p className="text-sm text-muted-foreground">
             {rotuloSetor} · {MESES_CURTOS[mesAtual - 1]}/{ano}
-            {numeroRodada !== null && ` · Compra ${numeroRodada}`}
           </p>
         </div>
       </header>
@@ -1457,48 +1468,67 @@ export function ListaComprasView({
         </div>
       </div>
 
-      {(rodadas.length > 1 || podeNovaCompra) && (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-card p-3 shadow-sm">
-          {rodadas.length > 1 && (
-            <>
+      {(rodadas.length > 0 || (podeCriar && lista !== null)) && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card p-3 shadow-sm">
+          {rodadas.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
               <Label htmlFor="rodada-filtro" className="text-sm font-medium">
-                Rodada:
+                Compras no mês:
               </Label>
               <select
                 id="rodada-filtro"
-                value={lista ? String(lista.id) : ''}
+                value={criandoNova ? '' : lista ? String(lista.id) : ''}
                 onChange={(e) => {
                   const escolhido = Number(e.target.value);
                   if (Number.isFinite(escolhido) && escolhido > 0) {
+                    setCriandoNova(false);
                     setSelecaoRodada({ chave: chaveRodadas, id: escolhido });
                   }
                 }}
                 className={selectClasses}
                 disabled={ocupado}
               >
+                {criandoNova && (
+                  <option value="">Nova compra (em criação)</option>
+                )}
                 {[...rodadas]
                   .sort((a, b) => b.id - a.id)
-                  .map((r) => {
-                    const numero = rodadas.findIndex((x) => x.id === r.id) + 1;
-                    return (
-                      <option key={r.id} value={r.id}>
-                        {`Compra ${numero} · ${ROTULOS_STATUS[r.status]} · ${formatarData(r.createdAt)}`}
-                      </option>
-                    );
-                  })}
+                  .map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {`${formatarData(r.createdAt)} · ${ROTULOS_STATUS[r.status]}`}
+                    </option>
+                  ))}
               </select>
-            </>
+            </div>
           )}
-          {podeNovaCompra && (
-            <Button
-              size="sm"
-              className="ml-auto"
-              onClick={criarListaMes}
-              disabled={ocupado}
-            >
-              Nova compra
-            </Button>
-          )}
+
+          <div className="flex items-center gap-2">
+            {podeCriar && !criandoNova && lista !== null && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={ocupado}
+                onClick={iniciarNovaCompra}
+              >
+                + Nova compra
+              </Button>
+            )}
+            {criandoNova && rodadas.length > 0 && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={ocupado}
+                onClick={() => {
+                  setCriandoNova(false);
+                  void recarregarSilencioso();
+                }}
+              >
+                Cancelar nova compra
+              </Button>
+            )}
+          </div>
         </div>
       )}
 
@@ -1513,18 +1543,26 @@ export function ListaComprasView({
           </p>
         </div>
       ) : !lista ? (
-        <div className="space-y-3 rounded-lg border bg-card p-6 text-center">
-          <p className="text-sm text-muted-foreground">
-            {tipo === 'DESPESAS_EXTRAS' && tipoDespesaObj
-              ? `Nenhuma lista de "${tipoDespesaObj.nome}" para este mês`
-              : 'Nenhuma lista para este mês'}
-          </p>
-          {podeCriar && podeEditarItens(modo) && (
-            <Button onClick={criarListaMes} disabled={ocupado}>
-              Criar lista do mês
-            </Button>
-          )}
-        </div>
+        // Sem lista no mês: o editor é aberto direto. A linha `lista` só é
+        // criada no primeiro "Salvar" com itens — nunca criamos lista vazia.
+        podeCriar && podeEditarItens(modo) ? (
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base">Itens da lista</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {conteudoEdicao()}
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="space-y-3 rounded-lg border bg-card p-6 text-center">
+            <p className="text-sm text-muted-foreground">
+              {tipo === 'DESPESAS_EXTRAS' && tipoDespesaObj
+                ? `Nenhuma lista de "${tipoDespesaObj.nome}" para este mês`
+                : 'Nenhuma lista para este mês'}
+            </p>
+          </div>
+        )
       ) : (
         <Card>
           <CardHeader className="pb-3">
@@ -1532,7 +1570,6 @@ export function ListaComprasView({
               <div className="flex items-center gap-2">
                 <CardTitle className="text-base">
                   Itens da lista
-                  {numeroRodada !== null && ` · Compra ${numeroRodada}`}
                 </CardTitle>
                 <StatusBadge
                   status={lista.status}

@@ -135,6 +135,19 @@ describe('ListaComprasView — Salvar/Enviar exigem item do catálogo', () => {
     );
   });
 
+  it('abre o editor direto quando não existe lista no mês (nunca cria lista vazia)', async () => {
+    await renderizar(null);
+
+    // Em vez do placeholder "Nenhuma lista para este mês", o editor é exibido
+    // e a linha só nasce no primeiro "Salvar" com itens.
+    expect(container.textContent).toContain('Itens da lista');
+    expect(botao('Criar lista do mês')).toBeUndefined();
+    expect(botao('Nova compra')).toBeUndefined();
+    expect(botao('Salvar')!.disabled).toBe(true);
+    expect(botao('Enviar para aprovação')!.disabled).toBe(true);
+    expect(salvarItensListaCompras).not.toHaveBeenCalled();
+  });
+
   it('chama a API de salvar quando há itens (caminho feliz continua funcionando)', async () => {
     vi.mocked(salvarItensListaCompras).mockResolvedValue(
       baseLista([itemDoCatalogo(7, 'Cimento')]),
@@ -146,5 +159,23 @@ describe('ListaComprasView — Salvar/Enviar exigem item do catálogo', () => {
     });
 
     expect(salvarItensListaCompras).toHaveBeenCalledTimes(1);
+  });
+
+  it('permite iniciar uma nova compra a qualquer momento mesmo após lista comprada', async () => {
+    const comprada: ListaCompraDto = {
+      ...baseLista([itemDoCatalogo(7, 'Cimento')]),
+      status: 'COMPRADA',
+    };
+    await renderizar(comprada);
+
+    const btnNova = botao('+ Nova compra');
+    expect(btnNova).toBeDefined();
+
+    await act(async () => {
+      btnNova!.click();
+    });
+
+    expect(botao('Salvar')).toBeDefined();
+    expect(botao('Enviar para aprovação')).toBeDefined();
   });
 });

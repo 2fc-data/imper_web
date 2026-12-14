@@ -220,6 +220,16 @@ export async function dispararWhatsappPlanejamento(obraId: number): Promise<{
   );
 }
 
+export async function adicionarImagemObra(
+  obraId: number,
+  dataUrl: string,
+): Promise<{ id: number; obraId: number; url: string; ordem: number }> {
+  return api.post<{ id: number; obraId: number; url: string; ordem: number }>(
+    `/obras/${obraId}/imagens`,
+    { dataUrl },
+  );
+}
+
 export async function obterTarefasColaborador(token: string): Promise<DadosPortalColaborador> {
   return api.get<DadosPortalColaborador>(`/colaborador/tarefas?token=${encodeURIComponent(token)}`);
 }
