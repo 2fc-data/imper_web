@@ -10,6 +10,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { ExecucaoAnalyticsDashboard } from '../components/analytics/ExecucaoAnalyticsDashboard';
 import {
   MultiSelectColaboradores,
   type ColaboradorOption,
@@ -38,10 +39,12 @@ import {
 import {
   brl,
   formatarData,
-  formatarEnderecoObra,
+  formatarNomeCompletoObra,
   paraNumeroMoeda,
 } from '../lib/format';
 import { cn } from '../lib/utils';
+
+export { formatarNomeCompletoObra };
 
 interface Props {
   viewAtiva: 'dashboard' | string;
@@ -62,23 +65,6 @@ const STATUS_EXECUCAO_LABELS: Record<string, string> = {
   REFAZER: 'Refazer',
   CANCELADA: 'Cancelada',
 };
-
-export function formatarNomeCompletoObra(
-  obra?: ObraSeparacao | null,
-  fallbackId?: number | null,
-): string {
-  if (!obra) {
-    return fallbackId != null ? `Obra #${fallbackId}` : 'Obra —';
-  }
-  const cabecalho = [obra.codigo, obra.user?.nome?.trim()]
-    .filter(Boolean)
-    .join(' — ');
-  const endereco = formatarEnderecoObra(obra.endereco ?? null);
-  if (cabecalho && endereco && endereco !== '—') {
-    return `${cabecalho} · ${endereco}`;
-  }
-  return cabecalho || endereco || `Obra #${obra.id}`;
-}
 
 export type PrazoCategoria = 'ATRASADA' | 'HOJE' | 'SEMANA' | 'SEM_DATA';
 
@@ -722,6 +708,14 @@ export function ExecucaoDashboardPage({ viewAtiva: _viewAtiva }: Props) {
               })}
             </div>
           )}
+        </CardContent>
+      </Card>
+
+      {/* Análise executiva: colaboradores x custos, ganhos por atividade/obra
+          e utilização de materiais e EPIs */}
+      <Card>
+        <CardContent className="pt-6">
+          <ExecucaoAnalyticsDashboard execucoes={execucoes} />
         </CardContent>
       </Card>
 

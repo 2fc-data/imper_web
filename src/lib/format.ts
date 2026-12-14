@@ -149,3 +149,33 @@ export function formatarEnderecoObra(end: EnderecoLike | null): string {
     .filter(Boolean)
     .join(' — ');
 }
+
+/** Estrutura mínima de obra aceita por `formatarNomeCompletoObra`. */
+export interface ObraNomeavel {
+  id: number;
+  codigo?: string | null;
+  user?: { nome?: string | null } | null;
+  endereco?: EnderecoLike | null;
+}
+
+/**
+ * Monta o rótulo completo da obra: "CÓDIGO — cliente · endereço".
+ * Usa `fallbackId` quando a obra não é informada (`Obra #7`) e
+ * retorna 'Obra —' quando não há obra nem id.
+ */
+export function formatarNomeCompletoObra(
+  obra?: ObraNomeavel | null,
+  fallbackId?: number | null,
+): string {
+  if (!obra) {
+    return fallbackId != null ? `Obra #${fallbackId}` : 'Obra —';
+  }
+  const cabecalho = [obra.codigo, obra.user?.nome?.trim()]
+    .filter(Boolean)
+    .join(' — ');
+  const endereco = formatarEnderecoObra(obra.endereco ?? null);
+  if (cabecalho && endereco && endereco !== '—') {
+    return `${cabecalho} · ${endereco}`;
+  }
+  return cabecalho || endereco || `Obra #${obra.id}`;
+}
