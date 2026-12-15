@@ -4,7 +4,12 @@ import { PhoneInput } from '../components/ui/phone-input';
 import { EmailInput } from '../components/ui/email-input';
 import { CpfCnpjInput } from '../components/ui/cpf-cnpj-input';
 import { inputClasses as campoInput, labelClasses as campoLabel } from '../components/ui/form-classes';
-import { AgendarVisita, type AgendarDados, type AgendarVisitaHandle } from '../components/agendamento/AgendarVisita';
+import {
+  AgendarVisita,
+  type AgendarDados,
+  type AgendarVisitaHandle,
+  type TipoAtendimento,
+} from '../components/agendamento/AgendarVisita';
 import { CORES_STATUS, ROTULOS_STATUS } from '../lib/atendimento-status';
 import { acaoPresente, montarAcoesAtendimento, type AcaoUI } from '../lib/proximas-acoes';
 import { ProcessDetailModal } from '../components/atendimento-flow/ProcessDetailModal';
@@ -381,6 +386,15 @@ export function AtendimentoList({
                                   ref={agendarRef}
                                   disabled={salvando}
                                   titulo="Horários Disponíveis"
+                                  onOpcaoChange={(opcao) => {
+                                    if (opcao === 'ORCAMENTO') {
+                                      void executarAcao(item, {
+                                        label: 'Orçamento sem agendamento',
+                                        criarOrcamento: true,
+                                        tone: 'outline',
+                                      });
+                                    }
+                                  }}
                                 />
                               )}
                             {erroSalvar && (
@@ -439,11 +453,14 @@ export function AtendimentoList({
 interface NovoAtendimentoFormProps {
   onSuccess: () => void;
   onCancel: () => void;
+  /** Quando o operador escolhe "Orçamento sem agendamento", dispara ao salvar. */
+  onIniciarOrcamento?: (atendimentoId: number) => Promise<void> | void;
 }
 
 export function NovoAtendimentoForm({
   onSuccess,
   onCancel,
+  onIniciarOrcamento,
 }: NovoAtendimentoFormProps) {
   const [nome, setNome] = useState('');
   const [telefone, setTelefone] = useState('');
@@ -454,6 +471,8 @@ export function NovoAtendimentoForm({
   const [urgencia, setUrgencia] = useState<Urgencia | ''>('NORMAL');
   const [servicosMarketing, setServicosMarketing] = useState<ServicoMarketing[]>([]);
   const [servicoMarketingId, setServicoMarketingId] = useState<number | null>(null);
+  const [tipoAtendimento, setTipoAtendimento] =
+    useState<TipoAtendimento>('ATENDIMENTO');
   const agendarFormRef = useRef<AgendarVisitaHandle>(null);
   const [loading, setLoading] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -567,6 +586,12 @@ export function NovoAtendimentoForm({
             cep: agendarDados.cep || undefined,
           },
         });
+      }
+
+      if (tipoAtendimento === 'ORCAMENTO' && onIniciarOrcamento) {
+        // Sem visita agendada: conclui o cadastro e segue direto para o orçamento.
+        await onIniciarOrcamento(atendimentoCriado.id);
+        return;
       }
 
       onSuccess();
@@ -809,6 +834,7 @@ export function NovoAtendimentoForm({
           <AgendarVisita
             ref={agendarFormRef}
             disabled={loading}
+            onOpcaoChange={setTipoAtendimento}
           />
         </div>
         <div className="flex items-center justify-end gap-3 pt-2">
@@ -1089,6 +1115,7 @@ export function AtendimentosAdminPage({
             Promise.all([carregarAtendimentos(), carregarTodosAtendimentos()]);
           }}
           onCancel={() => mudarView('lista')}
+          onIniciarOrcamento={handleCriarOrcamento}
         />
       )}
 

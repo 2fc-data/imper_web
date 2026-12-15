@@ -515,6 +515,19 @@ export function ProcessDetailModal({
               disabled={salvando}
               modoReagendar={temVisitaAgendada}
               onAgendarChange={setAgendarSelecionado}
+              onOpcaoChange={(opcao) => {
+                if (opcao !== 'ORCAMENTO' || !onCriarOrcamento) return;
+                // Sem visita agendada: segue direto para o orçamento.
+                Promise.resolve(onCriarOrcamento(item.id)).catch(
+                  (err: unknown) => {
+                    setErro(
+                      err instanceof Error
+                        ? err.message
+                        : 'Erro ao iniciar o orçamento.',
+                    );
+                  },
+                );
+              }}
               enderecoInicial={agendamentoAtivo?.endereco}
               titulo={temVisitaAgendada ? 'Reagendamento de Visita Técnica' : 'Seleção de Slots & CEP para Vistoria'}
             />

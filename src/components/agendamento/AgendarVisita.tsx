@@ -1,4 +1,4 @@
-import { useState, useEffect, useImperativeHandle, forwardRef } from 'react';
+import { useState, useEffect, useId, useImperativeHandle, forwardRef } from 'react';
 import { CepInput, type CepDados } from '../ui/cep-input';
 import { SlotPicker } from '../disponibilidade/SlotPicker';
 import { inputClasses as campoInput, labelClasses as campoLabel } from '../ui/form-classes';
@@ -21,11 +21,27 @@ export interface AgendarVisitaHandle {
   tentarValidar: () => boolean;
 }
 
+/**
+ * Tipo de atendimento escolhido pelo operador:
+ * - ATENDIMENTO: apenas registra o atendimento (padrão);
+ * - AGENDAR: abre os campos de endereço + slot da visita técnica;
+ * - ORCAMENTO: segue direto para o orçamento, sem visita agendada.
+ */
+export type TipoAtendimento = 'ATENDIMENTO' | 'AGENDAR' | 'ORCAMENTO';
+
+const OPCOES_ATENDIMENTO: { valor: TipoAtendimento; rotulo: string }[] = [
+  { valor: 'ATENDIMENTO', rotulo: 'Atendimento' },
+  { valor: 'AGENDAR', rotulo: 'Agendar visita técnica' },
+  { valor: 'ORCAMENTO', rotulo: 'Orçamento sem agendamento' },
+];
+
 interface AgendarVisitaProps {
   disabled?: boolean;
   titulo?: string;
   modoReagendar?: boolean;
   onAgendarChange?: (agendar: boolean) => void;
+  /** Dispara a cada troca do grupo de rádio (Atendimento / Agendar / Orçamento). */
+  onOpcaoChange?: (opcao: TipoAtendimento) => void;
   enderecoInicial?: {
     logradouro?: string;
     bairro?: string;
@@ -44,11 +60,16 @@ export const AgendarVisita = forwardRef<AgendarVisitaHandle, AgendarVisitaProps>
       titulo = 'Horários Disponíveis',
       modoReagendar = false,
       onAgendarChange,
+      onOpcaoChange,
       enderecoInicial,
     },
     ref,
   ) {
-    const [agendar, setAgendar] = useState(modoReagendar);
+    const grupoId = useId().replace(/:/g, '');
+    const [opcao, setOpcao] = useState<TipoAtendimento>(
+      modoReagendar ? 'AGENDAR' : 'ATENDIMENTO',
+    );
+    const agendar = opcao === 'AGENDAR';
     const [agendarSlot, setAgendarSlot] = useState('');
     const [cep, setCep] = useState(enderecoInicial?.cep || '');
     const [endereco, setEndereco] = useState(enderecoInicial?.logradouro || '');
@@ -62,7 +83,7 @@ export const AgendarVisita = forwardRef<AgendarVisitaHandle, AgendarVisitaProps>
 
     useEffect(() => {
       if (modoReagendar) {
-        setAgendar(true);
+        setOpcao('AGENDAR');
         setCepValido(true);
         if (enderecoInicial) {
           if (enderecoInicial.cep) setCep(enderecoInicial.cep);
@@ -96,11 +117,13 @@ export const AgendarVisita = forwardRef<AgendarVisitaHandle, AgendarVisitaProps>
       },
     }));
 
-    function handleCheckboxChange(checked: boolean) {
-      setAgendar(checked);
-      onAgendarChange?.(checked);
+    function handleOpcaoChange(nova: TipoAtendimento) {
+      if (nova === opcao) return;
+      setOpcao(nova);
+      onAgendarChange?.(nova === 'AGENDAR');
+      onOpcaoChange?.(nova);
       setMostrarErros(false);
-      if (!checked) {
+      if (nova !== 'AGENDAR') {
         setAgendarSlot('');
         setCep('');
         setEndereco('');
@@ -132,21 +155,32 @@ export const AgendarVisita = forwardRef<AgendarVisitaHandle, AgendarVisitaProps>
           </div>
         ) : (
           <>
-            <div className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                id="agendar-visita-checkbox"
-                checked={agendar}
-                onChange={(e) => handleCheckboxChange(e.target.checked)}
-                disabled={disabled}
-                className="h-4 w-4 rounded border-input text-primary focus:ring-primary"
-              />
-              <label
-                htmlFor="agendar-visita-checkbox"
-                className="text-sm font-medium text-foreground cursor-pointer select-none"
+            <div className="space-y-1.5">
+              <span className={campoLabel}>Tipo de atendimento</span>
+              <div
+                role="radiogroup"
+                aria-label="Tipo de atendimento"
+                className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border border-border/80 bg-muted/30 px-3.5 py-2.5"
               >
-                Agendar visita técnica
-              </label>
+                {OPCOES_ATENDIMENTO.map((op) => (
+                  <label
+                    key={op.valor}
+                    htmlFor={`${grupoId}-${op.valor}`}
+                    className="flex cursor-pointer select-none items-center gap-1.5 text-sm font-medium text-foreground"
+                  >
+                    <input
+                      type="radio"
+                      id={`${grupoId}-${op.valor}`}
+                      name={`${grupoId}-tipo-atendimento`}
+                      checked={opcao === op.valor}
+                      onChange={() => handleOpcaoChange(op.valor)}
+                      disabled={disabled}
+                      className="h-4 w-4 border-input text-primary focus:ring-primary"
+                    />
+                    {op.rotulo}
+                  </label>
+                ))}
+              </div>
             </div>
 
             {agendar && (
