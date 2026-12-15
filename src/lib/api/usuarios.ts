@@ -109,6 +109,11 @@ export async function resetarSenhaUsuario(
   });
 }
 
+/** Excluir um usuário (requer permissão `excluir_usuario`). */
+export async function excluirUsuario(id: number): Promise<{ ok: boolean }> {
+  return api.del<{ ok: boolean }>(`/usuarios/${id}`);
+}
+
 export async function listarCargos(): Promise<Cargo[]> {
   return api.get('/usuarios/cargos');
 }

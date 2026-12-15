@@ -88,6 +88,7 @@ export {
   criarCargo,
   atualizarCargo,
   resetarSenhaUsuario,
+  excluirUsuario,
 } from './usuarios.js';
 export type {
   PapelRbac,

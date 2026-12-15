@@ -10,6 +10,7 @@ import {
   CardTitle,
 } from '../components/ui/card';
 import { CpfCnpjInput } from '../components/ui/cpf-cnpj-input';
+import { ConfirmDialog } from '../components/ui/dialog';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { PhoneInput } from '../components/ui/phone-input';
@@ -23,6 +24,7 @@ import {
   criarCargo,
   criarUsuario,
   definirPerfilUsuario,
+  excluirUsuario,
   listarCargos,
   listarPapeis,
   listarUsuarios,
@@ -1061,6 +1063,10 @@ export default function UsuariosPage({
   );
   const [sucesso, setSucesso] = useState<string | null>(null);
   const [cargos, setCargos] = useState<Cargo[]>([]);
+  const [excluindoUsuario, setExcluindoUsuario] = useState<Usuario | null>(
+    null,
+  );
+  const [excluindo, setExcluindo] = useState(false);
 
   useEffect(() => {
     Promise.all([
@@ -1084,6 +1090,27 @@ export default function UsuariosPage({
 
   const podeResetarSenha =
     user?.permissoes?.includes('resetar_senha_usuario') ?? false;
+
+  const podeExcluir = user?.permissoes?.includes('excluir_usuario') ?? false;
+
+  async function confirmarExclusao() {
+    const alvo = excluindoUsuario;
+    if (!alvo) return;
+    setExcluindo(true);
+    setError(null);
+    setSucesso(null);
+    try {
+      await excluirUsuario(alvo.id);
+      setExcluindoUsuario(null);
+      setSucesso(`Usuário "${alvo.nome}" excluído com sucesso.`);
+      setRefreshKey((k) => k + 1);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Falha ao excluir usuário');
+      setExcluindoUsuario(null);
+    } finally {
+      setExcluindo(false);
+    }
+  }
 
   function valorDe(u: Usuario): number[] {
     return selecoes[u.id] ?? u.papeis.map((p) => p.id);
@@ -1328,6 +1355,20 @@ export default function UsuariosPage({
                           >
                             Editar
                           </Button>
+                          {podeExcluir && user?.id !== u.id && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-7 px-2 text-xs text-destructive hover:text-destructive"
+                              onClick={() => {
+                                setSucesso(null);
+                                setError(null);
+                                setExcluindoUsuario(u);
+                              }}
+                            >
+                              Excluir
+                            </Button>
+                          )}
                           <span
                             className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${u.ativo ? 'bg-success/10 text-success' : 'bg-muted text-muted-foreground'}`}
                           >
@@ -1369,6 +1410,24 @@ export default function UsuariosPage({
           }}
         />
       )}
+
+      <ConfirmDialog
+        open={excluindoUsuario !== null}
+        onClose={() => {
+          if (!excluindo) setExcluindoUsuario(null);
+        }}
+        onConfirm={() => void confirmarExclusao()}
+        title="Excluir usuário"
+        description={
+          excluindoUsuario
+            ? `Confirma a exclusão de "${excluindoUsuario.nome}"? Esta ação não pode ser desfeita. Usuários com vínculos (orçamentos, obras, EPIs etc.) não podem ser excluídos — nesse caso, desative a conta.`
+            : undefined
+        }
+        confirmLabel="Excluir"
+        cancelLabel="Voltar"
+        destructive
+        loading={excluindo}
+      />
     </div>
   );
 }

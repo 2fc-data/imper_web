@@ -8,6 +8,7 @@ import {
   CardHeader,
   CardTitle,
 } from '../components/ui/card';
+import { ConfirmDialog } from '../components/ui/dialog';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import {
@@ -33,6 +34,15 @@ import { selectClasses } from '../components/ui/form-classes';
 
 type ViewAtiva = 'analises' | 'etapas' | 'termos' | 'sub-servicos';
 
+type Formulario = 'etapa' | 'termo' | 'sub';
+
+interface ConfirmacaoEnvio {
+  formulario: Formulario;
+  titulo: string;
+  descricao: string;
+  confirmLabel: string;
+}
+
 interface Props {
   viewAtiva: ViewAtiva;
   onNavegar: (view: ViewAtiva) => void;
@@ -45,6 +55,17 @@ const DIMENSOES: { dim: DimensaoVocabulario; rotulo: string }[] = [
   { dim: 'caracteristicas', rotulo: 'Características' },
 ];
 
+// Ordem alfabética equivalente à do banco (utf8mb4_unicode_ci): ignora
+// caixa e acentos — assim o item inserido aparece na mesma posição em que
+// apareceria após um recarregamento da lista.
+function compararNome(a: string, b: string): number {
+  return a.localeCompare(b, 'pt-BR', { sensitivity: 'base' });
+}
+
+function inserirTermoOrdenado(lista: Termo[], novo: Termo): Termo[] {
+  return [...lista, novo].sort((a, b) => compararNome(a.nome, b.nome));
+}
+
 function BadgeAtivo({ ativo }: { ativo: boolean }) {
   return (
     <span
@@ -55,6 +76,32 @@ function BadgeAtivo({ ativo }: { ativo: boolean }) {
     >
       {ativo ? 'Ativo' : 'Inativo'}
     </span>
+  );
+}
+
+function Avisos({
+  error,
+  feedback,
+}: {
+  error: string | null;
+  feedback: string | null;
+}) {
+  return (
+    <>
+      {error && (
+        <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          {error}
+        </p>
+      )}
+      {feedback && (
+        <p
+          role="status"
+          className="rounded-md bg-primary/10 px-3 py-2 text-sm text-primary"
+        >
+          {feedback}
+        </p>
+      )}
+    </>
   );
 }
 
@@ -101,6 +148,10 @@ export default function VocabularioAdminPage({
   const [editandoSub, setEditandoSub] = useState<SubServico | null>(null);
   const [savingSub, setSavingSub] = useState(false);
   const [confirmandoSub, setConfirmandoSub] = useState<number | null>(null);
+
+  // Confirmação de envio dos forms e feedback de sucesso
+  const [confirmacao, setConfirmacao] = useState<ConfirmacaoEnvio | null>(null);
+  const [feedback, setFeedback] = useState<string | null>(null);
   const [filtroSubEtapa, setFiltroSubEtapa] = useState<string>('');
 
   const carregar = useCallback(async () => {
@@ -133,6 +184,12 @@ export default function VocabularioAdminPage({
     carregar();
   }, [carregar]);
 
+  useEffect(() => {
+    if (!feedback) return;
+    const timer = setTimeout(() => setFeedback(null), 4000);
+    return () => clearTimeout(timer);
+  }, [feedback]);
+
   // ── Etapas ────────────────────────────────────────────────────────────────
 
   function editarEtapa(e: Etapa) {
@@ -146,8 +203,23 @@ export default function VocabularioAdminPage({
     setEtapaForm({ nome: '', ordem: '' });
   }
 
-  async function submitEtapa(ev: FormEvent) {
+  function submitEtapa(ev: FormEvent) {
     ev.preventDefault();
+    const editando = editandoEtapa;
+    const nome = etapaForm.nome.trim();
+    const ordem = Number(etapaForm.ordem) || 1;
+    setConfirmacao({
+      formulario: 'etapa',
+      titulo: editando ? 'Confirmar edição de etapa' : 'Confirmar nova etapa',
+      descricao: editando
+        ? `As alterações da etapa "${nome}" serão salvas.`
+        : `A etapa "${nome}" será criada na posição ${ordem}.`,
+      confirmLabel: editando ? 'Salvar alterações' : 'Criar etapa',
+    });
+  }
+
+  async function salvarEtapa() {
+    const editando = editandoEtapa;
     setSavingEtapa(true);
     setError(null);
     try {
@@ -155,8 +227,8 @@ export default function VocabularioAdminPage({
         nome: etapaForm.nome.trim(),
         ordem: Number(etapaForm.ordem) || 1,
       };
-      if (editandoEtapa) {
-        const atualizada = await atualizarEtapa(editandoEtapa.id, dados);
+      if (editando) {
+        const atualizada = await atualizarEtapa(editando.id, dados);
         setEtapas((prev) =>
           prev.map((x) => (x.id === atualizada.id ? atualizada : x)),
         );
@@ -165,8 +237,15 @@ export default function VocabularioAdminPage({
         setEtapas((prev) => [...prev, criada].sort((a, b) => a.ordem - b.ordem));
       }
       cancelarEtapa();
+      setConfirmacao(null);
+      setFeedback(
+        editando
+          ? `Etapa "${dados.nome}" atualizada com sucesso`
+          : `Etapa "${dados.nome}" criada com sucesso`,
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Falha ao salvar etapa');
+      setConfirmacao(null);
     } finally {
       setSavingEtapa(false);
     }
@@ -199,46 +278,61 @@ export default function VocabularioAdminPage({
 
   // ── Termos ────────────────────────────────────────────────────────────────
 
-  async function submitTermo(ev: FormEvent) {
+  function submitTermo(ev: FormEvent) {
     ev.preventDefault();
-    if (!termoNome.trim()) return;
-    setSavingTermo(true);
-    setError(null);
-    try {
-      const criado = await criarTermo(dimAtiva, termoNome.trim());
-      setTermosPorDim((prev) => ({
-        ...prev,
-        [dimAtiva]: [...prev[dimAtiva], criado],
-      }));
-      setTermoNome('');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Falha ao criar termo');
-    } finally {
-      setSavingTermo(false);
-    }
+    const nome = termoNome.trim();
+    if (!nome) return;
+    const editando = editandoTermo;
+    const rotulo =
+      DIMENSOES.find((d) => d.dim === dimAtiva)?.rotulo.toLowerCase() ?? '';
+    setConfirmacao({
+      formulario: 'termo',
+      titulo: editando ? 'Confirmar edição de termo' : 'Confirmar novo termo',
+      descricao: editando
+        ? `O termo "${editando.nome}" será renomeado para "${nome}" em ${rotulo}.`
+        : `O termo "${nome}" será adicionado a ${rotulo}.`,
+      confirmLabel: editando ? 'Salvar alterações' : 'Criar termo',
+    });
   }
 
-  async function salvarTermoEditado(ev: FormEvent) {
-    ev.preventDefault();
-    if (!editandoTermo || !termoNome.trim()) return;
+  async function salvarTermo() {
+    const nome = termoNome.trim();
+    const editando = editandoTermo;
     setSavingTermo(true);
     setError(null);
     try {
-      const atualizado = await atualizarTermo(dimAtiva, editandoTermo.id, {
-        nome: termoNome.trim(),
-      });
-      setTermosPorDim((prev) => ({
-        ...prev,
-        [dimAtiva]: prev[dimAtiva].map((t) =>
-          t.id === atualizado.id ? atualizado : t,
-        ),
-      }));
-      setEditandoTermo(null);
+      if (editando) {
+        const atualizado = await atualizarTermo(dimAtiva, editando.id, {
+          nome,
+        });
+        setTermosPorDim((prev) => ({
+          ...prev,
+          [dimAtiva]: inserirTermoOrdenado(
+            prev[dimAtiva].filter((t) => t.id !== atualizado.id),
+            atualizado,
+          ),
+        }));
+        setEditandoTermo(null);
+        setFeedback(`Termo "${nome}" atualizado com sucesso`);
+      } else {
+        const criado = await criarTermo(dimAtiva, nome);
+        setTermosPorDim((prev) => ({
+          ...prev,
+          [dimAtiva]: inserirTermoOrdenado(prev[dimAtiva], criado),
+        }));
+        setFeedback(`Termo "${nome}" criado com sucesso`);
+      }
       setTermoNome('');
+      setConfirmacao(null);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : 'Falha ao atualizar termo',
+        err instanceof Error
+          ? err.message
+          : editando
+            ? 'Falha ao atualizar termo'
+            : 'Falha ao criar termo',
       );
+      setConfirmacao(null);
     } finally {
       setSavingTermo(false);
     }
@@ -278,38 +372,59 @@ export default function VocabularioAdminPage({
     setSubForm({ etapaId: '', nome: '' });
   }
 
-  async function submitSub(ev: FormEvent) {
+  function submitSub(ev: FormEvent) {
     ev.preventDefault();
+    const editando = editandoSub;
+    if (!editando && !subForm.etapaId) {
+      setError('Selecione uma etapa para o sub-serviço.');
+      return;
+    }
+    const nome = subForm.nome.trim() || (editando ? editando.nome : '');
+    if (!nome) return;
+    setConfirmacao({
+      formulario: 'sub',
+      titulo: editando
+        ? 'Confirmar edição de sub-serviço'
+        : 'Confirmar novo sub-serviço',
+      descricao: editando
+        ? `As alterações do sub-serviço "${nome}" serão salvas.`
+        : `O sub-serviço "${nome}" será criado na etapa "${nomeEtapa(Number(subForm.etapaId))}".`,
+      confirmLabel: editando ? 'Salvar alterações' : 'Criar sub-serviço',
+    });
+  }
+
+  async function salvarSub() {
+    const editando = editandoSub;
     setSavingSub(true);
     setError(null);
     try {
-      if (editandoSub) {
+      if (editando) {
         const dados: {
           etapaId?: number;
           nome?: string;
         } = {};
         if (subForm.etapaId) dados.etapaId = Number(subForm.etapaId);
         if (subForm.nome.trim()) dados.nome = subForm.nome.trim();
-        const atualizado = await atualizarSubServico(editandoSub.id, dados);
+        const atualizado = await atualizarSubServico(editando.id, dados);
         setSubServicos((prev) =>
           prev.map((x) => (x.id === atualizado.id ? atualizado : x)),
         );
-      } else {
-        if (!subForm.etapaId) {
-          setError('Selecione uma etapa para o sub-serviço.');
-          return;
-        }
-        const criado = await criarSubServico(
-          Number(subForm.etapaId),
-          subForm.nome.trim(),
+        setFeedback(
+          `Sub-serviço "${dados.nome ?? editando.nome}" atualizado com sucesso`,
         );
+      } else {
+        const nome = subForm.nome.trim();
+        const criado = await criarSubServico(Number(subForm.etapaId), nome);
         setSubServicos((prev) => [...prev, criado]);
+        setFeedback(`Sub-serviço "${nome}" criado com sucesso`);
       }
       cancelarSub();
+      setConfirmacao(null);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Falha ao salvar sub-serviço',
       );
+      setConfirmacao(null);
     } finally {
       setSavingSub(false);
     }
@@ -346,6 +461,23 @@ export default function VocabularioAdminPage({
     }
   }
 
+  // ── Confirmação de envio ──────────────────────────────────────────────────
+
+  async function executarConfirmacao() {
+    if (!confirmacao || savingEtapa || savingTermo || savingSub) return;
+    switch (confirmacao.formulario) {
+      case 'etapa':
+        await salvarEtapa();
+        break;
+      case 'termo':
+        await salvarTermo();
+        break;
+      case 'sub':
+        await salvarSub();
+        break;
+    }
+  }
+
   // ── Derivados ─────────────────────────────────────────────────────────────
 
   const etapasAtivas = etapas.filter((e) => e.ativo);
@@ -358,6 +490,23 @@ export default function VocabularioAdminPage({
   function nomeEtapa(id: number): string {
     return etapas.find((e) => e.id === id)?.nome ?? `#${id}`;
   }
+
+  const salvandoQualquer = savingEtapa || savingTermo || savingSub;
+
+  const dialogoConfirmacao = (
+    <ConfirmDialog
+      open={confirmacao !== null}
+      onClose={() => {
+        if (!salvandoQualquer) setConfirmacao(null);
+      }}
+      onConfirm={() => void executarConfirmacao()}
+      title={confirmacao?.titulo ?? 'Confirmar operação'}
+      description={confirmacao?.descricao}
+      confirmLabel={confirmacao?.confirmLabel ?? 'Confirmar'}
+      cancelLabel="Voltar"
+      loading={salvandoQualquer}
+    />
+  );
 
   // ── Views ─────────────────────────────────────────────────────────────────
 
@@ -372,11 +521,7 @@ export default function VocabularioAdminPage({
   if (viewAtiva === 'analises') {
     return (
       <div className="space-y-6">
-        {error && (
-          <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
-            {error}
-          </p>
-        )}
+        <Avisos error={error} feedback={feedback} />
         <EtapasDeObrasAnalyticsDashboard
           etapas={etapas}
           subServicos={subServicos}
@@ -401,11 +546,7 @@ export default function VocabularioAdminPage({
             desative-as.
           </p>
         </header>
-        {error && (
-          <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
-            {error}
-          </p>
-        )}
+        <Avisos error={error} feedback={feedback} />
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-base">
@@ -529,6 +670,7 @@ export default function VocabularioAdminPage({
             </p>
           )}
         </div>
+        {dialogoConfirmacao}
       </div>
     );
   }
@@ -542,11 +684,7 @@ export default function VocabularioAdminPage({
             Termos por dimensão: verbos, objetos, locais e características
           </p>
         </header>
-        {error && (
-          <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
-            {error}
-          </p>
-        )}
+        <Avisos error={error} feedback={feedback} />
 
         <div className="flex flex-wrap gap-2">
           {DIMENSOES.map((d) => (
@@ -572,14 +710,11 @@ export default function VocabularioAdminPage({
             <CardTitle className="text-base">
               {editandoTermo
                 ? `Editar termo: ${editandoTermo.nome}`
-                : `Novo termo em ${DIMENSOES.find((d) => d.dim === dimAtiva)?.rotulo}`}
+                : `Novo termo em ${DIMENSOES.find((d) => d.dim === dimAtiva)?.rotulo.toLowerCase()}`}
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <form
-              onSubmit={editandoTermo ? salvarTermoEditado : submitTermo}
-              className="space-y-3"
-            >
+            <form onSubmit={submitTermo} className="space-y-3">
               <div className="space-y-1.5">
                 <Label htmlFor="termo-nome">Nome (máx. 60)</Label>
                 <Input
@@ -675,6 +810,7 @@ export default function VocabularioAdminPage({
             </p>
           )}
         </div>
+        {dialogoConfirmacao}
       </div>
     );
   }
@@ -687,11 +823,7 @@ export default function VocabularioAdminPage({
           Sub-serviços por etapa, usados na cascata do orçamento
           </p>
         </header>
-        {error && (
-          <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
-            {error}
-          </p>
-        )}
+        <Avisos error={error} feedback={feedback} />
 
         <div className="flex flex-wrap gap-2">
           <select
@@ -837,6 +969,7 @@ export default function VocabularioAdminPage({
             </p>
           )}
         </div>
+        {dialogoConfirmacao}
       </div>
     );
 }
