@@ -1,7 +1,7 @@
-import { useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import type { PapelRbac } from '../lib/api/usuarios';
-import { badgetColor, ROTULO_PAPEL } from '../lib/papeis-ui';
+import { useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import type { PapelRbac } from "../lib/api/usuarios";
+import { badgetColor, ROTULO_PAPEL } from "../lib/papeis-ui";
 
 export function selecionarPapel(ids: number[], id: number): number[] {
   if (ids.includes(id)) {
@@ -16,6 +16,8 @@ interface MultiSelectPapeisProps {
   value: number[];
   onChange: (ids: number[]) => void;
   disabled?: boolean;
+  /** id do gatilho — permite associar um <Label htmlFor> externo. */
+  id?: string;
 }
 
 export function MultiSelectPapeis({
@@ -23,8 +25,10 @@ export function MultiSelectPapeis({
   value,
   onChange,
   disabled,
+  id,
 }: MultiSelectPapeisProps) {
   const [aberto, setAberto] = useState(false);
+  const painelId = useId();
   const [pos, setPos] = useState<{
     top?: number;
     bottom?: number;
@@ -42,9 +46,13 @@ export function MultiSelectPapeis({
       const MARGEM = 12;
       const espacoAbaixo = window.innerHeight - r.bottom - MARGEM;
       const espacoAcima = r.top - MARGEM;
-      const abrirParaCima = espacoAbaixo < ALTURA_ESTIMADA && espacoAcima > espacoAbaixo;
+      const abrirParaCima =
+        espacoAbaixo < ALTURA_ESTIMADA && espacoAcima > espacoAbaixo;
 
-      const maxHeight = Math.max(120, Math.min(260, abrirParaCima ? espacoAcima : espacoAbaixo));
+      const maxHeight = Math.max(
+        120,
+        Math.min(260, abrirParaCima ? espacoAcima : espacoAbaixo),
+      );
 
       let left = r.left;
       const LARGURA = 240;
@@ -68,8 +76,11 @@ export function MultiSelectPapeis({
       <button
         ref={btnRef}
         type="button"
+        id={id}
         disabled={disabled}
         onClick={alternar}
+        aria-expanded={aberto}
+        aria-controls={aberto ? painelId : undefined}
         className="flex min-h-[36px] h-auto w-full min-w-[190px] flex-wrap items-center gap-1.5 rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs shadow-xs hover:border-accent transition-colors disabled:opacity-50 text-left cursor-pointer"
         title="Clique para gerenciar perfis"
       >
@@ -98,10 +109,14 @@ export function MultiSelectPapeis({
               onClick={() => setAberto(false)}
             />
             <div
+              id={painelId}
+              role="group"
+              aria-label="Perfis de Acesso"
               className="fixed z-50 w-60 overflow-y-auto rounded-lg border bg-popover p-2 shadow-lg"
               style={{
                 top: pos.top !== undefined ? `${pos.top}px` : undefined,
-                bottom: pos.bottom !== undefined ? `${pos.bottom}px` : undefined,
+                bottom:
+                  pos.bottom !== undefined ? `${pos.bottom}px` : undefined,
                 left: `${pos.left}px`,
                 maxHeight: `${pos.maxHeight}px`,
               }}
@@ -116,7 +131,7 @@ export function MultiSelectPapeis({
                     <label
                       key={p.id}
                       className={`flex cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-1.5 text-xs transition-colors hover:bg-accent ${
-                        isChecked ? 'bg-accent/40 font-medium' : ''
+                        isChecked ? "bg-accent/40 font-medium" : ""
                       }`}
                     >
                       <div className="flex items-center gap-2">
@@ -124,7 +139,9 @@ export function MultiSelectPapeis({
                           type="checkbox"
                           className="h-3.5 w-3.5 rounded border-input text-primary focus:ring-1"
                           checked={isChecked}
-                          onChange={() => onChange(selecionarPapel(value, p.id))}
+                          onChange={() =>
+                            onChange(selecionarPapel(value, p.id))
+                          }
                         />
                         <span
                           className={`inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-medium border ${badgetColor(p.nome)}`}

@@ -18,6 +18,7 @@ import { cn } from '../../lib/utils';
 import { RecordsFilter } from '../RecordsFilter';
 import { Button } from '../ui/button';
 import { SearchInput } from '../ui/search-input';
+import { Dialog } from '../ui/dialog';
 import {
   Card,
   CardContent,
@@ -961,8 +962,13 @@ export function CatalogoManager({
       )}
 
       {/* MODAL DE EDIÇÃO */}
-      {itemEditando && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm animate-in fade-in">
+      <Dialog
+        open={itemEditando !== null}
+        onClose={() => setItemEditando(null)}
+        title={`Editar ${RECURSO_LABEL[recurso] ?? 'Item'}`}
+        size="lg"
+      >
+        {itemEditando && (
           <form
             onSubmit={salvarEdicao}
             className="w-full max-w-lg space-y-4 rounded-xl border bg-background p-6 shadow-2xl"
@@ -971,13 +977,7 @@ export function CatalogoManager({
               <h3 className="text-lg font-semibold">
                 Editar {RECURSO_LABEL[recurso] ?? 'Item'}
               </h3>
-              <button
-                type="button"
-                onClick={() => setItemEditando(null)}
-                className="rounded-md p-1 text-muted-foreground hover:bg-muted"
-              >
-                ✕
-              </button>
+{null}
             </div>
 
             {!tipoFixo && recurso === 'cores' && (
@@ -1178,8 +1178,8 @@ export function CatalogoManager({
               </Button>
             </div>
           </form>
-        </div>
-      )}
+        )}
+      </Dialog>
     </div>
   );
 }

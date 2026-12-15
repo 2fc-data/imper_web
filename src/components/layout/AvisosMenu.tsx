@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../../auth/AuthContext';
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../../auth/AuthContext";
 import {
   aprovarListaCompras,
   aprovarManutencao,
@@ -18,16 +18,16 @@ import {
   type ManutencaoItem,
   type ManutencaoVeiculoItem,
   type NotificacaoItem,
-} from '../../lib/api';
-import { Dialog } from '../ui/dialog';
-import { Button } from '../ui/button';
+} from "../../lib/api";
+import { Dialog } from "../ui/dialog";
+import { Button } from "../ui/button";
 import {
   podeAprovarCompras,
   podeAprovarManutencao,
   podeAprovarManutencaoEquipamento,
   rotuloContador,
   totalAvisos,
-} from './avisos';
+} from "./avisos";
 
 export function AvisosMenu() {
   const { user } = useAuth();
@@ -35,20 +35,25 @@ export function AvisosMenu() {
 
   const [open, setOpen] = useState(false);
   const [pendentes, setPendentes] = useState<ManutencaoVeiculoItem[]>([]);
-  const [pendentesEquipamentos, setPendentesEquipamentos] = useState<ManutencaoItem[]>([]);
-  const [pendentesCompras, setPendentesCompras] = useState<ListaCompraDto[]>([]);
+  const [pendentesEquipamentos, setPendentesEquipamentos] = useState<
+    ManutencaoItem[]
+  >([]);
+  const [pendentesCompras, setPendentesCompras] = useState<ListaCompraDto[]>(
+    [],
+  );
   const [notificacoes, setNotificacoes] = useState<NotificacaoItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [recusandoItem, setRecusandoItem] = useState<{
-    tipo: 'veiculo' | 'equipamento' | 'compra';
+    tipo: "veiculo" | "equipamento" | "compra";
     id: number;
     titulo: string;
   } | null>(null);
-  const [motivoRecusa, setMotivoRecusa] = useState('');
+  const [motivoRecusa, setMotivoRecusa] = useState("");
   const [erroAcao, setErroAcao] = useState<string | null>(null);
   const [processandoId, setProcessandoId] = useState<string | null>(null);
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const gatilhoRef = useRef<HTMLButtonElement>(null);
 
   const autorizadoFrota = podeAprovarManutencao(user);
   const autorizadoEquipamentos = podeAprovarManutencaoEquipamento(user);
@@ -58,12 +63,19 @@ export function AvisosMenu() {
     if (!user) return;
     setLoading(true);
     try {
-      const [listaPendentes, listaEquipamentos, listaCompras, listaNotifs] = await Promise.all([
-        autorizadoFrota ? listarManutencoesVeiculosPendentesAprovacao().catch(() => []) : Promise.resolve([]),
-        autorizadoEquipamentos ? listarManutencoesEquipamentosPendentes().catch(() => []) : Promise.resolve([]),
-        autorizadoCompras ? listarListasComprasPendentesAprovacao().catch(() => []) : Promise.resolve([]),
-        listarNotificacoes({ status: 'NAO_LIDA', limit: 20 }).catch(() => []),
-      ]);
+      const [listaPendentes, listaEquipamentos, listaCompras, listaNotifs] =
+        await Promise.all([
+          autorizadoFrota
+            ? listarManutencoesVeiculosPendentesAprovacao().catch(() => [])
+            : Promise.resolve([]),
+          autorizadoEquipamentos
+            ? listarManutencoesEquipamentosPendentes().catch(() => [])
+            : Promise.resolve([]),
+          autorizadoCompras
+            ? listarListasComprasPendentesAprovacao().catch(() => [])
+            : Promise.resolve([]),
+          listarNotificacoes({ status: "NAO_LIDA", limit: 20 }).catch(() => []),
+        ]);
       setPendentes(listaPendentes);
       setPendentesEquipamentos(listaEquipamentos);
       setPendentesCompras(listaCompras);
@@ -90,16 +102,33 @@ export function AvisosMenu() {
       }
     }
     if (open) {
-      document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener("mousedown", handleClickOutside);
     }
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener("mousedown", handleClickOutside);
     };
+  }, [open]);
+
+  // Fechar com Escape e devolver o foco ao gatilho do sino
+  useEffect(() => {
+    if (!open) return;
+    function aoTeclar(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      gatilhoRef.current?.focus();
+    }
+    document.addEventListener("keydown", aoTeclar);
+    return () => document.removeEventListener("keydown", aoTeclar);
   }, [open]);
 
   if (!user) return null;
 
-  const total = totalAvisos(pendentes, notificacoes, pendentesEquipamentos, pendentesCompras);
+  const total = totalAvisos(
+    pendentes,
+    notificacoes,
+    pendentesEquipamentos,
+    pendentesCompras,
+  );
 
   const handleAprovarVeiculo = async (id: number) => {
     setProcessandoId(`v-${id}`);
@@ -108,7 +137,7 @@ export function AvisosMenu() {
       await aprovarManutencaoVeiculo(id);
       await carregarDados();
     } catch (err) {
-      setErroAcao(err instanceof Error ? err.message : 'Falha ao aprovar');
+      setErroAcao(err instanceof Error ? err.message : "Falha ao aprovar");
     } finally {
       setProcessandoId(null);
     }
@@ -121,7 +150,7 @@ export function AvisosMenu() {
       await aprovarManutencao(id);
       await carregarDados();
     } catch (err) {
-      setErroAcao(err instanceof Error ? err.message : 'Falha ao aprovar');
+      setErroAcao(err instanceof Error ? err.message : "Falha ao aprovar");
     } finally {
       setProcessandoId(null);
     }
@@ -134,7 +163,7 @@ export function AvisosMenu() {
       await aprovarListaCompras(id);
       await carregarDados();
     } catch (err) {
-      setErroAcao(err instanceof Error ? err.message : 'Falha ao aprovar');
+      setErroAcao(err instanceof Error ? err.message : "Falha ao aprovar");
     } finally {
       setProcessandoId(null);
     }
@@ -144,36 +173,39 @@ export function AvisosMenu() {
     if (!recusandoItem) return;
     const motivo = motivoRecusa.trim();
     if (motivo.length < 5) {
-      setErroAcao('O motivo deve ter pelo menos 5 caracteres.');
+      setErroAcao("O motivo deve ter pelo menos 5 caracteres.");
       return;
     }
     const procKey = `${recusandoItem.tipo[0]}-${recusandoItem.id}`;
     setProcessandoId(procKey);
     setErroAcao(null);
     try {
-      if (recusandoItem.tipo === 'veiculo') {
+      if (recusandoItem.tipo === "veiculo") {
         await recusarManutencaoVeiculo(recusandoItem.id, motivo);
-      } else if (recusandoItem.tipo === 'equipamento') {
+      } else if (recusandoItem.tipo === "equipamento") {
         await recusarManutencao(recusandoItem.id, motivo);
       } else {
         await recusarListaCompras(recusandoItem.id, motivo);
       }
       setRecusandoItem(null);
-      setMotivoRecusa('');
+      setMotivoRecusa("");
       await carregarDados();
     } catch (err) {
-      setErroAcao(err instanceof Error ? err.message : 'Falha ao recusar');
+      setErroAcao(err instanceof Error ? err.message : "Falha ao recusar");
     } finally {
       setProcessandoId(null);
     }
   };
 
   const handleClicarNotificacao = async (notif: NotificacaoItem) => {
+    setErroAcao(null);
     try {
       await marcarNotificacaoLida(notif.id);
       setNotificacoes((prev) => prev.filter((n) => n.id !== notif.id));
     } catch {
-      // Ignora erro de rede silenciosamente
+      setErroAcao(
+        "Não foi possível marcar a notificação como lida. Ela continuará na lista.",
+      );
     }
     if (notif.link) {
       setOpen(false);
@@ -182,22 +214,26 @@ export function AvisosMenu() {
   };
 
   const handleMarcarTodasLidas = async () => {
+    setErroAcao(null);
     try {
       await marcarTodasNotificacoesLidas();
       setNotificacoes([]);
     } catch {
-      // Ignora erro
+      setErroAcao("Não foi possível limpar as notificações. Tente novamente.");
     }
   };
 
   return (
     <div className="relative" ref={containerRef}>
       <button
+        ref={gatilhoRef}
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="relative inline-flex h-9 w-9 items-center justify-center rounded-md border border-input bg-background text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary-500"
+        className="relative inline-flex h-9 w-9 items-center justify-center rounded-md border border-input bg-background text-sm font-medium transition-colors hover:bg-muted focus-gold"
         title="Avisos e pendências"
         aria-label="Avisos e pendências"
+        aria-expanded={open}
+        aria-controls="painel-avisos"
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -221,9 +257,14 @@ export function AvisosMenu() {
       </button>
 
       {open && (
-        <div className="absolute right-0 z-50 mt-2 w-80 sm:w-96 rounded-xl border border-border bg-card p-4 shadow-lg animate-in fade-in zoom-in-95">
+        <div
+          id="painel-avisos"
+          className="absolute right-0 z-50 mt-2 w-80 sm:w-96 rounded-xl border border-border bg-card p-4 shadow-lg animate-in fade-in zoom-in-95"
+        >
           <div className="flex items-center justify-between border-b pb-2">
-            <h3 className="font-semibold text-sm text-foreground">Avisos e Pendências</h3>
+            <h3 className="font-semibold text-sm text-foreground">
+              Avisos e Pendências
+            </h3>
             {notificacoes.length > 0 && (
               <button
                 type="button"
@@ -255,9 +296,12 @@ export function AvisosMenu() {
                       className="rounded-lg border border-border bg-muted/40 p-2.5 text-xs shadow-xs"
                     >
                       <div className="flex items-center justify-between font-medium text-foreground">
-                        <span>{item.veiculo?.nome ?? 'Veículo'} ({item.veiculo?.placa})</span>
+                        <span>
+                          {item.veiculo?.nome ?? "Veículo"} (
+                          {item.veiculo?.placa})
+                        </span>
                         <span className="text-[10px] text-muted-foreground">
-                          {item.tipo?.nome ?? 'Manutenção'}
+                          {item.tipo?.nome ?? "Manutenção"}
                         </span>
                       </div>
                       <p className="mt-1 text-muted-foreground line-clamp-2">
@@ -273,15 +317,15 @@ export function AvisosMenu() {
                           type="button"
                           variant="ghost"
                           size="sm"
-                          className="h-7 text-xs text-destructive hover:bg-destructive/10"
+                          className="text-destructive hover:bg-destructive/10"
                           disabled={processandoId === `v-${item.id}`}
                           onClick={() => {
                             setErroAcao(null);
-                            setMotivoRecusa('');
+                            setMotivoRecusa("");
                             setRecusandoItem({
-                              tipo: 'veiculo',
+                              tipo: "veiculo",
                               id: item.id,
-                              titulo: `${item.veiculo?.nome ?? 'Veículo'} (${item.veiculo?.placa})`,
+                              titulo: `${item.veiculo?.nome ?? "Veículo"} (${item.veiculo?.placa})`,
                             });
                           }}
                         >
@@ -291,11 +335,13 @@ export function AvisosMenu() {
                           type="button"
                           variant="outline"
                           size="sm"
-                          className="h-7 text-xs border-emerald-500/40 text-emerald-600 hover:bg-emerald-500/10"
+                          className="border-emerald-500/40 text-emerald-600 hover:bg-emerald-500/10"
                           disabled={processandoId === `v-${item.id}`}
                           onClick={() => handleAprovarVeiculo(item.id)}
                         >
-                          {processandoId === `v-${item.id}` ? 'Aprovando...' : 'Aprovar'}
+                          {processandoId === `v-${item.id}`
+                            ? "Aprovando..."
+                            : "Aprovar"}
                         </Button>
                       </div>
                     </div>
@@ -308,7 +354,8 @@ export function AvisosMenu() {
             {pendentesEquipamentos.length > 0 && (
               <div>
                 <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">
-                  Equipamentos — Aguardando Aprovação ({pendentesEquipamentos.length})
+                  Equipamentos — Aguardando Aprovação (
+                  {pendentesEquipamentos.length})
                 </h4>
                 <div className="space-y-2">
                   {pendentesEquipamentos.map((item) => (
@@ -317,9 +364,12 @@ export function AvisosMenu() {
                       className="rounded-lg border border-border bg-muted/40 p-2.5 text-xs shadow-xs"
                     >
                       <div className="flex items-center justify-between font-medium text-foreground">
-                        <span>{item.equipamento?.codigo} — {item.equipamento?.descricao}</span>
+                        <span>
+                          {item.equipamento?.codigo} —{" "}
+                          {item.equipamento?.descricao}
+                        </span>
                         <span className="text-[10px] text-muted-foreground">
-                          {item.tipo?.nome ?? 'Manutenção'}
+                          {item.tipo?.nome ?? "Manutenção"}
                         </span>
                       </div>
                       <p className="mt-1 text-muted-foreground line-clamp-2">
@@ -335,13 +385,13 @@ export function AvisosMenu() {
                           type="button"
                           variant="ghost"
                           size="sm"
-                          className="h-7 text-xs text-destructive hover:bg-destructive/10"
+                          className="text-destructive hover:bg-destructive/10"
                           disabled={processandoId === `e-${item.id}`}
                           onClick={() => {
                             setErroAcao(null);
-                            setMotivoRecusa('');
+                            setMotivoRecusa("");
                             setRecusandoItem({
-                              tipo: 'equipamento',
+                              tipo: "equipamento",
                               id: item.id,
                               titulo: `${item.equipamento?.codigo} (${item.equipamento?.descricao})`,
                             });
@@ -353,11 +403,13 @@ export function AvisosMenu() {
                           type="button"
                           variant="outline"
                           size="sm"
-                          className="h-7 text-xs border-emerald-500/40 text-emerald-600 hover:bg-emerald-500/10"
+                          className="border-emerald-500/40 text-emerald-600 hover:bg-emerald-500/10"
                           disabled={processandoId === `e-${item.id}`}
                           onClick={() => handleAprovarEquipamento(item.id)}
                         >
-                          {processandoId === `e-${item.id}` ? 'Aprovando...' : 'Aprovar'}
+                          {processandoId === `e-${item.id}`
+                            ? "Aprovando..."
+                            : "Aprovar"}
                         </Button>
                       </div>
                     </div>
@@ -375,8 +427,8 @@ export function AvisosMenu() {
                 <div className="space-y-2">
                   {pendentesCompras.map((item) => {
                     const rotuloTipo =
-                      item.tipo === 'DESPESAS_EXTRAS'
-                        ? (item.tipoDespesa?.nome ?? 'Despesas Extras')
+                      item.tipo === "DESPESAS_EXTRAS"
+                        ? (item.tipoDespesa?.nome ?? "Despesas Extras")
                         : item.tipo;
                     return (
                       <div
@@ -385,10 +437,12 @@ export function AvisosMenu() {
                       >
                         <div className="flex items-start justify-between gap-2">
                           <span className="font-semibold text-foreground">
-                            {rotuloTipo} — {item.setor} ({String(item.mes).padStart(2, '0')}/{item.ano})
+                            {rotuloTipo} — {item.setor} (
+                            {String(item.mes).padStart(2, "0")}/{item.ano})
                           </span>
                           <span className="rounded bg-blue-500/20 px-1.5 py-0.5 text-[10px] font-medium text-blue-700 dark:text-blue-300">
-                            {item.itens.length} {item.itens.length === 1 ? 'item' : 'itens'}
+                            {item.itens.length}{" "}
+                            {item.itens.length === 1 ? "item" : "itens"}
                           </span>
                         </div>
                         {item.enviadoPor && (
@@ -396,15 +450,15 @@ export function AvisosMenu() {
                             Enviado por: {item.enviadoPor.nome}
                           </p>
                         )}
-                        <div className="mt-2 flex items-center justify-between gap-2">
+                        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                           <Button
                             type="button"
                             variant="ghost"
                             size="sm"
-                            className="h-7 text-xs text-muted-foreground hover:text-foreground"
+                            className="text-muted-foreground hover:text-foreground"
                             onClick={() => {
                               setOpen(false);
-                              navigate('/compras');
+                              navigate("/compras");
                             }}
                           >
                             Ver Lista
@@ -414,15 +468,15 @@ export function AvisosMenu() {
                               type="button"
                               variant="ghost"
                               size="sm"
-                              className="h-7 text-xs text-destructive hover:bg-destructive/10"
+                              className="text-destructive hover:bg-destructive/10"
                               disabled={processandoId === `c-${item.id}`}
                               onClick={() => {
                                 setErroAcao(null);
-                                setMotivoRecusa('');
+                                setMotivoRecusa("");
                                 setRecusandoItem({
-                                  tipo: 'compra',
+                                  tipo: "compra",
                                   id: item.id,
-                                  titulo: `${rotuloTipo} - ${item.setor} (${String(item.mes).padStart(2, '0')}/${item.ano})`,
+                                  titulo: `${rotuloTipo} - ${item.setor} (${String(item.mes).padStart(2, "0")}/${item.ano})`,
                                 });
                               }}
                             >
@@ -432,11 +486,13 @@ export function AvisosMenu() {
                               type="button"
                               variant="outline"
                               size="sm"
-                              className="h-7 text-xs border-emerald-500/40 text-emerald-600 hover:bg-emerald-500/10"
+                              className="border-emerald-500/40 text-emerald-600 hover:bg-emerald-500/10"
                               disabled={processandoId === `c-${item.id}`}
                               onClick={() => handleAprovarCompra(item.id)}
                             >
-                              {processandoId === `c-${item.id}` ? 'Aprovando...' : 'Aprovar'}
+                              {processandoId === `c-${item.id}`
+                                ? "Aprovando..."
+                                : "Aprovar"}
                             </Button>
                           </div>
                         </div>
@@ -455,24 +511,37 @@ export function AvisosMenu() {
                 </h4>
                 <div className="space-y-1.5">
                   {notificacoes.map((notif) => (
-                    <div
+                    <button
                       key={notif.id}
+                      type="button"
                       onClick={() => handleClicarNotificacao(notif)}
-                      className="cursor-pointer rounded-lg border border-border/60 p-2 text-xs transition-colors hover:bg-muted/60"
+                      className="w-full cursor-pointer rounded-lg border border-border/60 p-2 text-left text-xs transition-colors hover:bg-muted/60 focus-gold"
                     >
-                      <p className="font-medium text-foreground">{notif.titulo}</p>
-                      <p className="mt-0.5 text-muted-foreground">{notif.mensagem}</p>
-                    </div>
+                      <p className="font-medium text-foreground">
+                        {notif.titulo}
+                      </p>
+                      <p className="mt-0.5 text-muted-foreground">
+                        {notif.mensagem}
+                      </p>
+                    </button>
                   ))}
                 </div>
               </div>
             )}
 
-            {pendentes.length === 0 && pendentesEquipamentos.length === 0 && pendentesCompras.length === 0 && notificacoes.length === 0 && (
-              <p className="py-6 text-center text-xs text-muted-foreground">
-                {loading ? 'Carregando avisos...' : 'Nenhum aviso ou pendência no momento.'}
-              </p>
-            )}
+            {pendentes.length === 0 &&
+              pendentesEquipamentos.length === 0 &&
+              pendentesCompras.length === 0 &&
+              notificacoes.length === 0 && (
+                <p
+                  role="status"
+                  className="py-6 text-center text-xs text-muted-foreground"
+                >
+                  {loading
+                    ? "Carregando avisos..."
+                    : "Nenhum aviso ou pendência no momento."}
+                </p>
+              )}
           </div>
         </div>
       )}
@@ -482,11 +551,11 @@ export function AvisosMenu() {
         open={recusandoItem !== null}
         onClose={() => setRecusandoItem(null)}
         title={
-          recusandoItem?.tipo === 'veiculo'
-            ? 'Recusar Manutenção de Frota'
-            : recusandoItem?.tipo === 'equipamento'
-              ? 'Recusar Manutenção de Equipamento'
-              : 'Recusar Lista de Compras'
+          recusandoItem?.tipo === "veiculo"
+            ? "Recusar Manutenção de Frota"
+            : recusandoItem?.tipo === "equipamento"
+              ? "Recusar Manutenção de Equipamento"
+              : "Recusar Lista de Compras"
         }
         size="md"
         footer={
@@ -503,18 +572,20 @@ export function AvisosMenu() {
               type="button"
               variant="destructive"
               onClick={confirmarRecusa}
-              disabled={processandoId !== null || motivoRecusa.trim().length < 5}
+              disabled={
+                processandoId !== null || motivoRecusa.trim().length < 5
+              }
             >
-              {processandoId !== null ? 'Recusando...' : 'Confirmar Recusa'}
+              {processandoId !== null ? "Recusando..." : "Confirmar Recusa"}
             </Button>
           </div>
         }
       >
         <div className="space-y-3 text-sm">
           <p className="text-muted-foreground">
-            Informe o motivo da recusa para{' '}
-            <strong>{recusandoItem?.titulo}</strong>.
-            O solicitante receberá uma notificação com esta justificativa.
+            Informe o motivo da recusa para{" "}
+            <strong>{recusandoItem?.titulo}</strong>. O solicitante receberá uma
+            notificação com esta justificativa.
           </p>
           <div className="space-y-1">
             <label htmlFor="motivo-recusa" className="text-xs font-medium">
@@ -523,7 +594,7 @@ export function AvisosMenu() {
             <textarea
               id="motivo-recusa"
               rows={3}
-              className="w-full rounded-lg border border-input bg-background p-2.5 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary-500"
+              className="w-full rounded-lg border border-input bg-background p-2.5 text-sm shadow-xs focus-gold"
               placeholder="Ex.: Manutenção postergada para o próximo mês devido a restrição orçamentária."
               value={motivoRecusa}
               onChange={(e) => setMotivoRecusa(e.target.value)}

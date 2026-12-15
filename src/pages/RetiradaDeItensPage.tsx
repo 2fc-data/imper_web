@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { RetiradaDeItensAnalyticsDashboard } from '../components/analytics/RetiradaDeItensAnalyticsDashboard';
 import { Button } from '../components/ui/button';
+import { ConfirmDialog, Dialog } from '../components/ui/dialog';
 import {
   Card,
   CardContent,
@@ -267,6 +268,11 @@ export function RetiradaDeItensPage({
   const [opcoesAdicao, setOpcoesAdicao] =
     useState<Record<TipoItem, OpcaoAdicao[]>>(OPCOES_ADICAO_VAZIAS);
   const [carregandoOpcoes, setCarregandoOpcoes] = useState(false);
+  // Confirmação destrutiva (substitui o confirm() nativo).
+  const [confirmacaoPendente, setConfirmacaoPendente] = useState<{
+    mensagem: string;
+    executar: () => Promise<void>;
+  } | null>(null);
 
   useEffect(() => {
     listarLookupsEpis()
@@ -432,32 +438,24 @@ export function RetiradaDeItensPage({
     }
   }
 
-  async function handleExcluir(separacaoId: number) {
-    if (!confirm('Excluir esta separação?')) return;
+  function handleExcluir(separacaoId: number) {
     setErro(null);
-    setProcessando(true);
-    try {
-      await excluirSeparacao(separacaoId);
-      await carregar();
-    } catch (e) {
-      setErro(mensagemErro(e));
-    } finally {
-      setProcessando(false);
-    }
+    setConfirmacaoPendente({
+      mensagem: 'Excluir esta separação? Esta ação não pode ser desfeita.',
+      executar: async () => {
+        await excluirSeparacao(separacaoId);
+      },
+    });
   }
 
-  async function handleRemoverItem(separacaoId: number, itemId: number) {
-    if (!confirm('Excluir este item do planejamento?')) return;
+  function handleRemoverItem(separacaoId: number, itemId: number) {
     setErro(null);
-    setProcessando(true);
-    try {
-      await removerItemSeparacao(separacaoId, itemId);
-      await carregar();
-    } catch (e) {
-      setErro(mensagemErro(e));
-    } finally {
-      setProcessando(false);
-    }
+    setConfirmacaoPendente({
+      mensagem: 'Excluir este item do planejamento? Esta ação não pode ser desfeita.',
+      executar: async () => {
+        await removerItemSeparacao(separacaoId, itemId);
+      },
+    });
   }
 
   if (viewAtiva === 'analises') {
@@ -580,7 +578,10 @@ export function RetiradaDeItensPage({
 
       <main className="space-y-6">
         {erro && retiradaPendente === null && adicionarEm === null && (
-          <div className="flex items-start justify-between gap-3 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          <div
+            role="alert"
+            className="flex items-start justify-between gap-3 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          >
             <span>{erro}</span>
             <button
               type="button"
@@ -661,171 +662,231 @@ export function RetiradaDeItensPage({
         )}
       </main>
 
-      {retiradaPendente !== null && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-          <Card className="w-full max-w-sm">
-            <CardHeader>
-              <CardTitle className="text-base">Registrar Retirada</CardTitle>
-              <CardDescription>
-                Selecione o colaborador que está retirando o item.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <select
-                value={colaboradorId}
-                onChange={(e) => setColaboradorId(e.target.value)}
-                className={selectClasses}
-              >
-                <option value="">Selecione o colaborador...</option>
-                {colaboradores.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.nome}
-                  </option>
-                ))}
-              </select>
-              {erro && (
-                <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
-                  {erro}
-                </p>
-              )}
-              <div className="flex justify-end gap-2">
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    setRetiradaPendente(null);
-                    setColaboradorId('');
-                    setErro(null);
-                  }}
-                >
-                  Cancelar
-                </Button>
-                <Button
-                  size="sm"
-                  disabled={processando || !colaboradorId}
-                  onClick={() =>
-                    handleRetirarItem(
-                      retiradaPendente.separacaoId,
-                      retiradaPendente.itemId,
-                    )
-                  }
-                >
-                  Confirmar
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+      <Dialog
+        open={retiradaPendente !== null}
+        onClose={() => {
+          if (processando) return;
+          setRetiradaPendente(null);
+          setColaboradorId('');
+          setErro(null);
+        }}
+        title="Registrar Retirada"
+        description="Selecione o colaborador que está retirando o item."
+        size="sm"
+        footer={
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setRetiradaPendente(null);
+                setColaboradorId('');
+                setErro(null);
+              }}
+              disabled={processando}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              disabled={processando || !colaboradorId}
+              onClick={() =>
+                retiradaPendente &&
+                handleRetirarItem(
+                  retiradaPendente.separacaoId,
+                  retiradaPendente.itemId,
+                )
+              }
+            >
+              {processando ? 'Processando…' : 'Confirmar'}
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <label htmlFor="retirada-colaborador" className="sr-only">
+            Colaborador que está retirando o item
+          </label>
+          <select
+            id="retirada-colaborador"
+            value={colaboradorId}
+            onChange={(e) => setColaboradorId(e.target.value)}
+            className={selectClasses}
+          >
+            <option value="">Selecione o colaborador...</option>
+            {colaboradores.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.nome}
+              </option>
+            ))}
+          </select>
+          {erro && (
+            <p
+              role="alert"
+              className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive"
+            >
+              {erro}
+            </p>
+          )}
         </div>
-      )}
-      {adicionarEm !== null && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-          <Card className="w-full max-w-md">
-            <CardHeader>
-              <CardTitle className="text-base">Adicionar item</CardTitle>
-              <CardDescription>
-                Incluir item extra na separação {adicionarEm.codigo}.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Tipo</label>
-                <select
-                  value={novoTipo}
-                  onChange={(e) => trocarTipoAdicao(e.target.value as TipoItem)}
-                  className={selectClasses}
-                >
-                  {TIPOS_ITEM.map((tipo) => (
-                    <option key={tipo} value={tipo}>
-                      {TIPO_LABELS[tipo]}
-                    </option>
-                  ))}
-                </select>
-              </div>
+      </Dialog>
+      <Dialog
+        open={adicionarEm !== null}
+        onClose={() => {
+          if (processando) return;
+          setAdicionarEm(null);
+          setErro(null);
+        }}
+        title="Adicionar item"
+        description={
+          adicionarEm
+            ? `Incluir item extra na separação ${adicionarEm.codigo}.`
+            : undefined
+        }
+        size="md"
+        footer={
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setAdicionarEm(null);
+                setErro(null);
+              }}
+              disabled={processando}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              disabled={
+                processando ||
+                !novoItemId ||
+                (novoTipo !== 'equipamentos' &&
+                  !(Number(novaQuantidade) > 0))
+              }
+              onClick={handleAdicionarItem}
+            >
+              {processando ? 'Processando…' : 'Adicionar'}
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <label className="text-sm font-medium" htmlFor="adic-tipo">
+              Tipo
+            </label>
+            <select
+              id="adic-tipo"
+              value={novoTipo}
+              onChange={(e) => trocarTipoAdicao(e.target.value as TipoItem)}
+              className={selectClasses}
+            >
+              {TIPOS_ITEM.map((tipo) => (
+                <option key={tipo} value={tipo}>
+                  {TIPO_LABELS[tipo]}
+                </option>
+              ))}
+            </select>
+          </div>
 
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Item</label>
-                <select
-                  value={novoItemId}
-                  onChange={(e) => setNovoItemId(e.target.value)}
-                  className={selectClasses}
-                  disabled={carregandoOpcoes}
-                >
-                  <option value="">
-                    {carregandoOpcoes
-                      ? 'Carregando...'
-                      : `Selecione ${TIPO_LABELS[novoTipo].toLowerCase()}...`}
-                  </option>
-                  {opcoesAdicao[novoTipo].map((opcao) => (
-                    <option key={opcao.id} value={opcao.id}>
-                      {opcao.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
+          <div className="space-y-2">
+            <label className="text-sm font-medium" htmlFor="adic-item">
+              Item
+            </label>
+            <select
+              id="adic-item"
+              value={novoItemId}
+              onChange={(e) => setNovoItemId(e.target.value)}
+              className={selectClasses}
+              disabled={carregandoOpcoes}
+            >
+              <option value="">
+                {carregandoOpcoes
+                  ? 'Carregando...'
+                  : `Selecione ${TIPO_LABELS[novoTipo].toLowerCase()}...`}
+              </option>
+              {opcoesAdicao[novoTipo].map((opcao) => (
+                <option key={opcao.id} value={opcao.id}>
+                  {opcao.label}
+                </option>
+              ))}
+            </select>
+          </div>
 
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Quantidade</label>
-                <input
-                  type="number"
-                  min="0.001"
-                  step="0.001"
-                  value={novoTipo === 'equipamentos' ? '1' : novaQuantidade}
-                  onChange={(e) => setNovaQuantidade(e.target.value)}
-                  className={selectClasses}
-                  disabled={novoTipo === 'equipamentos'}
-                />
-              </div>
+          <div className="space-y-2">
+            <label className="text-sm font-medium" htmlFor="adic-qtd">
+              Quantidade
+            </label>
+            <input
+              id="adic-qtd"
+              type="number"
+              min="0.001"
+              step="0.001"
+              value={novoTipo === 'equipamentos' ? '1' : novaQuantidade}
+              onChange={(e) => setNovaQuantidade(e.target.value)}
+              className={selectClasses}
+              disabled={novoTipo === 'equipamentos'}
+            />
+          </div>
 
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Colaborador</label>
-                <select
-                  value={novoColaboradorId}
-                  onChange={(e) => setNovoColaboradorId(e.target.value)}
-                  className={selectClasses}
-                >
-                  <option value="">Deixar pendente (sem colaborador)</option>
-                  {colaboradores.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      Retirar agora — {c.nome}
-                    </option>
-                  ))}
-                </select>
-              </div>
+          <div className="space-y-2">
+            <label className="text-sm font-medium" htmlFor="adic-colaborador">
+              Colaborador
+            </label>
+            <select
+              id="adic-colaborador"
+              value={novoColaboradorId}
+              onChange={(e) => setNovoColaboradorId(e.target.value)}
+              className={selectClasses}
+            >
+              <option value="">Deixar pendente (sem colaborador)</option>
+              {colaboradores.map((c) => (
+                <option key={c.id} value={c.id}>
+                  Retirar agora — {c.nome}
+                </option>
+              ))}
+            </select>
+          </div>
 
-              {erro && (
-                <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
-                  {erro}
-                </p>
-              )}
-
-              <div className="flex justify-end gap-2">
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    setAdicionarEm(null);
-                    setErro(null);
-                  }}
-                >
-                  Cancelar
-                </Button>
-                <Button
-                  size="sm"
-                  disabled={
-                    processando ||
-                    !novoItemId ||
-                    (novoTipo !== 'equipamentos' &&
-                      !(Number(novaQuantidade) > 0))
-                  }
-                  onClick={handleAdicionarItem}
-                >
-                  Adicionar
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+          {erro && (
+            <p
+              role="alert"
+              className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive"
+            >
+              {erro}
+            </p>
+          )}
         </div>
-      )}
+      </Dialog>
+      <ConfirmDialog
+        open={confirmacaoPendente !== null}
+        onClose={() => {
+          if (!processando) setConfirmacaoPendente(null);
+        }}
+        onConfirm={async () => {
+          if (!confirmacaoPendente) return;
+          setErro(null);
+          setProcessando(true);
+          try {
+            await confirmacaoPendente.executar();
+            setConfirmacaoPendente(null);
+            await carregar();
+          } catch (e) {
+            setConfirmacaoPendente(null);
+            setErro(mensagemErro(e));
+          } finally {
+            setProcessando(false);
+          }
+        }}
+        title="Confirmar exclusão"
+        description={confirmacaoPendente?.mensagem}
+        confirmLabel="Excluir"
+        cancelLabel="Voltar"
+        destructive
+        loading={processando}
+      />
     </div>
   );
 }

@@ -399,7 +399,7 @@ function LandingShell({ children }: { children: ReactNode }) {
           </div>
         </div>
         <div className="mx-auto w-full max-w-[1400px] px-4 pt-8 text-center">
-          <p className="inline-block rounded-full bg-background/60 px-4 py-1.5 text-xs text-muted-foreground backdrop-blur-sm">
+          <p className="inline-block rounded-full bg-background/30 px-4 py-1.5 text-xs text-muted-foreground backdrop-blur-sm">
             © {new Date().getFullYear()} Imperpoços. Todos os direitos reservados.
           </p>
         </div>

@@ -1,22 +1,28 @@
-import { type FormEvent, useCallback, useEffect, useState } from 'react';
-import { useAuth } from '../auth/AuthContext';
-import { Button } from '../components/ui/button';
-import { CepInput, type CepDados } from '../components/ui/cep-input';
+import {
+  type FormEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import { useAuth } from "../auth/AuthContext";
+import { Button } from "../components/ui/button";
+import { CepInput, type CepDados } from "../components/ui/cep-input";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from '../components/ui/card';
-import { CpfCnpjInput } from '../components/ui/cpf-cnpj-input';
-import { ConfirmDialog } from '../components/ui/dialog';
-import { Input } from '../components/ui/input';
-import { Label } from '../components/ui/label';
-import { PhoneInput } from '../components/ui/phone-input';
-import { SearchInput } from '../components/ui/search-input';
-import { EmailInput } from '../components/ui/email-input';
-import { MultiSelectPapeis } from '../components/MultiSelectPapeis';
+} from "../components/ui/card";
+import { CpfCnpjInput } from "../components/ui/cpf-cnpj-input";
+import { ConfirmDialog, Dialog } from "../components/ui/dialog";
+import { Input } from "../components/ui/input";
+import { Label } from "../components/ui/label";
+import { PhoneInput } from "../components/ui/phone-input";
+import { SearchInput } from "../components/ui/search-input";
+import { EmailInput } from "../components/ui/email-input";
+import { MultiSelectPapeis } from "../components/MultiSelectPapeis";
 import {
   atualizarCargo,
   atualizarUsuario,
@@ -31,17 +37,9 @@ import {
   resetarSenhaUsuario,
   type PapelRbac,
   type Usuario,
-} from '../lib/api';
-import { badgetColor, ROTULO_PAPEL } from '../lib/papeis-ui';
-import { selectClasses } from '../components/ui/form-classes';
-
-function FormatoData({ value }: { value: string }) {
-  return (
-    <span className="text-xs text-muted-foreground">
-      {new Date(value).toLocaleDateString('pt-BR')}
-    </span>
-  );
-}
+} from "../lib/api";
+import { badgetColor, ROTULO_PAPEL } from "../lib/papeis-ui";
+import { selectClasses } from "../components/ui/form-classes";
 
 interface UsuariosAnalisesProps {
   usuarios: Usuario[];
@@ -52,16 +50,14 @@ export function UsuariosAnalises({ usuarios }: UsuariosAnalisesProps) {
   const ativos = usuarios.filter((u) => u.ativo).length;
   const inativos = usuarios.filter((u) => !u.ativo).length;
   const semPerfil = usuarios.filter(
-    (u) =>
-      u.papeis.length === 0 ||
-      u.papeis.every((p) => p.nome === 'CLIENTE'),
+    (u) => u.papeis.length === 0 || u.papeis.every((p) => p.nome === "CLIENTE"),
   ).length;
 
   const porPapel = usuarios.reduce(
     (acc, u) => {
       const nomes = u.papeis.length
         ? u.papeis.map((p) => p.nome)
-        : ['Sem perfil'];
+        : ["Sem perfil"];
       for (const nome of nomes) {
         acc[nome] = (acc[nome] || 0) + 1;
       }
@@ -72,7 +68,7 @@ export function UsuariosAnalises({ usuarios }: UsuariosAnalisesProps) {
 
   const porCargo = usuarios.reduce(
     (acc, u) => {
-      const nome = u.cargo?.nome ?? 'Sem cargo';
+      const nome = u.cargo?.nome ?? "Sem cargo";
       acc[nome] = (acc[nome] || 0) + 1;
       return acc;
     },
@@ -187,11 +183,11 @@ interface NovoUsuarioFormProps {
 
 function NovoUsuarioForm({ onVoltar, onCriado }: NovoUsuarioFormProps) {
   const { user } = useAuth();
-  const podeAtivar = user?.permissoes.includes('ativar_usuario') ?? false;
-  const [nome, setNome] = useState('');
-  const [email, setEmail] = useState('');
-  const [senha, setSenha] = useState('');
-  const [telefone, setTelefone] = useState('');
+  const podeAtivar = user?.permissoes.includes("ativar_usuario") ?? false;
+  const [nome, setNome] = useState("");
+  const [email, setEmail] = useState("");
+  const [senha, setSenha] = useState("");
+  const [telefone, setTelefone] = useState("");
   const [papelIds, setPapelIds] = useState<number[]>([]);
   const [cargoId, setCargoId] = useState<number | undefined>(undefined);
   const [papeis, setPapeis] = useState<PapelRbac[]>([]);
@@ -199,15 +195,15 @@ function NovoUsuarioForm({ onVoltar, onCriado }: NovoUsuarioFormProps) {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const [cpfCnpj, setCpfCnpj] = useState('');
-  const [rg, setRg] = useState('');
-  const [cep, setCep] = useState('');
-  const [endereco, setEndereco] = useState('');
-  const [bairro, setBairro] = useState('');
-  const [cidade, setCidade] = useState('');
-  const [estado, setEstado] = useState('');
-  const [numero, setNumero] = useState('');
-  const [complemento, setComplemento] = useState('');
+  const [cpfCnpj, setCpfCnpj] = useState("");
+  const [rg, setRg] = useState("");
+  const [cep, setCep] = useState("");
+  const [endereco, setEndereco] = useState("");
+  const [bairro, setBairro] = useState("");
+  const [cidade, setCidade] = useState("");
+  const [estado, setEstado] = useState("");
+  const [numero, setNumero] = useState("");
+  const [complemento, setComplemento] = useState("");
   const [cepValido, setCepValido] = useState(false);
   const [ativo, setAtivo] = useState(false);
 
@@ -218,7 +214,7 @@ function NovoUsuarioForm({ onVoltar, onCriado }: NovoUsuarioFormProps) {
     ]).then(([papeisResult, cargosResult]) => {
       if (papeisResult) {
         setPapeis(papeisResult);
-        const papelCliente = papeisResult.find((p) => p.nome === 'CLIENTE');
+        const papelCliente = papeisResult.find((p) => p.nome === "CLIENTE");
         if (papelCliente) setPapelIds([papelCliente.id]);
       }
       if (cargosResult) setCargos(cargosResult);
@@ -229,7 +225,7 @@ function NovoUsuarioForm({ onVoltar, onCriado }: NovoUsuarioFormProps) {
     e.preventDefault();
     setError(null);
     if (!papelIds.length) {
-      setError('Selecione ao menos um perfil');
+      setError("Selecione ao menos um perfil");
       return;
     }
     setSaving(true);
@@ -254,7 +250,7 @@ function NovoUsuarioForm({ onVoltar, onCriado }: NovoUsuarioFormProps) {
       });
       onCriado();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Falha ao criar usuário');
+      setError(err instanceof Error ? err.message : "Falha ao criar usuário");
     } finally {
       setSaving(false);
     }
@@ -296,7 +292,7 @@ function NovoUsuarioForm({ onVoltar, onCriado }: NovoUsuarioFormProps) {
                 <Label htmlFor="nome">Nome *</Label>
                 <Input
                   id="nome"
-                  autoComplete="one-time-code"
+                  autoComplete="off"
                   name="nome_novo"
                   value={nome}
                   onChange={(e) => setNome(e.target.value)}
@@ -464,7 +460,7 @@ function NovoUsuarioForm({ onVoltar, onCriado }: NovoUsuarioFormProps) {
                 <Label htmlFor="cargo">Cargo</Label>
                 <select
                   id="cargo"
-                  value={cargoId ?? ''}
+                  value={cargoId ?? ""}
                   onChange={(e) =>
                     setCargoId(
                       e.target.value ? Number(e.target.value) : undefined,
@@ -485,6 +481,7 @@ function NovoUsuarioForm({ onVoltar, onCriado }: NovoUsuarioFormProps) {
               <div className="space-y-2">
                 <Label htmlFor="papel">Perfis de Acesso *</Label>
                 <MultiSelectPapeis
+                  id="papel"
                   papeis={papeis}
                   value={papelIds}
                   onChange={setPapelIds}
@@ -523,7 +520,7 @@ function NovoUsuarioForm({ onVoltar, onCriado }: NovoUsuarioFormProps) {
                 Cancelar
               </Button>
               <Button type="submit" disabled={saving}>
-                {saving ? 'Salvando...' : 'Criar Usuário'}
+                {saving ? "Salvando..." : "Criar Usuário"}
               </Button>
             </div>
           </form>
@@ -547,12 +544,12 @@ function ModalEditarUsuario({
   onSalvo: () => void;
 }) {
   const { user } = useAuth();
-  const podeAtivar = user?.permissoes.includes('ativar_usuario') ?? false;
+  const podeAtivar = user?.permissoes.includes("ativar_usuario") ?? false;
   const [nome, setNome] = useState(usuario.nome);
-  const [email, setEmail] = useState(usuario.email ?? '');
-  const [telefone, setTelefone] = useState(usuario.telefone ?? '');
-  const [cpfCnpj, setCpfCnpj] = useState(usuario.cpfCnpj ?? '');
-  const [rg, setRg] = useState(usuario.rg ?? '');
+  const [email, setEmail] = useState(usuario.email ?? "");
+  const [telefone, setTelefone] = useState(usuario.telefone ?? "");
+  const [cpfCnpj, setCpfCnpj] = useState(usuario.cpfCnpj ?? "");
+  const [rg, setRg] = useState(usuario.rg ?? "");
   const [papelIds, setPapelIds] = useState<number[]>(
     usuario.papeis?.map((p) => p.id) ?? [],
   );
@@ -563,19 +560,21 @@ function ModalEditarUsuario({
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
-  const [cep, setCep] = useState(usuario.endereco?.cep ?? '');
-  const [endereco, setEndereco] = useState(usuario.endereco?.logradouro ?? '');
-  const [bairro, setBairro] = useState(usuario.endereco?.bairro ?? '');
-  const [cidade, setCidade] = useState(usuario.endereco?.cidade ?? '');
-  const [estado, setEstado] = useState(usuario.endereco?.estado ?? '');
-  const [numero, setNumero] = useState(usuario.endereco?.numero ?? '');
+  const [cep, setCep] = useState(usuario.endereco?.cep ?? "");
+  const [endereco, setEndereco] = useState(usuario.endereco?.logradouro ?? "");
+  const [bairro, setBairro] = useState(usuario.endereco?.bairro ?? "");
+  const [cidade, setCidade] = useState(usuario.endereco?.cidade ?? "");
+  const [estado, setEstado] = useState(usuario.endereco?.estado ?? "");
+  const [numero, setNumero] = useState(usuario.endereco?.numero ?? "");
   const [complemento, setComplemento] = useState(
-    usuario.endereco?.complemento ?? '',
+    usuario.endereco?.complemento ?? "",
   );
   const [cepValido, setCepValido] = useState(!!usuario.endereco?.cep);
   const [mostrarEndereco, setMostrarEndereco] = useState(
     !!usuario.endereco?.cep,
   );
+
+  const nomeRef = useRef<HTMLInputElement>(null);
 
   async function handleSalvar(e: FormEvent) {
     e.preventDefault();
@@ -605,21 +604,48 @@ function ModalEditarUsuario({
       onSalvo();
       onFechar();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Falha ao salvar');
+      setErr(e instanceof Error ? e.message : "Falha ao salvar");
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <Dialog
+      open
+      onClose={() => {
+        if (!saving) onFechar();
+      }}
+      title="Editar Usuário"
+      size="lg"
+      className="lg:max-w-3xl"
+      initialFocusRef={nomeRef}
+      footer={
+        <>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onFechar}
+            disabled={saving}
+          >
+            Cancelar
+          </Button>
+          <Button type="submit" form="form-editar-usuario" disabled={saving}>
+            {saving ? "Salvando..." : "Salvar"}
+          </Button>
+        </>
+      }
+    >
       <form
+        id="form-editar-usuario"
         onSubmit={handleSalvar}
-        className="max-h-[90dvh] w-full max-w-lg space-y-4 overflow-y-auto rounded-xl border bg-background p-4 shadow-xl sm:max-w-xl sm:p-6 md:max-w-2xl lg:max-w-3xl"
+        className="space-y-4"
       >
-        <h3 className="text-lg font-bold">Editar Usuário</h3>
         {err && (
-          <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          <p
+            role="alert"
+            className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          >
             {err}
           </p>
         )}
@@ -628,6 +654,7 @@ function ModalEditarUsuario({
             <Label htmlFor="edit-nome">Nome *</Label>
             <Input
               id="edit-nome"
+              ref={nomeRef}
               value={nome}
               onChange={(e) => setNome(e.target.value)}
               required
@@ -676,6 +703,7 @@ function ModalEditarUsuario({
           <div className="space-y-2">
             <Label htmlFor="edit-papel">Perfis de Acesso *</Label>
             <MultiSelectPapeis
+              id="edit-papel"
               papeis={papeis}
               value={papelIds}
               onChange={setPapelIds}
@@ -686,7 +714,7 @@ function ModalEditarUsuario({
             <Label htmlFor="edit-cargo">Cargo</Label>
             <select
               id="edit-cargo"
-              value={cargoId ?? ''}
+              value={cargoId ?? ""}
               onChange={(e) =>
                 setCargoId(e.target.value ? Number(e.target.value) : undefined)
               }
@@ -709,7 +737,7 @@ function ModalEditarUsuario({
             onClick={() => setMostrarEndereco(!mostrarEndereco)}
             disabled={saving}
           >
-            {mostrarEndereco ? '▼' : '▶'} Endereço
+            {mostrarEndereco ? "▼" : "▶"} Endereço
           </button>
 
           {mostrarEndereco && (
@@ -775,9 +803,7 @@ function ModalEditarUsuario({
                       maxLength={2}
                       placeholder="UF"
                       value={estado}
-                      onChange={(e) =>
-                        setEstado(e.target.value.toUpperCase())
-                      }
+                      onChange={(e) => setEstado(e.target.value.toUpperCase())}
                       disabled={saving}
                     />
                   </div>
@@ -827,21 +853,8 @@ function ModalEditarUsuario({
             mas não reativar um usuário.
           </p>
         )}
-        <div className="flex justify-end gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onFechar}
-            disabled={saving}
-          >
-            Cancelar
-          </Button>
-          <Button type="submit" disabled={saving}>
-            {saving ? 'Salvando...' : 'Salvar'}
-          </Button>
-        </div>
       </form>
-    </div>
+    </Dialog>
   );
 }
 
@@ -856,8 +869,8 @@ function CargosView({
   const [carregando, setCarregando] = useState(true);
   const [editando, setEditando] = useState<number | null>(null);
   const [novo, setNovo] = useState(false);
-  const [nome, setNome] = useState('');
-  const [descricao, setDescricao] = useState('');
+  const [nome, setNome] = useState("");
+  const [descricao, setDescricao] = useState("");
   const [saving, setSaving] = useState(false);
 
   const recarregar = useCallback(async () => {
@@ -866,7 +879,7 @@ function CargosView({
       const lista = await listarCargos();
       setCargos(lista);
     } catch (err) {
-      onError(err instanceof Error ? err.message : 'Falha ao listar cargos');
+      onError(err instanceof Error ? err.message : "Falha ao listar cargos");
     } finally {
       setCarregando(false);
     }
@@ -879,22 +892,22 @@ function CargosView({
   function iniciarCriacao() {
     setNovo(true);
     setEditando(null);
-    setNome('');
-    setDescricao('');
+    setNome("");
+    setDescricao("");
   }
 
   function iniciarEdicao(c: Cargo) {
     setNovo(false);
     setEditando(c.id);
     setNome(c.nome);
-    setDescricao(c.descricao ?? '');
+    setDescricao(c.descricao ?? "");
   }
 
   function cancelar() {
     setNovo(false);
     setEditando(null);
-    setNome('');
-    setDescricao('');
+    setNome("");
+    setDescricao("");
   }
 
   async function handleSalvar(e: FormEvent) {
@@ -916,7 +929,7 @@ function CargosView({
       cancelar();
       await recarregar();
     } catch (err) {
-      onError(err instanceof Error ? err.message : 'Falha ao salvar cargo');
+      onError(err instanceof Error ? err.message : "Falha ao salvar cargo");
     } finally {
       setSaving(false);
     }
@@ -927,7 +940,7 @@ function CargosView({
       await atualizarCargo(c.id, { ativo: !c.ativo });
       await recarregar();
     } catch (err) {
-      onError(err instanceof Error ? err.message : 'Falha ao atualizar cargo');
+      onError(err instanceof Error ? err.message : "Falha ao atualizar cargo");
     }
   }
 
@@ -953,7 +966,7 @@ function CargosView({
       {showForm && (
         <Card>
           <CardHeader>
-            <CardTitle>{editando ? 'Editar Cargo' : 'Novo Cargo'}</CardTitle>
+            <CardTitle>{editando ? "Editar Cargo" : "Novo Cargo"}</CardTitle>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSalvar} className="space-y-4">
@@ -988,7 +1001,7 @@ function CargosView({
                   Cancelar
                 </Button>
                 <Button type="submit" disabled={saving}>
-                  {saving ? 'Salvando...' : 'Salvar'}
+                  {saving ? "Salvando..." : "Salvar"}
                 </Button>
               </div>
             </form>
@@ -1023,7 +1036,7 @@ function CargosView({
                   size="sm"
                   onClick={() => handleToggleAtivo(c)}
                 >
-                  {c.ativo ? 'Desativar' : 'Ativar'}
+                  {c.ativo ? "Desativar" : "Ativar"}
                 </Button>
                 <Button
                   variant="ghost"
@@ -1042,18 +1055,18 @@ function CargosView({
 }
 
 export default function UsuariosPage({
-  viewAtiva = 'lista',
+  viewAtiva = "lista",
   onNavegar,
 }: {
-  viewAtiva?: 'analises' | 'lista' | 'novo' | 'cargos';
-  onNavegar?: (v: 'analises' | 'lista' | 'novo' | 'cargos') => void;
+  viewAtiva?: "analises" | "lista" | "novo" | "cargos";
+  onNavegar?: (v: "analises" | "lista" | "novo" | "cargos") => void;
 }) {
   const { user } = useAuth();
   const [usuarios, setUsuarios] = useState<Usuario[]>([]);
   const [papeis, setPapeis] = useState<PapelRbac[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [busca, setBusca] = useState('');
-  const [filtroLocal, setFiltroLocal] = useState<string>('CLIENTE');
+  const [busca, setBusca] = useState("");
+  const [filtroLocal, setFiltroLocal] = useState<string>("CLIENTE");
   const [saving, setSaving] = useState<number | null>(null);
   const [selecoes, setSelecoes] = useState<Record<number, number[]>>({});
   const [refreshKey, setRefreshKey] = useState(0);
@@ -1072,7 +1085,7 @@ export default function UsuariosPage({
     Promise.all([
       listarUsuarios().catch((err) =>
         setError(
-          err instanceof Error ? err.message : 'Falha ao listar usuários',
+          err instanceof Error ? err.message : "Falha ao listar usuários",
         ),
       ),
       listarPapeis().catch(() => {}),
@@ -1085,13 +1098,13 @@ export default function UsuariosPage({
   }, [refreshKey]);
 
   const podeDefinirPerfil =
-    user?.permissoes?.includes('editar_usuario') ||
-    user?.permissoes?.includes('definir_perfil');
+    user?.permissoes?.includes("editar_usuario") ||
+    user?.permissoes?.includes("definir_perfil");
 
   const podeResetarSenha =
-    user?.permissoes?.includes('resetar_senha_usuario') ?? false;
+    user?.permissoes?.includes("resetar_senha_usuario") ?? false;
 
-  const podeExcluir = user?.permissoes?.includes('excluir_usuario') ?? false;
+  const podeExcluir = user?.permissoes?.includes("excluir_usuario") ?? false;
 
   async function confirmarExclusao() {
     const alvo = excluindoUsuario;
@@ -1105,7 +1118,7 @@ export default function UsuariosPage({
       setSucesso(`Usuário "${alvo.nome}" excluído com sucesso.`);
       setRefreshKey((k) => k + 1);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Falha ao excluir usuário');
+      setError(err instanceof Error ? err.message : "Falha ao excluir usuário");
       setExcluindoUsuario(null);
     } finally {
       setExcluindo(false);
@@ -1134,20 +1147,25 @@ export default function UsuariosPage({
         return novo;
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Falha ao salvar perfis');
+      setError(err instanceof Error ? err.message : "Falha ao salvar perfis");
     } finally {
       setSaving(null);
     }
   }
 
   const filtrados = usuarios.filter((u) => {
-    const matchesFiltro = !filtroLocal || u.papeis?.some((p) => p.nome === filtroLocal);
-    const nomeMatch = typeof u.nome === 'string' && u.nome.toLowerCase().includes(busca.toLowerCase());
-    const emailMatch = typeof u.email === 'string' && u.email.toLowerCase().includes(busca.toLowerCase());
+    const matchesFiltro =
+      !filtroLocal || u.papeis?.some((p) => p.nome === filtroLocal);
+    const nomeMatch =
+      typeof u.nome === "string" &&
+      u.nome.toLowerCase().includes(busca.toLowerCase());
+    const emailMatch =
+      typeof u.email === "string" &&
+      u.email.toLowerCase().includes(busca.toLowerCase());
     return matchesFiltro && (nomeMatch || emailMatch);
   });
 
-  if (viewAtiva === 'analises') {
+  if (viewAtiva === "analises") {
     return (
       <div className="space-y-4">
         <UsuariosAnalises usuarios={usuarios} />
@@ -1155,7 +1173,7 @@ export default function UsuariosPage({
           <Button
             type="button"
             variant="outline"
-            onClick={() => onNavegar('lista')}
+            onClick={() => onNavegar("lista")}
           >
             ← Voltar para a lista
           </Button>
@@ -1164,21 +1182,21 @@ export default function UsuariosPage({
     );
   }
 
-  if (viewAtiva === 'novo') {
+  if (viewAtiva === "novo") {
     return (
       <NovoUsuarioForm
-        onVoltar={() => onNavegar?.('lista')}
+        onVoltar={() => onNavegar?.("lista")}
         onCriado={() => {
           setRefreshKey((k) => k + 1);
-          onNavegar?.('lista');
+          onNavegar?.("lista");
         }}
       />
     );
   }
 
-  if (viewAtiva === 'cargos') {
+  if (viewAtiva === "cargos") {
     return (
-      <CargosView onVoltar={() => onNavegar?.('lista')} onError={setError} />
+      <CargosView onVoltar={() => onNavegar?.("lista")} onError={setError} />
     );
   }
 
@@ -1229,23 +1247,39 @@ export default function UsuariosPage({
       <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
+            <caption className="pb-2 text-right text-xs text-muted-foreground">
+              <span className="font-medium text-foreground">
+                Usuários — situação:
+              </span>
+              <span className="ml-3 inline-flex items-center gap-1">
+                <span
+                  aria-hidden="true"
+                  className="h-2 w-2 rounded-full bg-success"
+                />
+                Ativo
+              </span>
+              <span className="ml-3 inline-flex items-center gap-1">
+                <span
+                  aria-hidden="true"
+                  className="h-2 w-2 rounded-full bg-destructive"
+                />
+                Inativo
+              </span>
+            </caption>
             <thead>
               <tr className="border-b bg-muted/50 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                <th className="px-4 py-3">Nome</th>
-                <th className="px-4 py-3">E-mail</th>
+                <th className="px-4 py-3 min-w-[30ch]">Nome</th>
+                <th className="px-4 py-3 min-w-[20ch]">E-mail</th>
                 <th className="px-4 py-3">Telefone</th>
-                <th className="px-4 py-3">RG</th>
                 <th className="px-4 py-3 min-w-[210px]">Perfil</th>
-                <th className="px-4 py-3">Cargo</th>
-                <th className="px-4 py-3">Criado em</th>
-                <th className="px-4 py-3 text-right">Ações</th>
+                <th className="px-4 py-3 text-right">Situação e ações</th>
               </tr>
             </thead>
             <tbody>
               {filtrados.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={8}
+                    colSpan={5}
                     className="px-4 py-8 text-center text-muted-foreground"
                   >
                     Nenhum usuário encontrado.
@@ -1258,15 +1292,14 @@ export default function UsuariosPage({
                       key={u.id}
                       className="border-b last:border-b-0 hover:bg-muted/30 transition-colors"
                     >
-                      <td className="px-4 py-3 font-medium">{u.nome}</td>
-                      <td className="px-4 py-3 text-muted-foreground">
+                      <td className="px-4 py-3 font-medium min-w-[30ch]">
+                        {u.nome}
+                      </td>
+                      <td className="px-4 py-3 text-muted-foreground min-w-[20ch]">
                         {u.email}
                       </td>
                       <td className="px-4 py-3 text-muted-foreground">
-                        {u.telefone ?? '—'}
-                      </td>
-                      <td className="px-4 py-3 text-muted-foreground">
-                        {u.rg ?? '—'}
+                        {u.telefone ?? "—"}
                       </td>
                       <td className="px-4 py-3 align-middle">
                         {podeDefinirPerfil ? (
@@ -1292,7 +1325,7 @@ export default function UsuariosPage({
                                   disabled={saving === u.id}
                                   onClick={() => handleSalvarPerfil(u.id)}
                                 >
-                                  {saving === u.id ? 'Salvando…' : 'Salvar'}
+                                  {saving === u.id ? "Salvando…" : "Salvar"}
                                 </Button>
                                 <Button
                                   type="button"
@@ -1326,54 +1359,43 @@ export default function UsuariosPage({
                           </div>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-muted-foreground">
-                        {u.cargo?.nome ?? '—'}
-                      </td>
                       <td className="px-4 py-3">
-                        <FormatoData value={u.createdAt} />
-                      </td>
-                      <td className="px-4 py-3 text-right">
                         <div className="flex items-center justify-end gap-2">
-                          {podeResetarSenha && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-7 px-2 text-xs"
-                              onClick={() => {
+                          <span
+                            title={u.ativo ? "Ativo" : "Inativo"}
+                            aria-label={u.ativo ? "Ativo" : "Inativo"}
+                            className={`inline-flex h-2.5 w-2.5 shrink-0 rounded-full ${u.ativo ? "bg-success" : "bg-destructive"}`}
+                          />
+                          <select
+                            aria-label={`Ações de ${u.nome}`}
+                            defaultValue=""
+                            disabled={saving === u.id}
+                            className="h-7 w-[110px] rounded-md border border-input bg-background px-2 text-xs shadow-xs transition-elegant focus-gold disabled:cursor-not-allowed disabled:opacity-50"
+                            onChange={(e) => {
+                              const acao = e.currentTarget.value;
+                              // Volta ao placeholder após o disparo.
+                              e.currentTarget.value = "";
+                              if (acao === "senha") {
                                 setSucesso(null);
                                 setResetandoUsuario(u);
-                              }}
-                            >
-                              Senha
-                            </Button>
-                          )}
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-7 px-2 text-xs"
-                            onClick={() => setEditandoUsuario(u)}
-                          >
-                            Editar
-                          </Button>
-                          {podeExcluir && user?.id !== u.id && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-7 px-2 text-xs text-destructive hover:text-destructive"
-                              onClick={() => {
+                              } else if (acao === "editar") {
+                                setEditandoUsuario(u);
+                              } else if (acao === "excluir") {
                                 setSucesso(null);
                                 setError(null);
                                 setExcluindoUsuario(u);
-                              }}
-                            >
-                              Excluir
-                            </Button>
-                          )}
-                          <span
-                            className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${u.ativo ? 'bg-success/10 text-success' : 'bg-muted text-muted-foreground'}`}
+                              }
+                            }}
                           >
-                            {u.ativo ? 'Ativo' : 'Inativo'}
-                          </span>
+                            <option value="">...</option>
+                            {podeResetarSenha && (
+                              <option value="senha">Redefinir senha</option>
+                            )}
+                            <option value="editar">Editar</option>
+                            {podeExcluir && user?.id !== u.id && (
+                              <option value="excluir">Excluir</option>
+                            )}
+                          </select>
                         </div>
                       </td>
                     </tr>
@@ -1441,20 +1463,22 @@ function ModalResetarSenha({
   onFechar: () => void;
   onSalvo: () => void;
 }) {
-  const [novaSenha, setNovaSenha] = useState('');
-  const [confirmacao, setConfirmacao] = useState('');
+  const [novaSenha, setNovaSenha] = useState("");
+  const [confirmacao, setConfirmacao] = useState("");
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+
+  const senhaRef = useRef<HTMLInputElement>(null);
 
   async function handleSalvar(e: FormEvent) {
     e.preventDefault();
     setErr(null);
     if (novaSenha.length < 6) {
-      setErr('A nova senha deve ter pelo menos 6 caracteres');
+      setErr("A nova senha deve ter pelo menos 6 caracteres");
       return;
     }
     if (novaSenha !== confirmacao) {
-      setErr('As senhas não conferem');
+      setErr("As senhas não conferem");
       return;
     }
     setSaving(true);
@@ -1462,27 +1486,55 @@ function ModalResetarSenha({
       await resetarSenhaUsuario(usuario.id, novaSenha);
       onSalvo();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Falha ao redefinir a senha');
+      setErr(e instanceof Error ? e.message : "Falha ao redefinir a senha");
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <Dialog
+      open
+      onClose={() => {
+        if (!saving) onFechar();
+      }}
+      title="Redefinir senha"
+      description={
+        <>
+          Usuário:{" "}
+          <span className="font-medium text-foreground">{usuario.nome}</span> (
+          {usuario.email})
+        </>
+      }
+      size="sm"
+      className="sm:max-w-md"
+      initialFocusRef={senhaRef}
+      footer={
+        <>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onFechar}
+            disabled={saving}
+          >
+            Cancelar
+          </Button>
+          <Button type="submit" form="form-resetar-senha" disabled={saving}>
+            {saving ? "Salvando…" : "Redefinir senha"}
+          </Button>
+        </>
+      }
+    >
       <form
+        id="form-resetar-senha"
         onSubmit={handleSalvar}
-        className="w-full max-w-md space-y-4 rounded-xl border bg-background p-4 shadow-xl sm:p-6"
+        className="space-y-4"
       >
-        <div className="space-y-1">
-          <h3 className="text-lg font-bold">Redefinir senha</h3>
-          <p className="text-sm text-muted-foreground">
-            Usuário: <span className="font-medium">{usuario.nome}</span> (
-            {usuario.email})
-          </p>
-        </div>
         {err && (
-          <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          <p
+            role="alert"
+            className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          >
             {err}
           </p>
         )}
@@ -1490,6 +1542,7 @@ function ModalResetarSenha({
           <Label htmlFor="reset-nova-senha">Nova senha *</Label>
           <Input
             id="reset-nova-senha"
+            ref={senhaRef}
             type="password"
             autoComplete="new-password"
             value={novaSenha}
@@ -1513,20 +1566,7 @@ function ModalResetarSenha({
             disabled={saving}
           />
         </div>
-        <div className="flex justify-end gap-2 border-t pt-3">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onFechar}
-            disabled={saving}
-          >
-            Cancelar
-          </Button>
-          <Button type="submit" disabled={saving}>
-            {saving ? 'Salvando…' : 'Redefinir senha'}
-          </Button>
-        </div>
       </form>
-    </div>
+    </Dialog>
   );
 }

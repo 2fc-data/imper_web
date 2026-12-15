@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { ConfirmDialog, Dialog } from '../ui/dialog';
 import { StatusBadge } from '../ui/StatusBadge';
 import { AgendarVisita, type AgendarDados, type AgendarVisitaHandle } from '../agendamento/AgendarVisita';
 import { acaoPresente, type AcaoUI } from '../../lib/proximas-acoes';
@@ -42,6 +43,8 @@ export function ProcessDetailModal({
   const [erro, setErro] = useState<string | null>(null);
   const [avisoReagendamento, setAvisoReagendamento] = useState<string | null>(null);
   const [avisoRegistro, setAvisoRegistro] = useState<string | null>(null);
+  const [confirmarFinalizar, setConfirmarFinalizar] = useState(false);
+  const [finalizando, setFinalizando] = useState(false);
   const agendarRef = useRef<AgendarVisitaHandle>(null);
 
   const encerravel = acaoPresente(item, 'ENCERRAR');
@@ -183,6 +186,27 @@ export function ProcessDetailModal({
     }
   };
 
+  // Com a confirmação aberta, Escape/backdrop do diálogo principal fecham
+  // apenas a confirmação — o Dialog principal escuta Escape em captura.
+  const handleFecharDialog = () => {
+    if (confirmarFinalizar) {
+      if (!finalizando) setConfirmarFinalizar(false);
+      return;
+    }
+    onClose();
+  };
+
+  const handleConfirmarFinalizar = async () => {
+    if (finalizando) return;
+    setFinalizando(true);
+    try {
+      await executarAcao({ label: 'Finalizar Atendimento', status: 'CONCLUIDO', tone: 'destructive' });
+    } finally {
+      setFinalizando(false);
+      setConfirmarFinalizar(false);
+    }
+  };
+
   const formatarData = (iso: string) =>
     new Date(iso).toLocaleString('pt-BR', {
       day: '2-digit',
@@ -233,7 +257,8 @@ export function ProcessDetailModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+    <>
+    <Dialog open={true} onClose={handleFecharDialog} title="Detalhes do Atendimento" size="lg">
       <div className="w-full max-w-5xl rounded-3xl bg-card p-6 shadow-2xl border border-border/80 space-y-6 max-h-[92vh] overflow-y-auto">
         
         {/* Header com Avatar do Cliente */}
@@ -262,16 +287,6 @@ export function ProcessDetailModal({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-xl border border-border/60 bg-muted/40 p-2 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-          >
-            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-              <line x1="18" y1="6" x2="6" y2="18" />
-              <line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
-          </button>
         </div>
 
         {/* Abas de Navegação Interna */}
@@ -572,16 +587,28 @@ export function ProcessDetailModal({
           )}
           <button
             type="button"
-            onClick={() =>
-              void executarAcao({ label: 'Finalizar Atendimento', status: 'CONCLUIDO', tone: 'success' })
-            }
+            onClick={() => setConfirmarFinalizar(true)}
             disabled={salvando || !encerravel}
-            className="rounded-xl bg-success px-5 py-2 text-xs font-bold text-success-foreground shadow-md hover:bg-success/90 transition-all disabled:opacity-50"
+            className="rounded-xl bg-destructive px-5 py-2 text-xs font-bold text-destructive-foreground shadow-md hover:bg-destructive/90 transition-all disabled:opacity-50"
           >
             Finalizar Atendimento
           </button>
         </div>
       </div>
-    </div>
+    </Dialog>
+    <ConfirmDialog
+      open={confirmarFinalizar}
+      onClose={() => {
+        if (!finalizando) setConfirmarFinalizar(false);
+      }}
+      onConfirm={() => void handleConfirmarFinalizar()}
+      title="Finalizar atendimento?"
+      description={`Deseja realmente finalizar o atendimento #${item.id}? Esta ação encerra o atendimento e marca o status como concluído.`}
+      confirmLabel="Finalizar atendimento"
+      cancelLabel="Cancelar"
+      destructive
+      loading={finalizando}
+    />
+    </>
   );
 }

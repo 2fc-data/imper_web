@@ -1,4 +1,5 @@
 import { cardClasses, btnPrimarioClasses } from './tipos';
+import { Dialog } from '../ui/dialog';
 
 interface Props {
   aberto: boolean;
@@ -18,7 +19,12 @@ export function PendenciasAprovacaoModal({ aberto, pendencias, onFechar }: Props
   const desconhecidas = (pendencias ?? []).filter((p) => !(p in ROTULOS));
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-overlay/50 p-4">
+    <Dialog
+      open={aberto}
+      onClose={onFechar}
+      title="Pendências antes da aprovação"
+      size="sm"
+    >
       <div className={`${cardClasses} w-full max-w-md`}>
         <h2 className="text-base font-semibold">
           Pendências antes da aprovação
@@ -49,6 +55,6 @@ export function PendenciasAprovacaoModal({ aberto, pendencias, onFechar }: Props
           </button>
         </div>
       </div>
-    </div>
+    </Dialog>
   );
 }

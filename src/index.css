@@ -61,7 +61,9 @@
   --color-info: var(--info);
   --color-info-foreground: var(--info-foreground);
 
-  --font-sans: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans:
+    "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, -apple-system,
+    sans-serif;
   --font-serif: "DM Serif Display", Georgia, "Times New Roman", serif;
   --font-display: "Fraunces", Georgia, "Times New Roman", serif;
   --font-mono: ui-monospace, SFMono-Regular, monospace;
@@ -72,7 +74,7 @@
 
   /* Base — Off-white with cool tint */
   --background: oklch(0.97 0.008 250);
-  --foreground: oklch(0.18 0.025 250);       /* deep navy text */
+  --foreground: oklch(0.18 0.025 250); /* deep navy text */
   --radius: 1rem;
 
   /* Card & Popover */
@@ -83,7 +85,7 @@
   --popover-foreground: oklch(0.18 0.025 250);
 
   /* Primary — Steel Blue */
-  --primary: oklch(0.48 0.10 252);           /* deep steel blue */
+  --primary: oklch(0.48 0.1 252); /* deep steel blue */
   --primary-foreground: oklch(0.98 0.005 250);
 
   /* Secondary — Cool Slate */
@@ -91,7 +93,7 @@
   --secondary-foreground: oklch(0.38 0.02 250);
 
   /* Accent — Amber (warm CTA contrast) */
-  --accent: oklch(0.72 0.14 75);             /* industrial amber */
+  --accent: oklch(0.72 0.14 75); /* industrial amber */
   --accent-foreground: oklch(0.18 0.02 250);
 
   /* Muted — Cool Neutral */
@@ -105,29 +107,29 @@
   /* Borders & Inputs */
   --border: oklch(0.88 0.012 250);
   --input: oklch(0.88 0.012 250);
-  --ring: oklch(0.48 0.10 252);              /* steel blue ring */
+  --ring: oklch(0.48 0.1 252); /* steel blue ring */
 
   /* Sidebar */
   --sidebar: oklch(0.97 0.008 250);
   --sidebar-foreground: oklch(0.18 0.025 250);
-  --sidebar-primary: oklch(0.48 0.10 252);
+  --sidebar-primary: oklch(0.48 0.1 252);
   --sidebar-primary-foreground: oklch(0.98 0.005 250);
   --sidebar-accent: oklch(0.93 0.008 250);
   --sidebar-accent-foreground: oklch(0.38 0.02 250);
-  --sidebar-border: oklch(0.90 0.008 250);
-  --sidebar-ring: oklch(0.48 0.10 252);
+  --sidebar-border: oklch(0.9 0.008 250);
+  --sidebar-ring: oklch(0.48 0.1 252);
 
   /* Charts — Steel + Amber tones */
-  --chart-1: oklch(0.48 0.10 252);           /* steel blue */
-  --chart-2: oklch(0.72 0.14 75);            /* amber */
-  --chart-3: oklch(0.60 0.08 230);           /* light steel */
-  --chart-4: oklch(0.42 0.10 260);           /* deep indigo */
-  --chart-5: oklch(0.78 0.06 180);           /* cool teal */
+  --chart-1: oklch(0.48 0.1 252); /* steel blue */
+  --chart-2: oklch(0.72 0.14 75); /* amber */
+  --chart-3: oklch(0.6 0.08 230); /* light steel */
+  --chart-4: oklch(0.42 0.1 260); /* deep indigo */
+  --chart-5: oklch(0.78 0.06 180); /* cool teal */
 
   /* Brand — Steel Blue + Amber */
-  --gold: oklch(0.48 0.10 252);              /* steel blue as brand */
+  --gold: oklch(0.48 0.1 252); /* steel blue as brand */
   --gold-foreground: oklch(0.98 0.005 250);
-  --gold-hover: oklch(0.42 0.10 252);
+  --gold-hover: oklch(0.42 0.1 252);
   --whatsapp: oklch(0.55 0.14 145);
   --whatsapp-hover: oklch(0.47 0.14 145);
   --whatsapp-foreground: oklch(0.98 0.01 100);
@@ -136,13 +138,13 @@
   --facebook: oklch(0.48 0.15 253);
   --facebook-hover: oklch(0.42 0.14 253);
   --overlay: oklch(0% 0 0);
-  --marker: oklch(0.48 0.10 252);            /* steel blue marker */
+  --marker: oklch(0.48 0.1 252); /* steel blue marker */
   --marker-ring: oklch(0.98 0.005 250);
   --success: oklch(0.55 0.14 145);
   --success-foreground: oklch(0.997 0 0);
-  --warning: oklch(0.72 0.14 75);            /* amber warning */
+  --warning: oklch(0.72 0.14 75); /* amber warning */
   --warning-foreground: oklch(0.18 0.02 250);
-  --info: oklch(0.60 0.08 230);              /* light steel info */
+  --info: oklch(0.6 0.08 230); /* light steel info */
   --info-foreground: oklch(0.997 0 0);
 }
 
@@ -155,14 +157,14 @@
   --radius: 1rem;
 
   /* Card & Popover */
-  --card: oklch(0.20 0.02 252);
-  --card-foreground: oklch(0.90 0.01 250);
+  --card: oklch(0.2 0.02 252);
+  --card-foreground: oklch(0.9 0.01 250);
 
-  --popover: oklch(0.20 0.02 252);
-  --popover-foreground: oklch(0.90 0.01 250);
+  --popover: oklch(0.2 0.02 252);
+  --popover-foreground: oklch(0.9 0.01 250);
 
   /* Primary — Steel Blue (brighter for dark bg) */
-  --primary: oklch(0.62 0.10 252);
+  --primary: oklch(0.62 0.1 252);
   --primary-foreground: oklch(0.16 0.02 252);
 
   /* Secondary — Dark Slate */
@@ -182,31 +184,31 @@
   --destructive-foreground: oklch(0.997 0 0);
 
   /* Borders & Inputs */
-  --border: oklch(0.30 0.015 252);
-  --input: oklch(0.30 0.015 252);
-  --ring: oklch(0.62 0.10 252);
+  --border: oklch(0.3 0.015 252);
+  --input: oklch(0.3 0.015 252);
+  --ring: oklch(0.62 0.1 252);
 
   /* Sidebar */
-  --sidebar: oklch(0.20 0.02 252);
-  --sidebar-foreground: oklch(0.90 0.01 250);
-  --sidebar-primary: oklch(0.62 0.10 252);
+  --sidebar: oklch(0.2 0.02 252);
+  --sidebar-foreground: oklch(0.9 0.01 250);
+  --sidebar-primary: oklch(0.62 0.1 252);
   --sidebar-primary-foreground: oklch(0.16 0.02 252);
   --sidebar-accent: oklch(0.26 0.015 252);
   --sidebar-accent-foreground: oklch(0.85 0.01 250);
   --sidebar-border: oklch(0.32 0.015 252);
-  --sidebar-ring: oklch(0.62 0.10 252);
+  --sidebar-ring: oklch(0.62 0.1 252);
 
   /* Charts */
-  --chart-1: oklch(0.62 0.10 252);
+  --chart-1: oklch(0.62 0.1 252);
   --chart-2: oklch(0.78 0.14 75);
   --chart-3: oklch(0.68 0.08 230);
-  --chart-4: oklch(0.50 0.10 260);
+  --chart-4: oklch(0.5 0.1 260);
   --chart-5: oklch(0.82 0.06 180);
 
   /* Brand */
-  --gold: oklch(0.62 0.10 252);
+  --gold: oklch(0.62 0.1 252);
   --gold-foreground: oklch(0.16 0.02 252);
-  --gold-hover: oklch(0.68 0.10 252);
+  --gold-hover: oklch(0.68 0.1 252);
   --whatsapp: oklch(0.55 0.14 145);
   --whatsapp-hover: oklch(0.62 0.13 150);
   --whatsapp-foreground: oklch(0.98 0.01 100);
@@ -215,11 +217,11 @@
   --facebook: oklch(0.52 0.16 253);
   --facebook-hover: oklch(0.6 0.15 253);
   --overlay: oklch(0% 0 0);
-  --marker: oklch(0.68 0.08 230);            /* light steel for dark bg */
+  --marker: oklch(0.68 0.08 230); /* light steel for dark bg */
   --marker-ring: oklch(0.16 0.02 252);
   --success: oklch(0.72 0.14 150);
   --success-foreground: oklch(0.16 0.02 252);
-  --warning: oklch(0.80 0.14 75);
+  --warning: oklch(0.8 0.14 75);
   --warning-foreground: oklch(0.16 0.02 252);
   --info: oklch(0.68 0.08 230);
   --info-foreground: oklch(0.16 0.02 252);
@@ -232,7 +234,9 @@
 
   body {
     @apply bg-background text-foreground antialiased;
-    font-feature-settings: "rlig" 1, "calt" 1;
+    font-feature-settings:
+      "rlig" 1,
+      "calt" 1;
   }
 
   html,
@@ -248,7 +252,11 @@
 
   * {
     scrollbar-width: thin;
-    scrollbar-color: color-mix(in oklab, var(--muted-foreground) 35%, transparent)
+    scrollbar-color: color-mix(
+        in oklab,
+        var(--muted-foreground) 35%,
+        transparent
+      )
       transparent;
   }
 
@@ -279,9 +287,9 @@
     }
   }
   .transition-elegant {
-    transition-property: color, background-color, border-color,
-      text-decoration-color, fill, stroke, opacity, box-shadow, transform,
-      filter, backdrop-filter;
+    transition-property:
+      color, background-color, border-color, text-decoration-color, fill,
+      stroke, opacity, box-shadow, transform, filter, backdrop-filter;
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
     transition-duration: 300ms;
   }
@@ -295,9 +303,6 @@
     @apply focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background;
   }
 
-  h1 {
-    @apply text-4xl font-extrabold leading-tight tracking-tight;
-  }
   h2 {
     @apply text-3xl font-bold leading-snug tracking-tight;
   }
@@ -332,7 +337,10 @@
     padding: 2px;
     border-radius: 4px;
     opacity: 0.65;
-    transition: opacity 0.2s, transform 0.2s, background-color 0.2s;
+    transition:
+      opacity 0.2s,
+      transform 0.2s,
+      background-color 0.2s;
   }
   .dark input[type="date"]::-webkit-calendar-picker-indicator,
   .dark input[type="time"]::-webkit-calendar-picker-indicator,

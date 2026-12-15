@@ -1,8 +1,8 @@
-import { Link } from 'react-router-dom';
-import { cn } from '../../lib/utils';
-import { ThemeToggle } from '../../theme/ThemeToggle';
-import { PerfilSwitcher } from '../PerfilSwitcher';
-import { AvisosMenu } from './AvisosMenu';
+import { Link } from "react-router-dom";
+import { cn } from "../../lib/utils";
+import { ThemeToggle } from "../../theme/ThemeToggle";
+import { PerfilSwitcher } from "../PerfilSwitcher";
+import { AvisosMenu } from "./AvisosMenu";
 
 interface AdminHeaderProps {
   onToggleSidebar: () => void;
@@ -14,7 +14,7 @@ function formatarTempo(totalSeg: number): string {
   const seg = Math.max(0, totalSeg);
   const min = Math.floor(seg / 60);
   const rest = seg % 60;
-  return `${String(min).padStart(2, '0')}:${String(rest).padStart(2, '0')}`;
+  return `${String(min).padStart(2, "0")}:${String(rest).padStart(2, "0")}`;
 }
 
 export function AdminHeader({
@@ -28,7 +28,7 @@ export function AdminHeader({
     <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-background/80 px-4 backdrop-blur md:px-6">
       <button
         type="button"
-        aria-label="Abrir ações da página"
+        aria-label="Abrir menu de navegação"
         onClick={onToggleSidebar}
         className="inline-flex h-9 w-9 items-center justify-center rounded-lg border bg-card text-muted-foreground transition-colors hover:text-foreground lg:hidden"
       >
@@ -77,10 +77,11 @@ export function AdminHeader({
         {timeLeft !== undefined && sessionDuration !== undefined && (
           <span
             title="Sessão expira em"
+            aria-label={`Sessão expira em ${formatarTempo(timeLeft)}`}
             className={cn(
-              'inline-flex h-9 items-center gap-1.5 rounded-md border border-transparent px-2 text-sm tabular-nums text-muted-foreground transition-colors sm:px-3',
+              "inline-flex h-9 items-center gap-1.5 rounded-md border border-transparent px-2 text-sm tabular-nums text-muted-foreground transition-colors sm:px-3",
               baixo &&
-              'border-destructive/40 bg-destructive/10 text-destructive',
+                "border-destructive/40 bg-destructive/10 text-destructive",
             )}
           >
             <svg
@@ -96,7 +97,7 @@ export function AdminHeader({
               <circle cx="12" cy="12" r="9" />
               <path d="M12 7v5l3 3" />
             </svg>
-            <span className="hidden sm:inline">{formatarTempo(timeLeft)}</span>
+            <span>{formatarTempo(timeLeft)}</span>
           </span>
         )}
       </div>

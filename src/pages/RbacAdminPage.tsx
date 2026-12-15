@@ -1,14 +1,15 @@
-import { type FormEvent, useEffect, useState } from 'react';
-import { Button } from '../components/ui/button';
+import { type FormEvent, useEffect, useState } from "react";
+import { Button } from "../components/ui/button";
+import { ConfirmDialog } from "../components/ui/dialog";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from '../components/ui/card';
-import { Input } from '../components/ui/input';
-import { Label } from '../components/ui/label';
+} from "../components/ui/card";
+import { Input } from "../components/ui/input";
+import { Label } from "../components/ui/label";
 import {
   atualizarPapelRbac,
   criarPapelRbac,
@@ -18,33 +19,33 @@ import {
   listarPermissoesRbac,
   type PapelRbacAdmin,
   type PermissaoRbac,
-} from '../lib/api';
+} from "../lib/api";
 
 const CORES: Record<string, string> = {
-  usuarios: 'bg-primary/15 text-primary',
-  atendimento: 'bg-success/15 text-success',
-  atendimentos: 'bg-success/15 text-success',
-  execucao: 'bg-warning/15 text-warning',
-  obras: 'bg-warning/15 text-warning',
-  financeiro: 'bg-accent/15 text-accent',
-  estoque: 'bg-info/15 text-info',
-  equipamentos: 'bg-primary/15 text-primary',
-  epis: 'bg-destructive/15 text-destructive',
-  relatorios: 'bg-success/15 text-success',
-  configuracoes: 'bg-muted text-muted-foreground',
-  frota: 'bg-primary/15 text-primary',
+  usuarios: "bg-primary/15 text-primary",
+  atendimento: "bg-success/15 text-success",
+  atendimentos: "bg-success/15 text-success",
+  execucao: "bg-warning/15 text-warning",
+  obras: "bg-warning/15 text-warning",
+  financeiro: "bg-accent/15 text-accent",
+  estoque: "bg-info/15 text-info",
+  equipamentos: "bg-primary/15 text-primary",
+  epis: "bg-destructive/15 text-destructive",
+  relatorios: "bg-success/15 text-success",
+  configuracoes: "bg-muted text-muted-foreground",
+  frota: "bg-primary/15 text-primary",
 };
 
 function badgeColor(categoria: string) {
-  return CORES[categoria] ?? 'bg-muted text-muted-foreground';
+  return CORES[categoria] ?? "bg-muted text-muted-foreground";
 }
 
 export default function RbacAdminPage({
   viewAtiva,
   onNavegar,
 }: {
-  viewAtiva: 'papeis' | 'permissoes';
-  onNavegar: (v: 'papeis' | 'permissoes') => void;
+  viewAtiva: "papeis" | "permissoes";
+  onNavegar: (v: "papeis" | "permissoes") => void;
 }) {
   const [papeis, setPapeis] = useState<PapelRbacAdmin[]>([]);
   const [permissoes, setPermissoes] = useState<PermissaoRbac[]>([]);
@@ -52,8 +53,10 @@ export default function RbacAdminPage({
   const [permissoesSel, setPermissoesSel] = useState<Set<number>>(new Set());
   const [carregando, setCarregando] = useState(true);
   const [salvando, setSalvando] = useState(false);
-  const [erro, setErro] = useState('');
+  const [erro, setErro] = useState("");
   const [editando, setEditando] = useState<PapelRbacAdmin | null>(null);
+  const [excluindo, setExcluindo] = useState<PapelRbacAdmin | null>(null);
+  const [excluindoCarregando, setExcluindoCarregando] = useState(false);
 
   useEffect(() => {
     Promise.all([listarPapeisRbac(), listarPermissoesRbac()])
@@ -61,31 +64,41 @@ export default function RbacAdminPage({
         setPapeis(p);
         setPermissoes(pm);
       })
-      .catch((e) => setErro(e.message ?? 'Erro ao carregar dados'))
+      .catch((e) => setErro(e.message ?? "Erro ao carregar dados"))
       .finally(() => setCarregando(false));
   }, []);
 
   function abrirPermissoes(papel: PapelRbacAdmin) {
     setPapelSel(papel);
     setPermissoesSel(new Set(papel.permissoes.map((p) => p.id)));
-    onNavegar('permissoes');
+    onNavegar("permissoes");
   }
 
   async function handleExcluir(papel: PapelRbacAdmin) {
-    if (!window.confirm(`Excluir o papel "${papel.nome}"?`)) return;
-    setErro('');
+    setExcluindo(papel);
+  }
+
+  async function confirmarExclusao() {
+    if (!excluindo) return;
+    const papel = excluindo;
+    setExcluindoCarregando(true);
+    setErro("");
     try {
       await excluirPapelRbac(papel.id);
       setPapeis((prev) => prev.filter((p) => p.id !== papel.id));
+      setExcluindo(null);
     } catch (e) {
-      setErro(e instanceof Error ? e.message : 'Erro ao excluir papel');
+      setErro(e instanceof Error ? e.message : "Erro ao excluir papel");
+      setExcluindo(null);
+    } finally {
+      setExcluindoCarregando(false);
     }
   }
 
   async function salvarPermissoes() {
     if (!papelSel) return;
     setSalvando(true);
-    setErro('');
+    setErro("");
     try {
       const permissoesIds = permissoes
         .filter((p) => permissoesSel.has(p.id))
@@ -101,9 +114,9 @@ export default function RbacAdminPage({
             : p,
         ),
       );
-      onNavegar('papeis');
+      onNavegar("papeis");
     } catch (e) {
-      setErro(e instanceof Error ? e.message : 'Erro ao salvar permissões');
+      setErro(e instanceof Error ? e.message : "Erro ao salvar permissões");
     } finally {
       setSalvando(false);
     }
@@ -126,7 +139,7 @@ export default function RbacAdminPage({
     );
   }
 
-  if (viewAtiva === 'permissoes' && papelSel) {
+  if (viewAtiva === "permissoes" && papelSel) {
     const porCategoria = permissoes.reduce(
       (acc, p) => {
         if (!acc[p.categoria]) acc[p.categoria] = [];
@@ -139,7 +152,7 @@ export default function RbacAdminPage({
     return (
       <div className="space-y-6">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="sm" onClick={() => onNavegar('papeis')}>
+          <Button variant="ghost" size="sm" onClick={() => onNavegar("papeis")}>
             ← Voltar
           </Button>
           <div>
@@ -147,7 +160,7 @@ export default function RbacAdminPage({
               Permissões — {papelSel.nome}
             </h2>
             <p className="text-sm text-muted-foreground">
-              {papelSel.descricao ?? 'Sem descrição'}
+              {papelSel.descricao ?? "Sem descrição"}
             </p>
           </div>
         </div>
@@ -163,7 +176,7 @@ export default function RbacAdminPage({
             {permissoesSel.size} de {permissoes.length} permissões selecionadas
           </p>
           <Button onClick={salvarPermissoes} disabled={salvando}>
-            {salvando ? 'Salvando...' : 'Salvar permissões'}
+            {salvando ? "Salvando..." : "Salvar permissões"}
           </Button>
         </div>
 
@@ -182,7 +195,7 @@ export default function RbacAdminPage({
                 </span>
               </CardDescription>
               <CardTitle className="text-base capitalize">
-                {cat.replace(/_/g, ' ')}
+                {cat.replace(/_/g, " ")}
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -192,8 +205,8 @@ export default function RbacAdminPage({
                     key={p.id}
                     className={`flex cursor-pointer items-center gap-2 rounded-lg border p-2.5 text-sm transition-colors ${
                       permissoesSel.has(p.id)
-                        ? 'border-primary/40 bg-primary/5'
-                        : 'hover:bg-muted/50'
+                        ? "border-primary/40 bg-primary/5"
+                        : "hover:bg-muted/50"
                     }`}
                   >
                     <input
@@ -230,7 +243,10 @@ export default function RbacAdminPage({
       </div>
 
       {erro && (
-        <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+        <div
+          role="alert"
+          className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
+        >
           {erro}
         </div>
       )}
@@ -256,7 +272,7 @@ export default function RbacAdminPage({
             <CardHeader className="pb-3">
               <CardTitle className="text-base">{papel.nome}</CardTitle>
               <CardDescription>
-                {papel.descricao ?? 'Sem descrição'}
+                {papel.descricao ?? "Sem descrição"}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
@@ -311,6 +327,24 @@ export default function RbacAdminPage({
           }}
         />
       </div>
+
+      <ConfirmDialog
+        open={excluindo !== null}
+        onClose={() => {
+          if (!excluindoCarregando) setExcluindo(null);
+        }}
+        onConfirm={() => void confirmarExclusao()}
+        title="Excluir papel"
+        description={
+          excluindo
+            ? `Confirma a exclusão do papel "${excluindo.nome}"? Os usuários com este perfil perderão as permissões associadas.`
+            : undefined
+        }
+        confirmLabel="Excluir"
+        cancelLabel="Voltar"
+        destructive
+        loading={excluindoCarregando}
+      />
     </div>
   );
 }
@@ -321,22 +355,22 @@ function NovoPapelCard({
   onCriar: (nome: string, descricao?: string) => Promise<void>;
 }) {
   const [aberto, setAberto] = useState(false);
-  const [nome, setNome] = useState('');
-  const [descricao, setDescricao] = useState('');
-  const [erro, setErro] = useState('');
+  const [nome, setNome] = useState("");
+  const [descricao, setDescricao] = useState("");
+  const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setSalvando(true);
-    setErro('');
+    setErro("");
     try {
       await onCriar(nome, descricao || undefined);
-      setNome('');
-      setDescricao('');
+      setNome("");
+      setDescricao("");
       setAberto(false);
     } catch (err) {
-      setErro(err instanceof Error ? err.message : 'Erro ao criar papel');
+      setErro(err instanceof Error ? err.message : "Erro ao criar papel");
     } finally {
       setSalvando(false);
     }
@@ -382,7 +416,7 @@ function NovoPapelCard({
           </div>
           <div className="flex gap-2">
             <Button type="submit" size="sm" disabled={salvando || !nome.trim()}>
-              {salvando ? 'Criando...' : 'Criar'}
+              {salvando ? "Criando..." : "Criar"}
             </Button>
             <Button
               type="button"
@@ -409,14 +443,14 @@ function EditarPapelCard({
   onCancelar: () => void;
 }) {
   const [nome, setNome] = useState(papel.nome);
-  const [descricao, setDescricao] = useState(papel.descricao ?? '');
-  const [erro, setErro] = useState('');
+  const [descricao, setDescricao] = useState(papel.descricao ?? "");
+  const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setSalvando(true);
-    setErro('');
+    setErro("");
     try {
       const atualizado = await atualizarPapelRbac(papel.id, {
         nome,
@@ -424,7 +458,7 @@ function EditarPapelCard({
       });
       onSalvar({ ...papel, ...atualizado });
     } catch (err) {
-      setErro(err instanceof Error ? err.message : 'Erro ao atualizar papel');
+      setErro(err instanceof Error ? err.message : "Erro ao atualizar papel");
     } finally {
       setSalvando(false);
     }
@@ -457,7 +491,7 @@ function EditarPapelCard({
           </div>
           <div className="flex gap-2">
             <Button type="submit" size="sm" disabled={salvando || !nome.trim()}>
-              {salvando ? 'Salvando...' : 'Salvar'}
+              {salvando ? "Salvando..." : "Salvar"}
             </Button>
             <Button
               type="button"

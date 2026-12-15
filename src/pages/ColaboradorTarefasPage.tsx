@@ -7,6 +7,7 @@ import {
   type TarefaColaboradorItem,
 } from '../lib/api/planejamento';
 import { Button } from '../components/ui/button';
+import { ConfirmDialog, Dialog } from '../components/ui/dialog';
 import {
   Card,
   CardContent,
@@ -27,6 +28,8 @@ export default function ColaboradorTarefasPage() {
   const [fotoWebpBase64, setFotoWebpBase64] = useState<string | null>(null);
   const [observacao, setObservacao] = useState('');
   const [salvando, setSalvando] = useState(false);
+  const [erroAcao, setErroAcao] = useState<string | null>(null);
+  const [desmarcandoId, setDesmarcandoId] = useState<string | null>(null);
 
   const carregar = useCallback(async () => {
     if (!token) {
@@ -87,12 +90,41 @@ export default function ColaboradorTarefasPage() {
     setTarefaSelecionada(tarefa);
     setFotoWebpBase64(null);
     setObservacao(tarefa.observacaoConclusao ?? '');
+    setErroAcao(null);
   };
+
+  function solicitarDesmarcar(tarefaId: string) {
+    setErroAcao(null);
+    setDesmarcandoId(tarefaId);
+  }
+
+  async function executarDesmarcar(tarefaId: string) {
+    setSalvando(true);
+    setErroAcao(null);
+    try {
+      await concluirTarefaColaborador(tarefaId, {
+        token,
+        concluido: false,
+      });
+      setDesmarcandoId(null);
+      await carregar();
+    } catch (err) {
+      setDesmarcandoId(null);
+      setErroAcao(
+        err instanceof Error
+          ? err.message
+          : 'Erro ao atualizar status da atividade.',
+      );
+    } finally {
+      setSalvando(false);
+    }
+  }
 
   const confirmarConclusao = async (concluido: boolean) => {
     if (!tarefaSelecionada) return;
 
     setSalvando(true);
+    setErroAcao(null);
     try {
       await concluirTarefaColaborador(tarefaSelecionada.id, {
         token,
@@ -103,7 +135,7 @@ export default function ColaboradorTarefasPage() {
       setTarefaSelecionada(null);
       await carregar();
     } catch (err) {
-      alert(
+      setErroAcao(
         err instanceof Error
           ? err.message
           : 'Erro ao salvar conclusão da atividade.',
@@ -166,6 +198,14 @@ export default function ColaboradorTarefasPage() {
       </header>
 
       <main className="max-w-md mx-auto p-4 space-y-4">
+        {erroAcao && (
+          <div
+            role="alert"
+            className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          >
+            {erroAcao}
+          </div>
+        )}
         {/* Card da Obra & Local */}
         <Card className="border-slate-200 shadow-sm bg-white overflow-hidden">
           <CardHeader className="bg-slate-900 text-white p-4">
@@ -240,7 +280,7 @@ export default function ColaboradorTarefasPage() {
                       type="button"
                       onClick={() =>
                         isConcluida
-                          ? confirmarConclusaoRapida(tarefa.id, false)
+                          ? solicitarDesmarcar(tarefa.id)
                           : abrirModalConclusao(tarefa)
                       }
                       className={`mt-0.5 h-6 w-6 shrink-0 rounded-md flex items-center justify-center border-2 transition-colors ${
@@ -362,111 +402,113 @@ export default function ColaboradorTarefasPage() {
         </div>
       </main>
 
-      {/* Modal / Dialog de Conclusão com Foto WebP e Observação */}
-      {tarefaSelecionada && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in">
-          <div className="bg-white w-full max-w-md rounded-t-2xl sm:rounded-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-              <h3 className="font-bold text-base text-slate-900">
-                Concluir Atividade
-              </h3>
-              <button
-                type="button"
-                onClick={() => setTarefaSelecionada(null)}
-                className="text-slate-400 hover:text-slate-600 text-lg p-1"
-              >
-                ✕
-              </button>
-            </div>
-
-            <p className="text-sm font-medium text-slate-700">
-              {tarefaSelecionada.descricao}
+      {/* Dialog de Conclusão com Foto WebP e Observação */}
+      <Dialog
+        open={tarefaSelecionada !== null}
+        onClose={() => {
+          if (!salvando) setTarefaSelecionada(null);
+        }}
+        title="Concluir Atividade"
+        description={tarefaSelecionada?.descricao}
+        size="sm"
+        footer={
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setTarefaSelecionada(null)}
+              disabled={salvando}
+              className="flex-1 text-xs"
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              onClick={() => confirmarConclusao(true)}
+              disabled={salvando}
+              className="flex-1 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white"
+            >
+              {salvando ? 'Salvando...' : 'Confirmar Conclusão'}
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          {erroAcao && (
+            <p
+              role="alert"
+              className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+            >
+              {erroAcao}
             </p>
+          )}
 
-            {/* Captura de Foto WebP */}
-            <div className="space-y-2">
-              <label className="block text-xs font-semibold text-slate-700">
-                Foto de Comprovação do Serviço (salva em WebP)
-              </label>
+          {/* Captura de Foto WebP */}
+          <div className="space-y-2">
+            <label
+              htmlFor="foto-conclusao"
+              className="block text-xs font-semibold text-slate-700"
+            >
+              Foto de Comprovação do Serviço (salva em WebP)
+            </label>
 
-              <input
-                type="file"
-                accept="image/*"
-                capture="environment"
-                onChange={handleSelecionarFoto}
-                className="block w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20"
-              />
+            <input
+              id="foto-conclusao"
+              type="file"
+              accept="image/*"
+              capture="environment"
+              onChange={handleSelecionarFoto}
+              className="block w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20"
+            />
 
-              {fotoWebpBase64 && (
-                <div className="mt-2 relative rounded-lg overflow-hidden border border-slate-200">
-                  <img
-                    src={fotoWebpBase64}
-                    alt="Preview WebP"
-                    className="w-full h-40 object-cover"
-                  />
-                  <span className="absolute bottom-1 right-1 bg-black/70 text-white text-[10px] px-1.5 py-0.5 rounded">
-                    WebP Otimizado
-                  </span>
-                </div>
-              )}
-            </div>
+            {fotoWebpBase64 && (
+              <div className="mt-2 relative rounded-lg overflow-hidden border border-slate-200">
+                <img
+                  src={fotoWebpBase64}
+                  alt="Preview WebP"
+                  className="w-full h-40 object-cover"
+                />
+                <span className="absolute bottom-1 right-1 bg-black/70 text-white text-[10px] px-1.5 py-0.5 rounded">
+                  WebP Otimizado
+                </span>
+              </div>
+            )}
+          </div>
 
-            {/* Observação Opcional */}
-            <div className="space-y-1">
-              <label className="block text-xs font-semibold text-slate-700">
-                Observação (opcional)
-              </label>
-              <textarea
-                value={observacao}
-                onChange={(e) => setObservacao(e.target.value)}
-                placeholder="Ex: Concluído conforme especificações técnicas sem pendências."
-                rows={3}
-                className="w-full rounded-md border border-slate-300 p-2 text-xs focus:outline-none focus:ring-1 focus:ring-primary"
-              />
-            </div>
-
-            <div className="flex gap-2 pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setTarefaSelecionada(null)}
-                className="flex-1 text-xs"
-              >
-                Cancelar
-              </Button>
-              <Button
-                type="button"
-                onClick={() => confirmarConclusao(true)}
-                disabled={salvando}
-                className="flex-1 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white"
-              >
-                {salvando ? 'Salvando...' : 'Confirmar Conclusão'}
-              </Button>
-            </div>
+          {/* Observação Opcional */}
+          <div className="space-y-1">
+            <label
+              htmlFor="obs-conclusao"
+              className="block text-xs font-semibold text-slate-700"
+            >
+              Observação (opcional)
+            </label>
+            <textarea
+              id="obs-conclusao"
+              value={observacao}
+              onChange={(e) => setObservacao(e.target.value)}
+              placeholder="Ex: Concluído conforme especificações técnicas sem pendências."
+              rows={3}
+              className="w-full rounded-md border border-slate-300 p-2 text-xs focus:outline-none focus:ring-1 focus:ring-primary"
+            />
           </div>
         </div>
-      )}
+      </Dialog>
+      <ConfirmDialog
+        open={desmarcandoId !== null}
+        onClose={() => {
+          if (!salvando) setDesmarcandoId(null);
+        }}
+        onConfirm={() => {
+          if (desmarcandoId) void executarDesmarcar(desmarcandoId);
+        }}
+        title="Desmarcar conclusão"
+        description="Deseja desmarcar a conclusão desta atividade?"
+        confirmLabel="Desmarcar"
+        cancelLabel="Voltar"
+        loading={salvando}
+      />
     </div>
   );
-
-  async function confirmarConclusaoRapida(tarefaId: string, concluido: boolean) {
-    if (!confirm('Deseja desmarcar a conclusão desta atividade?')) return;
-    setSalvando(true);
-    try {
-      await concluirTarefaColaborador(tarefaId, {
-        token,
-        concluido,
-      });
-      await carregar();
-    } catch (err) {
-      alert(
-        err instanceof Error
-          ? err.message
-          : 'Erro ao atualizar status da atividade.',
-      );
-    } finally {
-      setSalvando(false);
-    }
-  }
 }
 

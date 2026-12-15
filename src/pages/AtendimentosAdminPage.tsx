@@ -1,19 +1,26 @@
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { PhoneInput } from '../components/ui/phone-input';
-import { EmailInput } from '../components/ui/email-input';
-import { CpfCnpjInput } from '../components/ui/cpf-cnpj-input';
-import { inputClasses as campoInput, labelClasses as campoLabel } from '../components/ui/form-classes';
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { PhoneInput } from "../components/ui/phone-input";
+import { EmailInput } from "../components/ui/email-input";
+import { CpfCnpjInput } from "../components/ui/cpf-cnpj-input";
+import {
+  inputClasses as campoInput,
+  labelClasses as campoLabel,
+} from "../components/ui/form-classes";
 import {
   AgendarVisita,
   type AgendarDados,
   type AgendarVisitaHandle,
   type TipoAtendimento,
-} from '../components/agendamento/AgendarVisita';
-import { CORES_STATUS, ROTULOS_STATUS } from '../lib/atendimento-status';
-import { acaoPresente, montarAcoesAtendimento, type AcaoUI } from '../lib/proximas-acoes';
-import { ProcessDetailModal } from '../components/atendimento-flow/ProcessDetailModal';
-import { ProcessFilters } from '../components/ui/ProcessFilters';
+} from "../components/agendamento/AgendarVisita";
+import { CORES_STATUS, ROTULOS_STATUS } from "../lib/atendimento-status";
+import {
+  acaoPresente,
+  montarAcoesAtendimento,
+  type AcaoUI,
+} from "../lib/proximas-acoes";
+import { ProcessDetailModal } from "../components/atendimento-flow/ProcessDetailModal";
+import { ProcessFilters } from "../components/ui/ProcessFilters";
 import {
   type AtendimentoItem,
   type AtendimentoLogItem,
@@ -37,9 +44,9 @@ import {
   type ServicoMarketing,
   type StatusAtendimento,
   type Urgencia,
-} from '../lib/api';
+} from "../lib/api";
 
-import { AtendimentosAnalyticsDashboard } from '../components/analytics/AtendimentosAnalyticsDashboard';
+import { AtendimentosAnalyticsDashboard } from "../components/analytics/AtendimentosAnalyticsDashboard";
 
 interface AtendimentosAnalisesProps {
   atendimentos: AtendimentoItem[];
@@ -60,7 +67,10 @@ interface AtendimentoListProps {
   ) => Promise<void> | void;
   onCarregarLogs: (id: number) => Promise<AtendimentoLogItem[]>;
   onRegistrarLog: (id: number, descricao: string) => Promise<void>;
-  onAgendarVisita?: (atendimentoId: number, dados: AgendarDados) => Promise<void>;
+  onAgendarVisita?: (
+    atendimentoId: number,
+    dados: AgendarDados,
+  ) => Promise<void>;
   onEncaminhar?: (id: number) => Promise<void> | void;
   onToggleVisitaSolicitada?: (
     id: number,
@@ -86,21 +96,19 @@ export function AtendimentoList({
   const [expandidoId, setExpandidoId] = useState<number | null>(null);
   const [logs, setLogs] = useState<AtendimentoLogItem[]>([]);
   const [logsLoading, setLogsLoading] = useState(false);
-  const [descricaoDraft, setDescricaoDraft] = useState('');
+  const [descricaoDraft, setDescricaoDraft] = useState("");
   const [salvando, setSalvando] = useState(false);
   const [erroSalvar, setErroSalvar] = useState<string | null>(null);
   const agendarRef = useRef<AgendarVisitaHandle>(null);
 
-  const classesBotaoAcao = (tone: AcaoUI['tone']) =>
+  const classesBotaoAcao = (tone: AcaoUI["tone"]) =>
     ({
-      primary:
-        'bg-primary text-primary-foreground shadow hover:bg-primary/90',
-      outline:
-        'border text-foreground hover:bg-primary/10 hover:text-primary',
-      success: 'bg-success text-success-foreground hover:bg-success/90',
+      primary: "bg-primary text-primary-foreground shadow hover:bg-primary/90",
+      outline: "border text-foreground hover:bg-primary/10 hover:text-primary",
+      success: "bg-success text-success-foreground hover:bg-success/90",
       destructive:
-        'border border-destructive/40 text-destructive hover:bg-destructive/10',
-      muted: 'border text-muted-foreground hover:bg-primary/10',
+        "border border-destructive/40 text-destructive hover:bg-destructive/10",
+      muted: "border text-muted-foreground hover:bg-primary/10",
     })[tone];
 
   const executarAcao = async (item: AtendimentoItem, acao: AcaoUI) => {
@@ -115,9 +123,9 @@ export function AtendimentoList({
         onCriarOrcamento?.(item.id);
       }
     } catch (err) {
-      console.error('Erro ao executar ação do atendimento:', err);
+      console.error("Erro ao executar ação do atendimento:", err);
       setErroSalvar(
-        err instanceof Error ? err.message : 'Erro ao executar ação.',
+        err instanceof Error ? err.message : "Erro ao executar ação.",
       );
     }
   };
@@ -127,17 +135,17 @@ export function AtendimentoList({
     if (expandidoId === id) {
       setExpandidoId(null);
       setLogs([]);
-      setDescricaoDraft('');
+      setDescricaoDraft("");
       return;
     }
     setExpandidoId(id);
-    setDescricaoDraft('');
+    setDescricaoDraft("");
     setLogsLoading(true);
     setLogs([]);
     try {
       setLogs(await onCarregarLogs(id));
     } catch (err) {
-      console.error('Erro ao carregar logs do atendimento:', err);
+      console.error("Erro ao carregar logs do atendimento:", err);
     } finally {
       setLogsLoading(false);
     }
@@ -150,7 +158,9 @@ export function AtendimentoList({
     if (isAgendar) {
       const agendarOk = agendarRef.current?.tentarValidar() ?? false;
       if (!agendarOk) {
-        setErroSalvar('Informe um CEP válido e selecione um horário disponível.');
+        setErroSalvar(
+          "Informe um CEP válido e selecione um horário disponível.",
+        );
         return;
       }
     }
@@ -168,12 +178,12 @@ export function AtendimentoList({
         await onAgendarVisita(atendimento.id, agendarDados);
       }
       setLogs(await onCarregarLogs(atendimento.id));
-      setDescricaoDraft('');
+      setDescricaoDraft("");
       fecharExpandido();
     } catch (err) {
-      console.error('Erro ao registrar atendimento:', err);
+      console.error("Erro ao registrar atendimento:", err);
       setErroSalvar(
-        err instanceof Error ? err.message : 'Erro ao salvar atendimento.',
+        err instanceof Error ? err.message : "Erro ao salvar atendimento.",
       );
     } finally {
       setSalvando(false);
@@ -183,7 +193,7 @@ export function AtendimentoList({
   const fecharExpandido = () => {
     setExpandidoId(null);
     setLogs([]);
-    setDescricaoDraft('');
+    setDescricaoDraft("");
     setErroSalvar(null);
   };
 
@@ -207,6 +217,8 @@ export function AtendimentoList({
               <tr>
                 <td
                   colSpan={6}
+                  role="status"
+                  aria-live="polite"
                   className="px-4 py-8 text-center text-muted-foreground"
                 >
                   Carregando atendimentos...
@@ -236,18 +248,19 @@ export function AtendimentoList({
                       )}
                     </td>
                     <td className="px-4 py-3 text-muted-foreground">
-                      {item.user?.telefone ?? '—'}
+                      {item.user?.telefone ?? "—"}
                     </td>
                     <td className="px-4 py-3">
                       <span
-                        className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${item.urgencia === 'URGENTISSIMO'
-                          ? 'bg-destructive/15 text-destructive'
-                          : item.urgencia === 'URGENTE'
-                            ? 'bg-warning/15 text-warning'
-                            : 'bg-muted text-muted-foreground'
-                          }`}
+                        className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${
+                          item.urgencia === "URGENTISSIMO"
+                            ? "bg-destructive/15 text-destructive"
+                            : item.urgencia === "URGENTE"
+                              ? "bg-warning/15 text-warning"
+                              : "bg-muted text-muted-foreground"
+                        }`}
                       >
-                        {item.urgencia ?? '—'}
+                        {item.urgencia ?? "—"}
                       </span>
                     </td>
                     <td className="px-4 py-3">
@@ -258,7 +271,7 @@ export function AtendimentoList({
                       </span>
                     </td>
                     <td className="px-4 py-3 text-xs text-muted-foreground">
-                      {new Date(item.createdAt).toLocaleDateString('pt-BR')}
+                      {new Date(item.createdAt).toLocaleDateString("pt-BR")}
                     </td>
                     <td className="px-4 py-3 text-right">
                       <div className="flex flex-wrap items-center justify-end gap-1.5">
@@ -276,7 +289,9 @@ export function AtendimentoList({
                           onClick={() => alternarExpandido(item.id)}
                           className="rounded-md border px-2.5 py-1 text-xs font-medium text-foreground hover:bg-primary/10 hover:text-primary transition-colors"
                         >
-                          {expandidoId === item.id ? '▾ Fechar' : '▸ Atendimento'}
+                          {expandidoId === item.id
+                            ? "▾ Fechar"
+                            : "▸ Atendimento"}
                         </button>
                       </div>
                     </td>
@@ -287,7 +302,9 @@ export function AtendimentoList({
                         <div className="space-y-3">
                           {item.descricao && (
                             <div className="rounded-md border bg-background p-2.5 text-xs">
-                              <span className="font-semibold text-foreground">Descrição:</span>{' '}
+                              <span className="font-semibold text-foreground">
+                                Descrição:
+                              </span>{" "}
                               <span className="text-muted-foreground whitespace-pre-wrap">
                                 {item.descricao}
                               </span>
@@ -305,13 +322,13 @@ export function AtendimentoList({
                                   onToggleVisitaSolicitada?.(item.id, novo),
                                 ).catch((err: unknown) => {
                                   console.error(
-                                    'Erro ao atualizar visita solicitada:',
+                                    "Erro ao atualizar visita solicitada:",
                                     err,
                                   );
                                   setErroSalvar(
                                     err instanceof Error
                                       ? err.message
-                                      : 'Erro ao atualizar visita solicitada.',
+                                      : "Erro ao atualizar visita solicitada.",
                                   );
                                 });
                               }}
@@ -323,7 +340,11 @@ export function AtendimentoList({
                             Histórico de Atendimento
                           </div>
                           {logsLoading ? (
-                            <p className="text-xs text-muted-foreground">
+                            <p
+                              role="status"
+                              aria-live="polite"
+                              className="text-xs text-muted-foreground"
+                            >
                               Carregando histórico...
                             </p>
                           ) : logs.length === 0 ? (
@@ -339,27 +360,27 @@ export function AtendimentoList({
                                 >
                                   <div className="flex items-center justify-between gap-2">
                                     <span className="font-medium text-foreground">
-                                      {l.tipo === 'STATUS' ? (
+                                      {l.tipo === "STATUS" ? (
                                         <>
                                           Status: {l.statusDe} → {l.statusPara}
                                         </>
                                       ) : (
-                                        'Atendimento'
+                                        "Atendimento"
                                       )}
                                     </span>
                                     <span className="text-muted-foreground">
                                       {new Date(l.createdAt).toLocaleString(
-                                        'pt-BR',
+                                        "pt-BR",
                                       )}
                                     </span>
                                   </div>
-                                  {l.tipo === 'TEXTO' && l.descricao && (
+                                  {l.tipo === "TEXTO" && l.descricao && (
                                     <p className="text-muted-foreground whitespace-pre-wrap">
                                       {l.descricao}
                                     </p>
                                   )}
                                   <div className="text-muted-foreground">
-                                    por {l.atendente?.nome ?? 'Sistema'}
+                                    por {l.atendente?.nome ?? "Sistema"}
                                   </div>
                                 </li>
                               ))}
@@ -367,10 +388,14 @@ export function AtendimentoList({
                           )}
 
                           <div className="space-y-1.5">
-                            <label className="text-xs font-semibold text-foreground">
+                            <label
+                              className="text-xs font-semibold text-foreground"
+                              htmlFor="hist-nota"
+                            >
                               Registrar atendimento
                             </label>
                             <textarea
+                              id="hist-nota"
                               rows={3}
                               maxLength={1000}
                               value={descricaoDraft}
@@ -380,18 +405,18 @@ export function AtendimentoList({
                               placeholder="Descreva o atendimento realizado..."
                               className={campoInput}
                             />
-                            {acaoPresente(item, 'CRIAR_AGENDAMENTO') &&
+                            {acaoPresente(item, "CRIAR_AGENDAMENTO") &&
                               onAgendarVisita && (
                                 <AgendarVisita
                                   ref={agendarRef}
                                   disabled={salvando}
                                   titulo="Horários Disponíveis"
                                   onOpcaoChange={(opcao) => {
-                                    if (opcao === 'ORCAMENTO') {
+                                    if (opcao === "ORCAMENTO") {
                                       void executarAcao(item, {
-                                        label: 'Orçamento sem agendamento',
+                                        label: "Orçamento sem agendamento",
                                         criarOrcamento: true,
-                                        tone: 'outline',
+                                        tone: "outline",
                                       });
                                     }
                                   }}
@@ -403,10 +428,17 @@ export function AtendimentoList({
                               </div>
                             )}
                             <div className="space-y-1.5">
-                              <label className="text-xs font-semibold text-foreground">
+                              <span
+                                id="proximas-acoes"
+                                className="text-xs font-semibold text-foreground"
+                              >
                                 Próximas ações
-                              </label>
-                              <div className="flex flex-wrap gap-2">
+                              </span>
+                              <div
+                                role="group"
+                                aria-labelledby="proximas-acoes"
+                                className="flex flex-wrap gap-2"
+                              >
                                 {montarAcoesAtendimento(item).map((acao) => (
                                   <button
                                     key={acao.label}
@@ -414,10 +446,12 @@ export function AtendimentoList({
                                     disabled={acao.nota || salvando}
                                     title={
                                       acao.nota
-                                        ? 'Registrar visita a partir do agendamento'
+                                        ? "Registrar visita a partir do agendamento"
                                         : undefined
                                     }
-                                    onClick={() => void executarAcao(item, acao)}
+                                    onClick={() =>
+                                      void executarAcao(item, acao)
+                                    }
                                     className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-50 ${classesBotaoAcao(acao.tone)}`}
                                   >
                                     {acao.label}
@@ -432,7 +466,7 @@ export function AtendimentoList({
                                 disabled={salvando}
                                 className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground shadow hover:bg-primary/90 transition-colors disabled:opacity-50"
                               >
-                                {salvando ? 'Salvando...' : 'Salvar'}
+                                {salvando ? "Salvando..." : "Salvar"}
                               </button>
                             </div>
                           </div>
@@ -462,17 +496,21 @@ export function NovoAtendimentoForm({
   onCancel,
   onIniciarOrcamento,
 }: NovoAtendimentoFormProps) {
-  const [nome, setNome] = useState('');
-  const [telefone, setTelefone] = useState('');
-  const [email, setEmail] = useState('');
-  const [cpf, setCpf] = useState('');
-  const [descricao, setDescricao] = useState('');
-  const [canal, setCanal] = useState<CanalAtendimento | ''>('LOJA');
-  const [urgencia, setUrgencia] = useState<Urgencia | ''>('NORMAL');
-  const [servicosMarketing, setServicosMarketing] = useState<ServicoMarketing[]>([]);
-  const [servicoMarketingId, setServicoMarketingId] = useState<number | null>(null);
+  const [nome, setNome] = useState("");
+  const [telefone, setTelefone] = useState("");
+  const [email, setEmail] = useState("");
+  const [cpf, setCpf] = useState("");
+  const [descricao, setDescricao] = useState("");
+  const [canal, setCanal] = useState<CanalAtendimento | "">("LOJA");
+  const [urgencia, setUrgencia] = useState<Urgencia | "">("NORMAL");
+  const [servicosMarketing, setServicosMarketing] = useState<
+    ServicoMarketing[]
+  >([]);
+  const [servicoMarketingId, setServicoMarketingId] = useState<number | null>(
+    null,
+  );
   const [tipoAtendimento, setTipoAtendimento] =
-    useState<TipoAtendimento>('ATENDIMENTO');
+    useState<TipoAtendimento>("ATENDIMENTO");
   const agendarFormRef = useRef<AgendarVisitaHandle>(null);
   const [loading, setLoading] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -483,7 +521,7 @@ export function NovoAtendimentoForm({
       .then((res) => {
         if (ativo) setServicosMarketing(res.filter((s) => s.ativo));
       })
-      .catch((e) => console.error('Erro ao listar servicos de marketing:', e));
+      .catch((e) => console.error("Erro ao listar servicos de marketing:", e));
     return () => {
       ativo = false;
     };
@@ -492,9 +530,9 @@ export function NovoAtendimentoForm({
   const [sugestoes, setSugestoes] = useState<MeuUser[]>([]);
   const [buscandoUsuarios, setBuscandoUsuarios] = useState(false);
   const [dropdownAberto, setDropdownAberto] = useState(false);
-  const [userIdSelecionado, setUserIdSelecionado] = useState<
-    number | null
-  >(null);
+  const [userIdSelecionado, setUserIdSelecionado] = useState<number | null>(
+    null,
+  );
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const nomeContainerRef = useRef<HTMLDivElement | null>(null);
 
@@ -513,7 +551,7 @@ export function NovoAtendimentoForm({
         const data = await buscarUsuarios(q);
         setSugestoes(data);
       } catch (err) {
-        console.error('Erro ao buscar usuarios:', err);
+        console.error("Erro ao buscar usuarios:", err);
         setSugestoes([]);
       } finally {
         setBuscandoUsuarios(false);
@@ -523,10 +561,10 @@ export function NovoAtendimentoForm({
 
   function selecionarUsuario(usuario: MeuUser) {
     setUserIdSelecionado(usuario.id);
-    setNome(usuario.nome ?? '');
-    setTelefone(usuario.telefone ?? '');
-    setEmail(usuario.email ?? '');
-    setCpf(usuario.cpfCnpj ?? '');
+    setNome(usuario.nome ?? "");
+    setTelefone(usuario.telefone ?? "");
+    setEmail(usuario.email ?? "");
+    setCpf(usuario.cpfCnpj ?? "");
     setDropdownAberto(false);
     setSugestoes([]);
   }
@@ -540,9 +578,9 @@ export function NovoAtendimentoForm({
         setDropdownAberto(false);
       }
     }
-    document.addEventListener('mousedown', fecharFora);
+    document.addEventListener("mousedown", fecharFora);
     return () => {
-      document.removeEventListener('mousedown', fecharFora);
+      document.removeEventListener("mousedown", fecharFora);
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
   }, []);
@@ -550,7 +588,7 @@ export function NovoAtendimentoForm({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canal || !urgencia) {
-      setErro('Preencha Canal e Prioridade.');
+      setErro("Preencha Canal e Prioridade.");
       return;
     }
     setLoading(true);
@@ -574,7 +612,7 @@ export function NovoAtendimentoForm({
         await criarAgendamento({
           userId: atendimentoCriado.user?.id ?? userIdSelecionado ?? 0,
           atendimentoId: atendimentoCriado.id,
-          tipo: 'VISITA' as const,
+          tipo: "VISITA" as const,
           dataPrevista: new Date(agendarDados.slotIso).toISOString(),
           enderecoNovo: {
             logradouro: agendarDados.endereco || undefined,
@@ -588,7 +626,7 @@ export function NovoAtendimentoForm({
         });
       }
 
-      if (tipoAtendimento === 'ORCAMENTO' && onIniciarOrcamento) {
+      if (tipoAtendimento === "ORCAMENTO" && onIniciarOrcamento) {
         // Sem visita agendada: conclui o cadastro e segue direto para o orçamento.
         await onIniciarOrcamento(atendimentoCriado.id);
         return;
@@ -596,7 +634,9 @@ export function NovoAtendimentoForm({
 
       onSuccess();
     } catch (err) {
-      setErro(err instanceof Error ? err.message : 'Falha ao cadastrar atendimento');
+      setErro(
+        err instanceof Error ? err.message : "Falha ao cadastrar atendimento",
+      );
     } finally {
       setLoading(false);
     }
@@ -623,10 +663,13 @@ export function NovoAtendimentoForm({
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <label className={campoLabel}>Nome *</label>
+            <label className={campoLabel} htmlFor="at-nome">
+              Nome *
+            </label>
             <div className="relative" ref={nomeContainerRef}>
               <input
                 type="text"
+                id="at-nome"
                 required
                 value={nome}
                 onChange={(e) => {
@@ -645,7 +688,10 @@ export function NovoAtendimentoForm({
                     </p>
                   ) : sugestoes.length === 0 ? (
                     <div className="px-3 py-2.5 text-sm text-muted-foreground">
-                      <p>Nenhum cliente encontrado. Preencha os campos abaixo para cadastrar.</p>
+                      <p>
+                        Nenhum cliente encontrado. Preencha os campos abaixo
+                        para cadastrar.
+                      </p>
                     </div>
                   ) : (
                     <ul className="py-1">
@@ -658,10 +704,20 @@ export function NovoAtendimentoForm({
                           >
                             <div className="font-medium">{usuario.nome}</div>
                             <div className="text-xs text-muted-foreground flex flex-wrap gap-x-2">
-                              {usuario.telefone && <span>Tel: {usuario.telefone}</span>}
-                              {usuario.email && <span>Email: {usuario.email}</span>}
-                              {usuario.cpfCnpj && <span>Doc: {usuario.cpfCnpj}</span>}
-                              {!usuario.telefone && !usuario.email && !usuario.cpfCnpj && <span>Sem contato cadastrado</span>}
+                              {usuario.telefone && (
+                                <span>Tel: {usuario.telefone}</span>
+                              )}
+                              {usuario.email && (
+                                <span>Email: {usuario.email}</span>
+                              )}
+                              {usuario.cpfCnpj && (
+                                <span>Doc: {usuario.cpfCnpj}</span>
+                              )}
+                              {!usuario.telefone &&
+                                !usuario.email &&
+                                !usuario.cpfCnpj && (
+                                  <span>Sem contato cadastrado</span>
+                                )}
                             </div>
                           </button>
                         </li>
@@ -678,8 +734,11 @@ export function NovoAtendimentoForm({
           </div>
 
           <div className="space-y-1.5">
-            <label className={campoLabel}>Telefone *</label>
+            <label className={campoLabel} htmlFor="at-telefone">
+              Telefone *
+            </label>
             <PhoneInput
+              id="at-telefone"
               required
               value={telefone}
               onChange={setTelefone}
@@ -690,26 +749,30 @@ export function NovoAtendimentoForm({
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <label className={campoLabel}>E-mail</label>
+            <label className={campoLabel} htmlFor="at-email">
+              E-mail
+            </label>
             <EmailInput
+              id="at-email"
               value={email}
               onChange={setEmail}
               className={campoInput}
             />
           </div>
           <div className="space-y-1.5">
-            <label className={campoLabel}>CPF/CNPJ</label>
-            <CpfCnpjInput
-              value={cpf}
-              onChange={setCpf}
-            />
+            <label className={campoLabel} htmlFor="at-cpf">
+              CPF/CNPJ
+            </label>
+            <CpfCnpjInput id="at-cpf" value={cpf} onChange={setCpf} />
           </div>
         </div>
 
         {/* Serviço de Marketing / Especialidade */}
         <div className="space-y-2 pt-1">
           <div className="flex items-center justify-between">
-            <label className={campoLabel}>Serviço de Marketing / Especialidade Solicitada</label>
+            <span id="servico-marketing" className={campoLabel}>
+              Serviço de Marketing / Especialidade Solicitada
+            </span>
             {servicoMarketingId && (
               <button
                 type="button"
@@ -721,10 +784,15 @@ export function NovoAtendimentoForm({
             )}
           </div>
           <p className="text-xs text-muted-foreground">
-            Selecione a especialidade solicitada pelo cliente. Isso guiará e pré-filtrará as atividades na Etapa 2 do Orçamento.
+            Selecione a especialidade solicitada pelo cliente. Isso guiará e
+            pré-filtrará as atividades na Etapa 2 do Orçamento.
           </p>
 
-          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+          <div
+            className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4"
+            role="group"
+            aria-labelledby="servico-marketing"
+          >
             {servicosMarketing.map((s) => {
               const selecionado = servicoMarketingId === s.id;
               return (
@@ -736,16 +804,16 @@ export function NovoAtendimentoForm({
                   }
                   className={`group relative flex flex-col items-start gap-2 rounded-xl border p-3.5 text-left transition-all duration-200 ${
                     selecionado
-                      ? 'border-primary bg-primary/10 shadow-sm ring-1 ring-primary'
-                      : 'border-border/80 bg-card/60 hover:border-primary/50 hover:bg-muted/40'
+                      ? "border-primary bg-primary/10 shadow-sm ring-1 ring-primary"
+                      : "border-border/80 bg-card/60 hover:border-primary/50 hover:bg-muted/40"
                   }`}
                 >
                   <div className="flex w-full items-center justify-between">
                     <div
                       className={`flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${
                         selecionado
-                          ? 'bg-primary text-primary-foreground'
-                          : 'bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground'
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground"
                       }`}
                     >
                       <svg
@@ -770,7 +838,7 @@ export function NovoAtendimentoForm({
                   <div>
                     <h4
                       className={`text-sm font-semibold leading-tight transition-colors ${
-                        selecionado ? 'text-primary' : 'text-foreground'
+                        selecionado ? "text-primary" : "text-foreground"
                       }`}
                     >
                       {s.titulo}
@@ -789,10 +857,15 @@ export function NovoAtendimentoForm({
 
         <div className="grid gap-4 sm:grid-cols-3">
           <div className="space-y-1.5">
-            <label className={campoLabel}>Canal *</label>
+            <label className={campoLabel} htmlFor="at-canal">
+              Canal *
+            </label>
             <select
+              id="at-canal"
               value={canal}
-              onChange={(e) => setCanal(e.target.value as CanalAtendimento | '')}
+              onChange={(e) =>
+                setCanal(e.target.value as CanalAtendimento | "")
+              }
               required
               className={campoInput}
             >
@@ -804,10 +877,13 @@ export function NovoAtendimentoForm({
           </div>
 
           <div className="space-y-1.5">
-            <label className={campoLabel}>Prioridade *</label>
+            <label className={campoLabel} htmlFor="at-prioridade">
+              Prioridade *
+            </label>
             <select
+              id="at-prioridade"
               value={urgencia}
-              onChange={(e) => setUrgencia(e.target.value as Urgencia | '')}
+              onChange={(e) => setUrgencia(e.target.value as Urgencia | "")}
               required
               className={campoInput}
             >
@@ -820,8 +896,11 @@ export function NovoAtendimentoForm({
         </div>
 
         <div className="space-y-1.5">
-          <label className={campoLabel}>Descrição</label>
+          <label className={campoLabel} htmlFor="at-descricao">
+            Descrição
+          </label>
           <textarea
+            id="at-descricao"
             rows={3}
             value={descricao}
             onChange={(e) => setDescricao(e.target.value)}
@@ -850,7 +929,7 @@ export function NovoAtendimentoForm({
             disabled={loading}
             className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow hover:bg-primary/90 transition-colors disabled:opacity-50"
           >
-            {loading ? 'Salvando...' : 'Salvar Atendimento'}
+            {loading ? "Salvando..." : "Salvar Atendimento"}
           </button>
         </div>
       </form>
@@ -859,12 +938,12 @@ export function NovoAtendimentoForm({
 }
 
 interface AtendimentosAdminPageProps {
-  initialView?: 'analises' | 'lista' | 'novo';
-  onNavegar?: (view: 'analises' | 'lista' | 'novo') => void;
+  initialView?: "analises" | "lista" | "novo";
+  onNavegar?: (view: "analises" | "lista" | "novo") => void;
 }
 
 export function AtendimentosAdminPage({
-  initialView = 'lista',
+  initialView = "lista",
   onNavegar,
 }: AtendimentosAdminPageProps) {
   const navigate = useNavigate();
@@ -873,16 +952,16 @@ export function AtendimentosAdminPage({
     [],
   );
   const [loading, setLoading] = useState(true);
-  const [busca, setBusca] = useState('');
-  const [statusFiltro, setStatusFiltro] = useState('');
-  const [criadoDe, setCriadoDe] = useState('');
-  const [criadoAte, setCriadoAte] = useState('');
+  const [busca, setBusca] = useState("");
+  const [statusFiltro, setStatusFiltro] = useState("");
+  const [criadoDe, setCriadoDe] = useState("");
+  const [criadoAte, setCriadoAte] = useState("");
   const [itemSelecionadoModal, setItemSelecionadoModal] =
     useState<AtendimentoItem | null>(null);
   const [logsModal, setLogsModal] = useState<AtendimentoLogItem[]>([]);
   const [logsModalLoading, setLogsModalLoading] = useState(false);
 
-  const mudarView = (novaView: 'analises' | 'lista' | 'novo') => {
+  const mudarView = (novaView: "analises" | "lista" | "novo") => {
     if (onNavegar) onNavegar(novaView);
   };
 
@@ -897,7 +976,7 @@ export function AtendimentosAdminPage({
       });
       setAtendimentos(data);
     } catch (err) {
-      console.error('Erro ao listar atendimentos:', err);
+      console.error("Erro ao listar atendimentos:", err);
     } finally {
       setLoading(false);
     }
@@ -908,7 +987,7 @@ export function AtendimentosAdminPage({
       const data = await listarAtendimentos();
       setAtendimentosTodos(data);
     } catch (err) {
-      console.error('Erro ao listar todos os atendimentos:', err);
+      console.error("Erro ao listar todos os atendimentos:", err);
     }
   }, []);
 
@@ -925,7 +1004,7 @@ export function AtendimentosAdminPage({
       await atualizarStatusAtendimento(id, status);
       await Promise.all([carregarAtendimentos(), carregarTodosAtendimentos()]);
     } catch (err) {
-      console.error('Erro ao atualizar status do atendimento:', err);
+      console.error("Erro ao atualizar status do atendimento:", err);
       throw err;
     }
   };
@@ -943,12 +1022,12 @@ export function AtendimentosAdminPage({
   const handleCriarOrcamento = async (id: number) => {
     try {
       const visitas = await listarVisitas({ atendimentoId: id });
-      let visitaRealizada = visitas.some((v) => v.status === 'REALIZADA');
+      let visitaRealizada = visitas.some((v) => v.status === "REALIZADA");
 
       if (!visitaRealizada) {
-        const pendente = visitas.find((v) => v.status === 'AGENDADA');
+        const pendente = visitas.find((v) => v.status === "AGENDADA");
         if (pendente) {
-          await atualizarVisita(pendente.id, { status: 'REALIZADA' });
+          await atualizarVisita(pendente.id, { status: "REALIZADA" });
           visitaRealizada = true;
         }
       }
@@ -961,7 +1040,7 @@ export function AtendimentosAdminPage({
       await Promise.all([carregarAtendimentos(), carregarTodosAtendimentos()]);
       navigate(`/orcamentos?view=novo&atendimentoId=${id}`);
     } catch (err) {
-      console.error('Erro ao iniciar orçamento:', err);
+      console.error("Erro ao iniciar orçamento:", err);
       throw err;
     }
   };
@@ -976,16 +1055,21 @@ export function AtendimentosAdminPage({
         const logsData = await listarLogsAtendimento(id);
         setLogsModal(logsData);
       } catch (refreshErr) {
-        console.error('Erro ao atualizar logs do modal:', refreshErr);
+        console.error("Erro ao atualizar logs do modal:", refreshErr);
       }
     }
   };
 
-  const handleAgendarVisita = async (atendimentoId: number, dados: AgendarDados) => {
+  const handleAgendarVisita = async (
+    atendimentoId: number,
+    dados: AgendarDados,
+  ) => {
     const atendimento = atendimentos.find((a) => a.id === atendimentoId);
     const userId = atendimento?.user?.id ?? atendimento?.userId;
     if (!userId) {
-      throw new Error('Atendimento sem cliente vinculado. Não é possível agendar.');
+      throw new Error(
+        "Atendimento sem cliente vinculado. Não é possível agendar.",
+      );
     }
     try {
       if (!atendimento?.visitaSolicitada) {
@@ -994,7 +1078,7 @@ export function AtendimentosAdminPage({
       const payload = {
         userId,
         atendimentoId,
-        tipo: 'VISITA' as const,
+        tipo: "VISITA" as const,
         dataPrevista: new Date(dados.slotIso).toISOString(),
         enderecoNovo: {
           logradouro: dados.endereco || undefined,
@@ -1016,23 +1100,23 @@ export function AtendimentosAdminPage({
           const logsData = await listarLogsAtendimento(atendimentoId);
           setLogsModal(logsData);
         } catch (refreshErr) {
-          console.error('Erro ao atualizar dados do modal:', refreshErr);
+          console.error("Erro ao atualizar dados do modal:", refreshErr);
         }
       }
     } catch (err: unknown) {
-      console.error('[handleAgendarVisita] error:', err);
+      console.error("[handleAgendarVisita] error:", err);
       if (err instanceof Error) throw err;
-      throw new Error('Erro ao agendar visita técnica.', { cause: err });
+      throw new Error("Erro ao agendar visita técnica.", { cause: err });
     }
   };
 
   const handleCancelarAgendamento = async (agendamentoId: number) => {
-    await atualizarStatusAgendamento(agendamentoId, 'CANCELADO');
+    await atualizarStatusAgendamento(agendamentoId, "CANCELADO");
   };
 
   const handleAdicionarItem = async (
     atendimentoId: number,
-    item: import('../components/atendimento-flow/GestorItensVocabulario.js').NovoItemVocabularioInput,
+    item: import("../components/atendimento-flow/GestorItensVocabulario.js").NovoItemVocabularioInput,
   ) => {
     const atualizado = await adicionarItemAtendimento(atendimentoId, item);
     setItemSelecionadoModal(atualizado);
@@ -1052,7 +1136,7 @@ export function AtendimentosAdminPage({
       const logsData = await handleCarregarLogs(item.id);
       setLogsModal(logsData);
     } catch (err) {
-      console.error('Erro ao carregar logs:', err);
+      console.error("Erro ao carregar logs:", err);
     } finally {
       setLogsModalLoading(false);
     }
@@ -1060,10 +1144,10 @@ export function AtendimentosAdminPage({
 
   return (
     <div className="p-6 space-y-6">
-      {initialView === 'analises' && (
+      {initialView === "analises" && (
         <AtendimentosAnalises atendimentos={atendimentosTodos} />
       )}
-      {initialView === 'lista' && (
+      {initialView === "lista" && (
         <div className="space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
@@ -1082,11 +1166,11 @@ export function AtendimentosAdminPage({
             statusFiltro={statusFiltro}
             onStatusFiltroChange={setStatusFiltro}
             opcoesStatus={[
-              { value: 'NOVO', label: 'NOVO' },
-              { value: 'EM_ANDAMENTO', label: 'EM ANDAMENTO' },
-              { value: 'ORCAMENTAMENTO', label: 'EM ORÇAMENTO' },
-              { value: 'CONCLUIDO', label: 'CONCLUÍDO' },
-              { value: 'INATIVO', label: 'INATIVO' },
+              { value: "NOVO", label: "NOVO" },
+              { value: "EM_ANDAMENTO", label: "EM ANDAMENTO" },
+              { value: "ORCAMENTAMENTO", label: "EM ORÇAMENTO" },
+              { value: "CONCLUIDO", label: "CONCLUÍDO" },
+              { value: "INATIVO", label: "INATIVO" },
             ]}
             dataDe={criadoDe}
             onDataDeChange={setCriadoDe}
@@ -1108,13 +1192,13 @@ export function AtendimentosAdminPage({
           />
         </div>
       )}
-      {initialView === 'novo' && (
+      {initialView === "novo" && (
         <NovoAtendimentoForm
           onSuccess={() => {
-            mudarView('lista');
+            mudarView("lista");
             Promise.all([carregarAtendimentos(), carregarTodosAtendimentos()]);
           }}
-          onCancel={() => mudarView('lista')}
+          onCancel={() => mudarView("lista")}
           onIniciarOrcamento={handleCriarOrcamento}
         />
       )}
