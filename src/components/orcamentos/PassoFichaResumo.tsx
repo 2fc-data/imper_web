@@ -23,6 +23,13 @@ import {
   type AtualizarEstado,
   type WizardState,
 } from './tipos';
+import { rotuloFormaPagamento } from './pagamento-aprovacao';
+import { round2, valorComDesconto } from '../../lib/orcamento-calculo';
+
+/** Formata o pct no padrão BR ("12,5"), como no editor do passo 2. */
+function pctFmt(pct: number): string {
+  return String(pct).replace('.', ',');
+}
 
 interface Props {
   state: WizardState;
@@ -87,6 +94,17 @@ export function PassoFichaResumo({ state, set, codigo }: Props) {
     return linhas.slice(0, i).some((p) => p.preenchido) || !algumPreenchido;
   });
 
+  // Nota do resumo: só faz sentido citar um único % quando todos os blocos
+  // com desconto compartilham o mesmo pct.
+  const pctsComDesconto = state.atividades.flatMap((a) =>
+    a.linhas.flatMap((l) => [l.materiaisDescontoPct, l.episDescontoPct]),
+  ).filter((p): p is number => p != null && p > 0);
+  const pctDescontoUniforme =
+    pctsComDesconto.length > 0 &&
+    pctsComDesconto.every((p) => p === pctsComDesconto[0])
+      ? pctsComDesconto[0]
+      : null;
+
   const textoResumo = [
     `Olá! Segue o orçamento${codigo ? ` nº ${codigo}` : ''} da Imper.`,
     clienteNome !== '—' ? `Cliente: ${clienteNome}` : null,
@@ -134,13 +152,17 @@ export function PassoFichaResumo({ state, set, codigo }: Props) {
               quantidade: m.quantidade,
               custoUnitario: m.custoUnitario ?? 0,
             })),
+            l.materiaisDescontoPct,
           ),
+          materiaisDescontoPct: l.materiaisDescontoPct ?? null,
           epis: episValor(
             (l.epis ?? []).map((e) => ({
               quantidade: e.quantidade,
               custoUnitario: e.custoUnitario ?? 0,
             })),
+            l.episDescontoPct,
           ),
+          episDescontoPct: l.episDescontoPct ?? null,
           subtotal: subtotalLinha(l),
         };
       }),
@@ -397,14 +419,20 @@ export function PassoFichaResumo({ state, set, codigo }: Props) {
             <tbody>
               {atividadesEmOrdemDeAdicao(state.atividades).flatMap((a, ai) =>
                 a.linhas.map((l, li) => {
-                  const mats = l.materiais.reduce(
+                  const matsBruto = l.materiais.reduce(
                     (acc, m) => acc + m.quantidade * (m.custoUnitario ?? 0),
                     0,
                   );
-                  const epis = (l.epis ?? []).reduce(
+                  const episBruto = (l.epis ?? []).reduce(
                     (acc, e) => acc + e.quantidade * (e.custoUnitario ?? 0),
                     0,
                   );
+                  const matsPct = l.materiaisDescontoPct ?? 0;
+                  const episPct = l.episDescontoPct ?? 0;
+                  const mats = valorComDesconto(matsBruto, matsPct);
+                  const epis = valorComDesconto(episBruto, episPct);
+                  const matsDesc = round2(matsBruto - mats);
+                  const episDesc = round2(episBruto - epis);
                   const mo =
                     l.moPessoas != null && l.moHoras != null && l.moValorHora != null
                       ? l.moPessoas * l.moHoras * l.moValorHora
@@ -430,8 +458,22 @@ export function PassoFichaResumo({ state, set, codigo }: Props) {
                         {l.quantidade ?? '—'}
                       </td>
                       <td className="py-1.5 pr-2 text-right">{brl(mo)}</td>
-                      <td className="py-1.5 pr-2 text-right">{brl(mats)}</td>
-                      <td className="py-1.5 pr-2 text-right">{brl(epis)}</td>
+                      <td className="py-1.5 pr-2 text-right">
+                        <div>{brl(mats)}</div>
+                        {matsPct > 0 ? (
+                          <div className="text-[10px] font-normal text-neutral-500">
+                            Desconto {pctFmt(matsPct)}% (−{brl(matsDesc)})
+                          </div>
+                        ) : null}
+                      </td>
+                      <td className="py-1.5 pr-2 text-right">
+                        <div>{brl(epis)}</div>
+                        {episPct > 0 ? (
+                          <div className="text-[10px] font-normal text-neutral-500">
+                            Desconto {pctFmt(episPct)}% (−{brl(episDesc)})
+                          </div>
+                        ) : null}
+                      </td>
                       <td className="py-1.5 text-right font-medium">
                         {brl(subtotalLinha(l))}
                       </td>
@@ -473,7 +515,27 @@ export function PassoFichaResumo({ state, set, codigo }: Props) {
             <span>Total</span>
             <span>{brl(totais.total)}</span>
           </div>
+          {pctDescontoUniforme != null ? (
+            <p className="mt-1 text-right text-xs italic text-neutral-500">
+              Desconto de {pctFmt(pctDescontoUniforme)}% aplicado
+            </p>
+          ) : null}
         </div>
+
+        {state.sugestoesPagamento.length > 0 ? (
+          <div className="mb-4 border-t border-neutral-300 pt-3">
+            <h4 className="mb-1 text-sm font-semibold">Condições de pagamento</h4>
+            <ul className="flex list-disc flex-col gap-1 pl-4 text-xs">
+              {state.sugestoesPagamento.map((sg, i) => (
+                <li key={i}>
+                  {rotuloFormaPagamento(sg.forma)} —{' '}
+                  {sg.parcelas === 1 ? 'à vista' : `até ${sg.parcelas}x`}
+                  {sg.observacao ? ` — ${sg.observacao}` : ''}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
 
         {totalPares > 0 ? (
           <div className="border-t border-neutral-300 pt-3">

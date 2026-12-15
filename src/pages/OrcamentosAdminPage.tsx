@@ -719,6 +719,23 @@ export function OrcamentosAdminPage({
                   : ""}
               </p>
             ) : null}
+            {orcamentoSelecionado.sugestoesPagamento &&
+            orcamentoSelecionado.sugestoesPagamento.length > 0 ? (
+              <div>
+                <strong className="text-foreground">
+                  Sugestões de pagamento:
+                </strong>
+                <ul className="mt-1 list-disc pl-5">
+                  {orcamentoSelecionado.sugestoesPagamento.map((sg, i) => (
+                    <li key={i}>
+                      {rotuloFormaPagamento(sg.forma)} —{" "}
+                      {sg.parcelas === 1 ? "à vista" : `até ${sg.parcelas}x`}
+                      {sg.observacao ? ` — ${sg.observacao}` : ""}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
             <p>
               <strong className="text-foreground">Validade:</strong>{" "}
               {new Date(orcamentoSelecionado.validade).toLocaleDateString(

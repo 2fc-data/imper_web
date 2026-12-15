@@ -11,9 +11,20 @@ interface LinhaPdf {
   descricao: string;
   quantidade: string;
   mo: number;
+  /** Valor líquido (já com o desconto do bloco aplicado). */
   materiais: number;
+  materiaisDescontoPct?: number | null;
+  /** Valor líquido (já com o desconto do bloco aplicado). */
   epis: number;
+  episDescontoPct?: number | null;
   subtotal: number;
+}
+
+/** Célula do PDF: valor líquido + segunda linha "Desconto X%" quando pct > 0. */
+function celulaComDesconto(valor: number, descontoPct?: number | null): string {
+  const pct = descontoPct ?? 0;
+  if (pct <= 0) return brl(valor);
+  return `${brl(valor)}\nDesconto ${String(pct).replace('.', ',')}%`;
 }
 
 export interface OrcamentoPdfInput {
@@ -165,8 +176,8 @@ export async function gerarPdfOrcamento(input: OrcamentoPdfInput): Promise<void>
       l.descricao,
       l.quantidade,
       brl(l.mo),
-      brl(l.materiais),
-      brl(l.epis),
+      celulaComDesconto(l.materiais, l.materiaisDescontoPct),
+      celulaComDesconto(l.epis, l.episDescontoPct),
       brl(l.subtotal),
     ]),
     styles: { fontSize: 8, cellPadding: 2 },

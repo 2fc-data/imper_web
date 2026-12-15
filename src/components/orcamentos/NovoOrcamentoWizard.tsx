@@ -567,6 +567,7 @@ export function NovoOrcamentoWizard({
             onSalvar={salvarRascunhoAtividade}
             salvando={salvando}
             erroGlobal={erro}
+            podeSugerirPagamento={status === null || status === 'RASCUNHO'}
           />
         ) : null}
         {state.passo === 3 ? (

@@ -60,6 +60,10 @@ export interface LinhaInput {
   moValorHora?: number | null;
   moPessoas?: number | null;
   moHoras?: number | null;
+  /** Desconto % do bloco de materiais (0 a 100); null/ausente = 0. */
+  materiaisDescontoPct?: number | null;
+  /** Desconto % do bloco de EPIs (0 a 100); null/ausente = 0. */
+  episDescontoPct?: number | null;
   materiais: MaterialLinha[];
   epis?: EpiLinhaInput[];
 }
@@ -122,10 +126,19 @@ export interface CriarOrcamentoInput {
    * ou um caminho `/uploads/...` já salvo (preservado na edição).
    */
   imagens?: string[];
+  /** Sugestões de pagamento (máx. 5); ausente/[] = nenhuma (limpa no servidor). */
+  sugestoesPagamento?: SugestaoPagamento[];
 }
 
 export type FormaPagamento =
   | 'DINHEIRO' | 'PIX' | 'BOLETO' | 'CARTAO_CREDITO' | 'CARTAO_DEBITO' | 'TRANSFERENCIA';
+
+/** Sugestão de pagamento criada pelo vendedor no passo 2 do wizard. */
+export interface SugestaoPagamento {
+  forma: FormaPagamento;
+  parcelas: number; // 1..12; à vista = 1
+  observacao: string; // máx. 200
+}
 
 export interface PagamentoAprovacaoInput {
   formaPagamento: FormaPagamento;
@@ -154,6 +167,7 @@ export interface OrcamentoAdminItem {
   formaPagamento?: FormaPagamento | null;
   numeroParcelas?: number | null;
   dataPrimeiraParcela?: string | null;
+  sugestoesPagamento?: SugestaoPagamento[] | null;
   createdAt: string;
   updatedAt: string;
   atendimento?: { id: number; user: { id: number; nome: string } | null };
@@ -274,6 +288,8 @@ export interface OrcamentoAtividadeRow {
   moValorHora: string | number | null;
   moPessoas: number | null;
   moHoras: string | number | null;
+  materiaisDescontoPct?: string | number | null;
+  episDescontoPct?: string | number | null;
   materiais: OrcamentoAtividadeMaterialRow[];
   epis?: OrcamentoAtividadeEpiRow[];
 }

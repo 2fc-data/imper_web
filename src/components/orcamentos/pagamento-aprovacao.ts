@@ -1,5 +1,9 @@
 import type { FormaPagamento } from '../../lib/api';
 
+// Re-exporta o tipo de sugestão (mora em lib/api, dono de FormaPagamento,
+// para evitar import de components em lib). Import público: './pagamento-aprovacao'.
+export type { SugestaoPagamento } from '../../lib/api';
+
 export interface PreferenciaPagamentoFormulario {
   formaPagamento: FormaPagamento | null;
   numeroParcelas: number;

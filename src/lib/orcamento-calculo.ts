@@ -20,6 +20,9 @@ export type EpiLinha = {
 export type LinhaCalculo = MOCampos & {
   materiais: MateriaisLinha[];
   epis?: EpiLinha[];
+  // desconto % do bloco (0 a 100); null/undefined = 0 (sem desconto)
+  materiaisDescontoPct?: number | null;
+  episDescontoPct?: number | null;
 };
 
 export type BasePrecos = {
@@ -38,20 +41,48 @@ export function moValorTotal(l: MOCampos): number {
   return round2(l.moPessoas * l.moHoras * l.moValorHora);
 }
 
-export function materiaisValor(m: MateriaisLinha[]): number {
-  return round2(m.reduce((acc, x) => acc + x.quantidade * x.custoUnitario, 0));
+// Desconto % de bloco (Materiais / EPIs). pct null/undefined/<=0 ⇒ bruto.
+// Espelho obrigatório de imper_api/src/orcamentos/orcamento-calculo.ts.
+export function valorComDesconto(
+  bruto: number,
+  descontoPct: number | null | undefined,
+): number {
+  const pct = descontoPct ?? 0;
+  if (pct <= 0) return bruto;
+  return round2(bruto * (1 - pct / 100));
 }
 
-export function episValor(e: EpiLinha[]): number {
-  return round2(e.reduce((acc, x) => acc + x.quantidade * x.custoUnitario, 0));
+export function materiaisValor(
+  m: MateriaisLinha[],
+  descontoPct?: number | null,
+): number {
+  const bruto = round2(
+    m.reduce((acc, x) => acc + x.quantidade * x.custoUnitario, 0),
+  );
+  return valorComDesconto(bruto, descontoPct);
+}
+
+export function episValor(
+  e: EpiLinha[],
+  descontoPct?: number | null,
+): number {
+  const bruto = round2(
+    e.reduce((acc, x) => acc + x.quantidade * x.custoUnitario, 0),
+  );
+  return valorComDesconto(bruto, descontoPct);
 }
 
 export function linhaValorTotal(
   l: MOCampos,
   mats: MateriaisLinha[],
   epis: EpiLinha[] = [],
+  descontos?: { materiais?: number | null; epis?: number | null },
 ): number {
-  return round2(moValorTotal(l) + materiaisValor(mats) + episValor(epis));
+  return round2(
+    moValorTotal(l) +
+      materiaisValor(mats, descontos?.materiais) +
+      episValor(epis, descontos?.epis),
+  );
 }
 
 export function valorTotalOrcamento(p: {
@@ -96,16 +127,27 @@ export function calcularTotais(
     linhas.reduce((acc, l) => acc + moValorTotal(l), 0),
   );
   const valorMateriais = round2(
-    linhas.reduce((acc, l) => acc + materiaisValor(l.materiais), 0),
+    linhas.reduce(
+      (acc, l) => acc + materiaisValor(l.materiais, l.materiaisDescontoPct),
+      0,
+    ),
   );
   const valorEpis = round2(
-    linhas.reduce((acc, l) => acc + episValor(l.epis ?? []), 0),
+    linhas.reduce(
+      (acc, l) => acc + episValor(l.epis ?? [], l.episDescontoPct),
+      0,
+    ),
   );
   const valorDespesas = despesasValor(despesas);
   const total = valorTotalOrcamento({
     areaM2: base?.areaM2 ?? null,
     valorM2: base?.valorM2 ?? null,
-    linhas: linhas.map((l) => linhaValorTotal(l, l.materiais, l.epis ?? [])),
+    linhas: linhas.map((l) =>
+      linhaValorTotal(l, l.materiais, l.epis ?? [], {
+        materiais: l.materiaisDescontoPct,
+        epis: l.episDescontoPct,
+      }),
+    ),
     despesas: despesas.map(despesaValorTotal),
   });
   return { valorMO, valorMateriais, valorEpis, valorDespesas, total };

@@ -13,6 +13,8 @@ import {
   type AgendarVisitaHandle,
   type TipoAtendimento,
 } from "../components/agendamento/AgendarVisita";
+import { useAuth } from "../auth/AuthContext";
+import { usuarioEhAdmin } from "../lib/papeis-ui";
 import { CORES_STATUS, ROTULOS_STATUS } from "../lib/atendimento-status";
 import {
   acaoPresente,
@@ -947,6 +949,8 @@ export function AtendimentosAdminPage({
   onNavegar,
 }: AtendimentosAdminPageProps) {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const ehAdmin = usuarioEhAdmin(user);
   const [atendimentos, setAtendimentos] = useState<AtendimentoItem[]>([]);
   const [atendimentosTodos, setAtendimentosTodos] = useState<AtendimentoItem[]>(
     [],
@@ -1213,6 +1217,7 @@ export function AtendimentosAdminPage({
           onRegistrarLog={handleRegistrarLog}
           onAgendarVisita={handleAgendarVisita}
           onCancelarAgendamento={handleCancelarAgendamento}
+          ehAdmin={ehAdmin}
           onCriarOrcamento={handleCriarOrcamento}
           onAdicionarItem={handleAdicionarItem}
           onRemoverItem={handleRemoverItem}

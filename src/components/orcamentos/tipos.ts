@@ -10,6 +10,7 @@ import type {
   FichaInput,
   OrcamentoAdminDetalhe,
   OrcamentoObraFichaDetalhe,
+  SugestaoPagamento,
 } from '../../lib/api';
 import type { Urgencia } from '../../schemas';
 import { buttonVariants } from '../ui/button';
@@ -69,6 +70,10 @@ export interface LinhaForm {
   moValorHora: number | null;
   moPessoas: number | null;
   moHoras: number | null;
+  /** Desconto % do bloco de materiais (0 a 100); null = 0 (sem desconto). */
+  materiaisDescontoPct?: number | null;
+  /** Desconto % do bloco de EPIs (0 a 100); null = 0 (sem desconto). */
+  episDescontoPct?: number | null;
   materiais: MaterialLinhaForm[];
   epis: EpiLinhaForm[];
 }
@@ -110,6 +115,8 @@ export interface WizardState {
   ficha: FichaInput;
   /** Fotos de referência (data URL WebP nova ou `/uploads/...` já salvo). */
   imagens: string[];
+  /** Formas de pagamento sugeridas ao cliente (máx. 5; passo 2, card 5). */
+  sugestoesPagamento: SugestaoPagamento[];
 }
 
 export type AtualizarEstado = (fn: (s: WizardState) => WizardState) => void;
@@ -208,6 +215,7 @@ export function estadoInicialWizard(
     despesas: [],
     ficha: {},
     imagens: [],
+    sugestoesPagamento: [],
   };
   return parcial ? { ...base, ...parcial } : base;
 }
@@ -434,6 +442,9 @@ export function montarInput(state: WizardState): CriarOrcamentoInput {
         moPessoas:
           l.moPessoas != null && l.moPessoas >= 1 ? l.moPessoas : null,
         moHoras: l.moHoras,
+        // desconto % do bloco (0 a 100); null vira 0 (sem desconto)
+        materiaisDescontoPct: l.materiaisDescontoPct ?? 0,
+        episDescontoPct: l.episDescontoPct ?? 0,
         // material/EPI com quantidade 0 não tem custo e o servidor recusa:
         // fora do payload (não altera o total).
         materiais: l.materiais
@@ -453,6 +464,10 @@ export function montarInput(state: WizardState): CriarOrcamentoInput {
     })),
     despesas: state.despesas.filter(despesaCompleta).map(despesaParaInput),
     imagens: state.imagens,
+    // vazio ⇒ omitido (servidor limpa com Prisma.DbNull)
+    ...(state.sugestoesPagamento.length > 0
+      ? { sugestoesPagamento: state.sugestoesPagamento }
+      : {}),
   };
   if (temFicha(state.ficha)) input.ficha = montarFicha(state.ficha);
   return input;
@@ -489,6 +504,7 @@ export function subtotalLinha(l: LinhaForm): number {
       quantidade: e.quantidade,
       custoUnitario: e.custoUnitario ?? 0,
     })),
+    { materiais: l.materiaisDescontoPct, epis: l.episDescontoPct },
   );
 }
 
@@ -506,6 +522,8 @@ function linhasCalculo(a: AtividadeForm) {
       quantidade: e.quantidade,
       custoUnitario: e.custoUnitario ?? 0,
     })),
+    materiaisDescontoPct: l.materiaisDescontoPct,
+    episDescontoPct: l.episDescontoPct,
   }));
 }
 
@@ -589,6 +607,8 @@ export function estadoDeEdicao(
       moValorHora: numero(row.moValorHora),
       moPessoas: row.moPessoas,
       moHoras: numero(row.moHoras),
+      materiaisDescontoPct: numero(row.materiaisDescontoPct) ?? 0,
+      episDescontoPct: numero(row.episDescontoPct) ?? 0,
       materiais: (row.materiais ?? []).map((m) => ({
         materialId: m.materialId,
         nome:
@@ -631,6 +651,7 @@ export function estadoDeEdicao(
     imagens: [...(det.imagens ?? [])]
       .sort((a, b) => a.ordem - b.ordem)
       .map((i) => i.url),
+    sugestoesPagamento: det.sugestoesPagamento ?? [],
     ficha: hydrataFicha(det.ficha),
   });
 }

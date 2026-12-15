@@ -114,6 +114,9 @@ export default function PortalOrcamentoDetalhePage() {
   }
 
   const estadoPagamento = estadoPreferencia(pagamento);
+  // Restrição do aceite (spec 3.6): havendo sugestões, o cliente só aprova
+  // escolhendo entre elas — nunca "aprovar sem pagamento".
+  const temSugestoes = (orcamento?.sugestoesPagamento?.length ?? 0) > 0;
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
@@ -273,6 +276,7 @@ export default function PortalOrcamentoDetalhePage() {
                   valorTotal={Number(orcamento.valorTotal)}
                   valor={pagamento}
                   onChange={setPagamento}
+                  sugestoes={orcamento.sugestoesPagamento ?? undefined}
                 />
                 <div className="flex items-center justify-end gap-2">
                   <Button
@@ -288,7 +292,10 @@ export default function PortalOrcamentoDetalhePage() {
                     type="button"
                     size="sm"
                     disabled={
-                      processando !== null || estadoPagamento === 'parcial'
+                      processando !== null ||
+                      (temSugestoes
+                        ? estadoPagamento !== 'valido'
+                        : estadoPagamento === 'parcial')
                     }
                     onClick={() =>
                       handleAprovar(
@@ -304,14 +311,36 @@ export default function PortalOrcamentoDetalhePage() {
                   >
                     {processando === 'aprovar'
                       ? 'Aprovando...'
-                      : estadoPagamento === 'vazio'
-                        ? 'Aprovar sem pagamento'
-                        : 'Confirmar aprovação'}
+                      : temSugestoes || estadoPagamento !== 'vazio'
+                        ? 'Confirmar aprovação'
+                        : 'Aprovar sem pagamento'}
                   </Button>
                 </div>
               </CardContent>
             </Card>
           )}
+
+          {orcamento.sugestoesPagamento &&
+            orcamento.sugestoesPagamento.length > 0 && (
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-normal text-muted-foreground">
+                    Formas de pagamento sugeridas
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ul className="flex list-disc flex-col gap-1 pl-4 text-sm">
+                    {orcamento.sugestoesPagamento.map((sg, i) => (
+                      <li key={i}>
+                        {rotuloFormaPagamento(sg.forma)} —{' '}
+                        {sg.parcelas === 1 ? 'à vista' : `até ${sg.parcelas}x`}
+                        {sg.observacao ? ` — ${sg.observacao}` : ''}
+                      </li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            )}
 
           <Card>
             <CardHeader className="pb-2">

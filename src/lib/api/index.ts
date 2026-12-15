@@ -264,6 +264,7 @@ export type {
   FichaInput,
   AreaUnidade,
   FormaPagamento,
+  SugestaoPagamento,
   PagamentoAprovacaoInput,
   OrcamentoAdminItem,
   OrcamentoAdminDetalhe,

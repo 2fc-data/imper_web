@@ -16,6 +16,7 @@ import {
   adicionarLinha,
   atualizarLinha,
   btnPrimarioClasses,
+  btnPerigoClasses,
   btnSecundarioClasses,
   cascataVazia,
   cardClasses,
@@ -37,7 +38,19 @@ import {
   type ValorCascata,
   type WizardState,
 } from './tipos';
-import type { CategoriaDespesaAdicional } from '../../lib/api';
+import {
+  FORMAS_PAGAMENTO,
+  ehFormaAVista,
+  type SugestaoPagamento,
+} from './pagamento-aprovacao';
+import {
+  round2,
+  valorComDesconto,
+} from '../../lib/orcamento-calculo';
+import type {
+  CategoriaDespesaAdicional,
+  FormaPagamento,
+} from '../../lib/api';
 
 interface Props {
   state: WizardState;
@@ -45,6 +58,45 @@ interface Props {
   onSalvar?: () => Promise<void> | void;
   salvando?: boolean;
   erroGlobal?: string | null;
+  /** false = orçamento enviado: sugestões em somente leitura (decisão 4). */
+  podeSugerirPagamento?: boolean;
+}
+
+/** Limita o desconto % digitado ao intervalo 0..100 (o Zod valida no envio). */
+function clampPct(n: number): number {
+  return Math.min(100, Math.max(0, n));
+}
+
+/**
+ * Subtotal do bloco (Produtos/EPIs) com desconto explícito:
+ * sem desconto → "Total: R$ 100,00"; com desconto →
+ * "Total: R$ 100,00 − R$ 10,00 (10%) = R$ 90,00".
+ */
+export function SubtotalBlocoDesconto({
+  bruto,
+  descontoPct,
+}: {
+  bruto: number;
+  descontoPct: number | null | undefined;
+}) {
+  const pct = descontoPct ?? 0;
+  if (pct <= 0) {
+    return (
+      <div className="mt-2 text-xs text-muted-foreground">
+        Total: <span className="font-semibold text-foreground">{brl(bruto)}</span>
+      </div>
+    );
+  }
+  const liquido = valorComDesconto(bruto, pct);
+  const desconto = round2(bruto - liquido);
+  const pctFmt = String(pct).replace('.', ',');
+  return (
+    <div className="mt-2 text-xs text-muted-foreground">
+      Total: <span className="font-semibold text-foreground">{brl(bruto)}</span>{' '}
+      − {brl(desconto)} ({pctFmt}%) ={' '}
+      <span className="font-semibold text-foreground">{brl(liquido)}</span>
+    </div>
+  );
 }
 
 /**
@@ -71,7 +123,14 @@ interface Props {
  */
 const MAX_IMAGENS = 4;
 
-export function PassoCobertura({ state, set, onSalvar, salvando, erroGlobal }: Props) {
+export function PassoCobertura({
+  state,
+  set,
+  onSalvar,
+  salvando,
+  erroGlobal,
+  podeSugerirPagamento = true,
+}: Props) {
   const [cascata, setCascata] = useState<ValorCascata>(() => ({
     ...cascataVazia(),
     subServicoId: state.servicoMarketingId ?? null,
@@ -400,6 +459,20 @@ export function PassoCobertura({ state, set, onSalvar, salvando, erroGlobal }: P
     }));
     setDescricao('');
   };
+
+  function atualizarSugestao(i: number, patch: Partial<SugestaoPagamento>) {
+    set((s) => ({
+      ...s,
+      sugestoesPagamento: s.sugestoesPagamento.map((sg, j) =>
+        j === i ? { ...sg, ...patch } : sg,
+      ),
+    }));
+  }
+
+  /** Trocar para forma à vista força 1 parcela. */
+  function travarParcelas(forma: FormaPagamento, parcelas: number) {
+    return ehFormaAVista(forma) ? { parcelas: 1 } : { parcelas };
+  }
 
   return (
     <div className="flex flex-col gap-5">
@@ -949,27 +1022,91 @@ export function PassoCobertura({ state, set, onSalvar, salvando, erroGlobal }: P
                               </section>
 
                               <section>
-                                <h4 className="mb-2 text-xs font-semibold">
-                                  Produtos
-                                </h4>
+                                <div className="mb-2 flex items-center justify-between gap-2">
+                                  <h4 className="text-xs font-semibold">
+                                    Produtos
+                                  </h4>
+                                  <label className="flex items-center gap-1">
+                                    <span className="text-[10px] text-muted-foreground">
+                                      Desconto (%)
+                                    </span>
+                                    <input
+                                      className={`${inputClasses} w-20`}
+                                      type="number"
+                                      min={0}
+                                      max={100}
+                                      step="any"
+                                      value={l.materiaisDescontoPct ?? 0}
+                                      onChange={(e) =>
+                                        editar(aIdx, lIdx, {
+                                          materiaisDescontoPct: clampPct(
+                                            numero(e.target.value) ?? 0,
+                                          ),
+                                        })
+                                      }
+                                    />
+                                  </label>
+                                </div>
                                 <MateriaisLinhaEditor
                                   materiais={l.materiais}
                                   onChange={(materiais) =>
                                     editar(aIdx, lIdx, { materiais })
                                   }
                                 />
+                                {l.materiais.length > 0 ? (
+                                  <SubtotalBlocoDesconto
+                                    bruto={l.materiais.reduce(
+                                      (a, m) =>
+                                        a + m.quantidade * (m.custoUnitario ?? 0),
+                                      0,
+                                    )}
+                                    descontoPct={l.materiaisDescontoPct}
+                                  />
+                                ) : null}
                               </section>
 
                               <section>
-                                <h4 className="mb-2 text-xs font-semibold">
-                                  EPIs
-                                </h4>
+                                <div className="mb-2 flex items-center justify-between gap-2">
+                                  <h4 className="text-xs font-semibold">
+                                    EPIs
+                                  </h4>
+                                  <label className="flex items-center gap-1">
+                                    <span className="text-[10px] text-muted-foreground">
+                                      Desconto (%)
+                                    </span>
+                                    <input
+                                      className={`${inputClasses} w-20`}
+                                      type="number"
+                                      min={0}
+                                      max={100}
+                                      step="any"
+                                      value={l.episDescontoPct ?? 0}
+                                      onChange={(e) =>
+                                        editar(aIdx, lIdx, {
+                                          episDescontoPct: clampPct(
+                                            numero(e.target.value) ?? 0,
+                                          ),
+                                        })
+                                      }
+                                    />
+                                  </label>
+                                </div>
                                 <EpisLinhaEditor
                                   epis={l.epis}
                                   onChange={(epis) =>
                                     editar(aIdx, lIdx, { epis })
                                   }
                                 />
+                                {l.epis.length > 0 ? (
+                                  <SubtotalBlocoDesconto
+                                    bruto={l.epis.reduce(
+                                      (a, e) =>
+                                        a + e.quantidade * (e.custoUnitario ?? 0),
+                                      0,
+                                    )}
+                                    descontoPct={l.episDescontoPct}
+                                  />
+                                ) : null}
                               </section>
                             </div>
                           </li>
@@ -1215,6 +1352,114 @@ export function PassoCobertura({ state, set, onSalvar, salvando, erroGlobal }: P
             <span>Total</span>
             <span>{brl(totais.total)}</span>
           </div>
+        </div>
+
+        <div className="mt-4 border-t pt-3">
+          <div className="flex items-center justify-between gap-2">
+            <h4 className="text-sm font-semibold">
+              Formas de pagamento sugeridas
+            </h4>
+            {podeSugerirPagamento && state.sugestoesPagamento.length < 5 ? (
+              <button
+                type="button"
+                className={btnSecundarioClasses}
+                onClick={() =>
+                  set((s) => ({
+                    ...s,
+                    sugestoesPagamento: [
+                      ...s.sugestoesPagamento,
+                      { forma: 'PIX', parcelas: 1, observacao: '' },
+                    ],
+                  }))
+                }
+              >
+                + Adicionar forma
+              </button>
+            ) : null}
+          </div>
+
+          {state.sugestoesPagamento.length === 0 ? (
+            <p className="mt-1 text-xs text-muted-foreground">
+              Nenhuma forma sugerida — o cliente poderá escolher livremente.
+            </p>
+          ) : (
+            <ul className="mt-2 flex flex-col gap-2">
+              {state.sugestoesPagamento.map((sg, i) => (
+                <li key={i} className="flex flex-wrap items-end gap-2">
+                  <label className="flex flex-col gap-1">
+                    <span className={labelClasses}>Forma</span>
+                    <select
+                      className={selectClasses}
+                      value={sg.forma}
+                      disabled={!podeSugerirPagamento}
+                      onChange={(e) => {
+                        const forma = e.target.value as FormaPagamento;
+                        atualizarSugestao(i, {
+                          forma,
+                          ...travarParcelas(forma, sg.parcelas),
+                        });
+                      }}
+                    >
+                      {FORMAS_PAGAMENTO.map((f) => (
+                        <option key={f.valor} value={f.valor}>
+                          {f.rotulo}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="flex flex-col gap-1">
+                    <span className={labelClasses}>Parcelas</span>
+                    <select
+                      className={selectClasses}
+                      value={sg.parcelas}
+                      disabled={!podeSugerirPagamento || ehFormaAVista(sg.forma)}
+                      onChange={(e) =>
+                        atualizarSugestao(i, { parcelas: Number(e.target.value) })
+                      }
+                    >
+                      {Array.from({ length: 12 }, (_, n) => n + 1).map((n) => (
+                        <option key={n} value={n}>
+                          {ehFormaAVista(sg.forma) ? '1x (à vista)' : `${n}x`}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="flex flex-1 flex-col gap-1">
+                    <span className={labelClasses}>Observação</span>
+                    <input
+                      className={inputClasses}
+                      maxLength={200}
+                      placeholder="5% de desconto à vista no Pix"
+                      value={sg.observacao}
+                      disabled={!podeSugerirPagamento}
+                      onChange={(e) =>
+                        atualizarSugestao(i, { observacao: e.target.value })
+                      }
+                    />
+                  </label>
+
+                  {podeSugerirPagamento ? (
+                    <button
+                      type="button"
+                      className={btnPerigoClasses}
+                      onClick={() =>
+                        set((s) => ({
+                          ...s,
+                          sugestoesPagamento: s.sugestoesPagamento.filter(
+                            (_, j) => j !== i,
+                          ),
+                        }))
+                      }
+                    >
+                      Remover
+                    </button>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </div>
     </div>

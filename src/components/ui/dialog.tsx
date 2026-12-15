@@ -52,6 +52,19 @@ export function Dialog({
   const tituloId = useId();
   const descricaoId = useId();
 
+  // Callbacks/refs do chamador ficam em refs estáveis: a maioria dos
+  // chamadores passa `onClose` inline, cuja identidade muda a cada render.
+  // Se ela fosse dependência do efeito de abertura, digitar em qualquer
+  // campo re-dispararia o efeito e roubaria o foco de volta para o
+  // `initialFocusRef` (ex.: cursor pulando para o campo Nome ao digitar
+  // no CPF/CNPJ em "Editar Usuário").
+  const onCloseRef = useRef(onClose);
+  const initialFocusRefRef = useRef(initialFocusRef);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+    initialFocusRefRef.current = initialFocusRef;
+  }, [onClose, initialFocusRef]);
+
   useEffect(() => {
     if (!open) return;
 
@@ -64,13 +77,14 @@ export function Dialog({
         painelRef.current?.querySelectorAll<HTMLElement>(SELETOR_FOCO) ?? [],
       ).filter((el) => el.offsetParent !== null && el.tabIndex !== -1);
 
-    const alvo = initialFocusRef?.current ?? focaveis()[0] ?? painelRef.current;
+    const alvo =
+      initialFocusRefRef.current?.current ?? focaveis()[0] ?? painelRef.current;
     alvo?.focus();
 
     const aoTeclar = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.stopPropagation();
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (event.key !== 'Tab') return;
@@ -101,7 +115,7 @@ export function Dialog({
       document.body.style.overflow = overflowAnterior;
       elementoAnterior?.focus?.();
     };
-  }, [open, onClose, initialFocusRef]);
+  }, [open]);
 
   if (!open) return null;
 

@@ -11,6 +11,21 @@ export const ROTULO_PAPEL: Record<string, string> = {
   SUPERVISOR_OBRAS: 'Supervisor de Obras',
 };
 
+/**
+ * Admin = papel `ADMINISTRATIVO` (legado `ADMIN`), em `papeis[]` ou no
+ * `papel` principal. Espelha `usuarioEhAdmin` da API (listas-compras/atendimentos).
+ */
+export function usuarioEhAdmin(
+  user?: { papel?: string | null; papeis?: string[] | null } | null,
+): boolean {
+  if (!user) return false;
+  const lista = [...(user.papeis ?? []), ...(user.papel ? [user.papel] : [])];
+  return lista.some((p) => {
+    const n = p.trim().toUpperCase();
+    return n === 'ADMIN' || n === 'ADMINISTRATIVO';
+  });
+}
+
 export function badgetColor(nomePapel: string) {
   switch (nomePapel) {
     case 'ADMINISTRATIVO':

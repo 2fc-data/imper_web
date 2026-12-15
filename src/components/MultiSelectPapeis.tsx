@@ -81,7 +81,7 @@ export function MultiSelectPapeis({
         onClick={alternar}
         aria-expanded={aberto}
         aria-controls={aberto ? painelId : undefined}
-        className="flex min-h-[36px] h-auto w-full min-w-[190px] flex-wrap items-center gap-1.5 rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs shadow-xs hover:border-accent transition-colors disabled:opacity-50 text-left cursor-pointer"
+        className="flex min-h-[36px] h-auto w-full min-w-0 flex-wrap items-center gap-1.5 rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs shadow-xs hover:border-accent transition-colors disabled:opacity-50 text-left cursor-pointer"
         title="Clique para gerenciar perfis"
       >
         {selecionados.length === 0 ? (
@@ -91,7 +91,7 @@ export function MultiSelectPapeis({
             {selecionados.map((p) => (
               <span
                 key={p.id}
-                className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium shadow-2xs leading-normal ${badgetColor(p.nome)}`}
+                className={`inline-flex max-w-full items-center rounded-md border px-2 py-0.5 text-xs font-medium shadow-2xs leading-normal [overflow-wrap:anywhere] ${badgetColor(p.nome)}`}
               >
                 {ROTULO_PAPEL[p.nome] ?? p.nome}
               </span>

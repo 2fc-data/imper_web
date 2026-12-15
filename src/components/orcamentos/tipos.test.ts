@@ -655,6 +655,43 @@ describe('totais', () => {
     ).toBe(105);
   });
 
+  it('subtotalLinha aplica o desconto % por bloco (MO intacta)', () => {
+    // MO 80 + mats 15×(1-10%) = 13.5 + epis 10×(1-20%) = 8 → 101.5
+    expect(
+      subtotalLinha(
+        linha({
+          moPessoas: 2,
+          moHoras: 4,
+          moValorHora: 10,
+          materiais: [
+            { materialId: 1, nome: 'x', quantidade: 2, custoUnitario: 7.5 },
+          ],
+          materiaisDescontoPct: 10,
+          epis: [
+            { epiId: 3, nome: 'Capacete', quantidade: 2, custoUnitario: 5 },
+          ],
+          episDescontoPct: 20,
+        }),
+      ),
+    ).toBe(101.5);
+  });
+
+  it('subtotalLinha com materiaisDescontoPct = 100 zera só o bloco', () => {
+    expect(
+      subtotalLinha(
+        linha({
+          moPessoas: 1,
+          moHoras: 1,
+          moValorHora: 50,
+          materiais: [
+            { materialId: 1, nome: 'x', quantidade: 2, custoUnitario: 7.5 },
+          ],
+          materiaisDescontoPct: 100,
+        }),
+      ),
+    ).toBe(50);
+  });
+
   it('EPI sem preço cadastrado conta como 0', () => {
     expect(
       subtotalLinha(
@@ -927,3 +964,117 @@ describe('mapearItensParaAtividades', () => {
   });
 });
 
+
+describe('sugestoesPagamento no wizard', () => {
+  const sugestao = { forma: 'PIX' as const, parcelas: 1, observacao: '' };
+
+  it('estadoInicialWizard começa com []', () => {
+    expect(estadoInicialWizard().sugestoesPagamento).toEqual([]);
+  });
+
+  it('montarInput omite o campo quando vazio (servidor limpa com DbNull)', () => {
+    const input = montarInput(estadoInicialWizard({ atendimentoId: 1 }));
+    expect('sugestoesPagamento' in input).toBe(false);
+  });
+
+  it('montarInput inclui quando há sugestões, preservando a ordem', () => {
+    const input = montarInput(
+      estadoInicialWizard({
+        atendimentoId: 1,
+        sugestoesPagamento: [
+          sugestao,
+          { forma: 'CARTAO_CREDITO' as const, parcelas: 6, observacao: '5%' },
+        ],
+      }),
+    );
+    expect(input.sugestoesPagamento).toEqual([
+      sugestao,
+      { forma: 'CARTAO_CREDITO', parcelas: 6, observacao: '5%' },
+    ]);
+  });
+
+  it('estadoDeEdicao hidrata do detalhe', () => {
+    const s = estadoDeEdicao(detalhe({ sugestoesPagamento: [sugestao] }));
+    expect(s.sugestoesPagamento).toEqual([sugestao]);
+  });
+
+  it('estadoDeEdicao com null vira []', () => {
+    const s = estadoDeEdicao(detalhe({ sugestoesPagamento: null }));
+    expect(s.sugestoesPagamento).toEqual([]);
+  });
+});
+
+describe('desconto % por bloco (Materiais / EPIs)', () => {
+  it('montarInput envia os pcts (e 0 quando null/ausente)', () => {
+    const estado = (parcial: Partial<LinhaForm>): WizardState =>
+      estadoInicialWizard({
+        atendimentoId: 1,
+        atividades: [
+          {
+            ...atividade(),
+            linhas: [linha(parcial)],
+          } as AtividadeForm,
+        ],
+      });
+
+    const com = montarInput(
+      estado({
+        materiaisDescontoPct: 12.5,
+        episDescontoPct: 20,
+        materiais: [{ materialId: 1, nome: 'x', quantidade: 1, custoUnitario: 10 }],
+      }),
+    ).atividades[0].linhas[0];
+    expect(com.materiaisDescontoPct).toBe(12.5);
+    expect(com.episDescontoPct).toBe(20);
+
+    const sem = montarInput(
+      estado({
+        materiaisDescontoPct: null,
+        materiais: [{ materialId: 1, nome: 'x', quantidade: 1, custoUnitario: 10 }],
+      }),
+    ).atividades[0].linhas[0];
+    expect(sem.materiaisDescontoPct).toBe(0);
+    expect(sem.episDescontoPct).toBe(0);
+  });
+
+  it('estadoDeEdicao hidrata os pcts (string/number/null → número/0)', () => {
+    const s = estadoDeEdicao(
+      detalhe({
+        atividades: [row({ materiaisDescontoPct: '10.5', episDescontoPct: 20 })],
+      }),
+    );
+    expect(s.atividades[0].linhas[0].materiaisDescontoPct).toBe(10.5);
+    expect(s.atividades[0].linhas[0].episDescontoPct).toBe(20);
+
+    const sem = estadoDeEdicao(
+      detalhe({
+        atividades: [row({ materiaisDescontoPct: null, episDescontoPct: null })],
+      }),
+    );
+    expect(sem.atividades[0].linhas[0].materiaisDescontoPct).toBe(0);
+    expect(sem.atividades[0].linhas[0].episDescontoPct).toBe(0);
+  });
+
+  it('totaisDoEstado já sai líquido com desconto', () => {
+    const estado = estadoInicialWizard({
+      atendimentoId: 1,
+      atividades: [
+        {
+          ...atividade(),
+          linhas: [
+            linha({
+              materiaisDescontoPct: 10,
+              materiais: [
+                { materialId: 1, nome: 'x', quantidade: 2, custoUnitario: 50 },
+                { materialId: 2, nome: 'y', quantidade: 1, custoUnitario: 26 },
+              ],
+            }),
+          ],
+        } as AtividadeForm,
+      ],
+    });
+    const t = totaisDoEstado(estado);
+    expect(t.valorMateriais).toBe(113.4);
+    expect(t.total).toBe(113.4);
+  });
+});

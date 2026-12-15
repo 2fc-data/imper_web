@@ -12,11 +12,27 @@ import {
   type StatusAtendimento,
 } from '../../lib/api';
 
+const STATUS_OPCOES: { value: StatusAtendimento; label: string }[] = [
+  { value: 'NOVO', label: 'Novo' },
+  { value: 'EM_ANDAMENTO', label: 'Em andamento' },
+  { value: 'ORCAMENTAMENTO', label: 'Orçamento' },
+  { value: 'CONCLUIDO', label: 'Concluído' },
+  { value: 'INATIVO', label: 'Inativo' },
+];
+
+function rotuloStatusAdmin(status: StatusAtendimento): string {
+  return STATUS_OPCOES.find((opcao) => opcao.value === status)?.label ?? status;
+}
+
+const STATUS_TERMINAIS_ADMIN: StatusAtendimento[] = ['CONCLUIDO', 'INATIVO'];
+
 interface ProcessDetailModalProps {
   item: AtendimentoItem;
   logs: AtendimentoLogItem[];
   logsLoading: boolean;
   onClose: () => void;
+  /** Admin: o badge vira um select que permite qualquer status (com confirmação nos casos sensíveis). */
+  ehAdmin?: boolean;
   onStatusChange: (id: number, status: StatusAtendimento) => Promise<void>;
   onRegistrarLog: (id: number, descricao: string) => Promise<void>;
   onAgendarVisita?: (atendimentoId: number, dados: AgendarDados) => Promise<void>;
@@ -31,6 +47,7 @@ export function ProcessDetailModal({
   logs,
   logsLoading,
   onClose,
+  ehAdmin = false,
   onStatusChange,
   onRegistrarLog,
   onAgendarVisita,
@@ -45,7 +62,18 @@ export function ProcessDetailModal({
   const [avisoRegistro, setAvisoRegistro] = useState<string | null>(null);
   const [confirmarFinalizar, setConfirmarFinalizar] = useState(false);
   const [finalizando, setFinalizando] = useState(false);
+  // Status editável (Admin): espelha item.status, mas o modal pode ficar com
+  // o item "stale" após a troca (o parent recarrega as listas em paralelo).
+  const [statusAtual, setStatusAtual] = useState<StatusAtendimento>(item.status);
+  const [statusPendenteConfirmacao, setStatusPendenteConfirmacao] =
+    useState<StatusAtendimento | null>(null);
+  const [mudandoStatus, setMudandoStatus] = useState(false);
   const agendarRef = useRef<AgendarVisitaHandle>(null);
+
+  useEffect(() => {
+    setStatusAtual(item.status);
+    setStatusPendenteConfirmacao(null);
+  }, [item.id, item.status]);
 
   const encerravel = acaoPresente(item, 'ENCERRAR');
 
@@ -178,6 +206,7 @@ export function ProcessDetailModal({
     try {
       if (acao.status) {
         await onStatusChange(item.id, acao.status);
+        setStatusAtual(acao.status);
       } else if (acao.criarOrcamento) {
         await onCriarOrcamento?.(item.id);
       }
@@ -193,6 +222,10 @@ export function ProcessDetailModal({
       if (!finalizando) setConfirmarFinalizar(false);
       return;
     }
+    if (statusPendenteConfirmacao !== null) {
+      if (!mudandoStatus) setStatusPendenteConfirmacao(null);
+      return;
+    }
     onClose();
   };
 
@@ -205,6 +238,42 @@ export function ProcessDetailModal({
       setFinalizando(false);
       setConfirmarFinalizar(false);
     }
+  };
+
+  // Admin: casos sensíveis (encerrar ou reabrir) pedem confirmação; entre
+  // status abertos a troca aplica direto. O select é controlado por
+  // `statusAtual`, então cancelar/excluir mantém o valor anterior.
+  const ehStatusSensivel = (de: StatusAtendimento, para: StatusAtendimento) =>
+    STATUS_TERMINAIS_ADMIN.includes(para) || STATUS_TERMINAIS_ADMIN.includes(de);
+
+  const aplicarStatusAdmin = async (novoStatus: StatusAtendimento) => {
+    if (mudandoStatus) return;
+    setMudandoStatus(true);
+    try {
+      await executarAcao({
+        label: `Alterar status para ${rotuloStatusAdmin(novoStatus)}`,
+        status: novoStatus,
+        tone: 'muted',
+      });
+    } finally {
+      setMudandoStatus(false);
+    }
+  };
+
+  const handleTrocarStatusAdmin = (novoStatus: StatusAtendimento) => {
+    if (mudandoStatus || novoStatus === statusAtual) return;
+    if (ehStatusSensivel(statusAtual, novoStatus)) {
+      setStatusPendenteConfirmacao(novoStatus);
+      return;
+    }
+    void aplicarStatusAdmin(novoStatus);
+  };
+
+  const handleConfirmarMudancaStatus = async () => {
+    const novoStatus = statusPendenteConfirmacao;
+    if (novoStatus === null || mudandoStatus) return;
+    setStatusPendenteConfirmacao(null);
+    await aplicarStatusAdmin(novoStatus);
   };
 
   const formatarData = (iso: string) =>
@@ -272,10 +341,28 @@ export function ProcessDetailModal({
                 <h2 className="text-xl font-bold tracking-tight text-foreground">
                   {item.user?.nome || `Atendimento #${item.id}`}
                 </h2>
-                <StatusBadge
-                  status={item.status}
-                  labelOverride={temVisitaAgendada && item.status === 'NOVO' ? 'Visita Técnica' : undefined}
-                />
+                {ehAdmin ? (
+                  <select
+                    aria-label="Status do atendimento"
+                    value={statusAtual}
+                    disabled={mudandoStatus}
+                    onChange={(e) =>
+                      handleTrocarStatusAdmin(e.target.value as StatusAtendimento)
+                    }
+                    className="rounded-full border border-input bg-background px-2.5 py-1 text-xs font-semibold text-foreground shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-50"
+                  >
+                    {STATUS_OPCOES.map((opcao) => (
+                      <option key={opcao.value} value={opcao.value}>
+                        {opcao.label}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <StatusBadge
+                    status={item.status}
+                    labelOverride={temVisitaAgendada && item.status === 'NOVO' ? 'Visita Técnica' : undefined}
+                  />
+                )}
               </div>
               <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-2">
                 <span>ID: #{item.id}</span>
@@ -608,6 +695,26 @@ export function ProcessDetailModal({
       cancelLabel="Cancelar"
       destructive
       loading={finalizando}
+    />
+    <ConfirmDialog
+      open={statusPendenteConfirmacao !== null}
+      onClose={() => {
+        if (!mudandoStatus) setStatusPendenteConfirmacao(null);
+      }}
+      onConfirm={() => void handleConfirmarMudancaStatus()}
+      title="Alterar status do atendimento?"
+      description={
+        statusPendenteConfirmacao !== null
+          ? `Alterar o status de "${rotuloStatusAdmin(statusAtual)}" para "${rotuloStatusAdmin(statusPendenteConfirmacao)}" do atendimento #${item.id}?`
+          : undefined
+      }
+      confirmLabel="Alterar status"
+      cancelLabel="Cancelar"
+      destructive={
+        statusPendenteConfirmacao !== null &&
+        STATUS_TERMINAIS_ADMIN.includes(statusPendenteConfirmacao)
+      }
+      loading={mudandoStatus}
     />
     </>
   );

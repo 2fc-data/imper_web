@@ -1246,12 +1246,16 @@ export default function UsuariosPage({
 
       <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <caption className="pb-2 text-right text-xs text-muted-foreground">
-              <span className="font-medium text-foreground">
-                Usuários — situação:
-              </span>
-              <span className="ml-3 inline-flex items-center gap-1">
+          <table className="w-full table-fixed text-sm">
+            <colgroup>
+              <col className="w-[40%] sm:w-[32%] lg:w-[26%]" />
+              <col className="hidden w-[26%] sm:table-column lg:w-[24%]" />
+              <col className="hidden w-[13%] lg:table-column" />
+              <col className="w-[35%] sm:w-[24%] lg:w-[21%]" />
+              <col className="w-[25%] sm:w-[18%] lg:w-[16%]" />
+            </colgroup>
+            <caption className="px-3 pb-2 text-right text-xs text-muted-foreground sm:px-4">
+              <span className="inline-flex items-center gap-1">
                 <span
                   aria-hidden="true"
                   className="h-2 w-2 rounded-full bg-success"
@@ -1268,11 +1272,17 @@ export default function UsuariosPage({
             </caption>
             <thead>
               <tr className="border-b bg-muted/50 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                <th className="px-4 py-3 min-w-[30ch]">Nome</th>
-                <th className="px-4 py-3 min-w-[20ch]">E-mail</th>
-                <th className="px-4 py-3">Telefone</th>
-                <th className="px-4 py-3 min-w-[210px]">Perfil</th>
-                <th className="px-4 py-3 text-right">Situação e ações</th>
+                <th className="px-3 py-3 sm:px-4">Nome</th>
+                <th className="hidden px-3 py-3 sm:table-cell sm:px-4">
+                  E-mail
+                </th>
+                <th className="hidden px-3 py-3 lg:table-cell sm:px-4">
+                  Telefone
+                </th>
+                <th className="px-3 py-3 sm:px-4">Perfil</th>
+                <th className="px-3 py-3 text-right sm:px-4">
+                  Situação e ações
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -1292,18 +1302,22 @@ export default function UsuariosPage({
                       key={u.id}
                       className="border-b last:border-b-0 hover:bg-muted/30 transition-colors"
                     >
-                      <td className="px-4 py-3 font-medium min-w-[30ch]">
-                        {u.nome}
+                      <td className="px-3 py-3 font-medium sm:px-4">
+                        <div className="truncate" title={u.nome}>
+                          {u.nome}
+                        </div>
                       </td>
-                      <td className="px-4 py-3 text-muted-foreground min-w-[20ch]">
-                        {u.email}
+                      <td className="hidden px-3 py-3 text-muted-foreground sm:table-cell sm:px-4">
+                        <div className="truncate" title={u.email}>
+                          {u.email}
+                        </div>
                       </td>
-                      <td className="px-4 py-3 text-muted-foreground">
+                      <td className="hidden break-all px-3 py-3 leading-snug text-muted-foreground lg:table-cell sm:px-4">
                         {u.telefone ?? "—"}
                       </td>
-                      <td className="px-4 py-3 align-middle">
+                      <td className="px-3 py-3 align-middle sm:px-4">
                         {podeDefinirPerfil ? (
-                          <div className="flex flex-col gap-1.5 min-w-[200px]">
+                          <div className="flex min-w-0 flex-col gap-1.5">
                             <MultiSelectPapeis
                               papeis={papeis}
                               value={valorDe(u)}
@@ -1316,7 +1330,7 @@ export default function UsuariosPage({
                               disabled={saving === u.id}
                             />
                             {selecoes[u.id] !== undefined && (
-                              <div className="flex items-center gap-1.5 pt-0.5">
+                              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                                 <Button
                                   type="button"
                                   variant="default"
@@ -1347,11 +1361,11 @@ export default function UsuariosPage({
                             )}
                           </div>
                         ) : (
-                          <div className="flex flex-wrap gap-1.5 min-w-[190px]">
+                          <div className="flex min-w-0 flex-wrap gap-1.5">
                             {u.papeis.map((p) => (
                               <span
                                 key={p.id}
-                                className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium shadow-2xs ${badgetColor(p.nome)}`}
+                                className={`inline-flex max-w-full items-center rounded-md border px-2 py-0.5 text-xs font-medium shadow-2xs [overflow-wrap:anywhere] ${badgetColor(p.nome)}`}
                               >
                                 {ROTULO_PAPEL[p.nome] ?? p.nome}
                               </span>
@@ -1359,7 +1373,7 @@ export default function UsuariosPage({
                           </div>
                         )}
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-3 py-3 sm:px-4">
                         <div className="flex items-center justify-end gap-2">
                           <span
                             title={u.ativo ? "Ativo" : "Inativo"}
@@ -1370,7 +1384,7 @@ export default function UsuariosPage({
                             aria-label={`Ações de ${u.nome}`}
                             defaultValue=""
                             disabled={saving === u.id}
-                            className="h-7 w-[110px] rounded-md border border-input bg-background px-2 text-xs shadow-xs transition-elegant focus-gold disabled:cursor-not-allowed disabled:opacity-50"
+                            className="h-7 min-w-0 max-w-[110px] rounded-md border border-input bg-background px-1.5 text-xs shadow-xs transition-elegant focus-gold disabled:cursor-not-allowed disabled:opacity-50 sm:px-2"
                             onChange={(e) => {
                               const acao = e.currentTarget.value;
                               // Volta ao placeholder após o disparo.

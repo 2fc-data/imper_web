@@ -8,6 +8,7 @@ import {
   FORMAS_PAGAMENTO,
   hojeIso,
   type PreferenciaPagamentoFormulario,
+  type SugestaoPagamento,
 } from './pagamento-aprovacao';
 import {
   btnSecundarioClasses,
@@ -20,6 +21,13 @@ interface Props {
   valorTotal: number;
   valor: PreferenciaPagamentoFormulario;
   onChange: (valor: PreferenciaPagamentoFormulario) => void;
+  /**
+   * Sugestões do orçamento (portal): havendo alguma, o cliente escolhe
+   * apenas entre elas (aceite restritivo — decisão 2 da spec) — sem o
+   * grid livre de formas, sem o grid de 12 parcelas e sem "Limpar
+   * pagamento".
+   */
+  sugestoes?: SugestaoPagamento[];
 }
 
 const baseBotao =
@@ -28,7 +36,12 @@ const botaoAtivo = 'border-primary bg-primary/10 font-medium';
 const botaoInativo = 'border-input hover:bg-muted';
 
 /** Preferência de pagamento da aprovação (controlado; estado vive no pai). */
-export function PagamentoOrcamentoForm({ valorTotal, valor, onChange }: Props) {
+export function PagamentoOrcamentoForm({
+  valorTotal,
+  valor,
+  onChange,
+  sugestoes,
+}: Props) {
   const dataId = useId().replace(/:/g, '');
   const estado = estadoPreferencia(valor);
   const avista = valor.formaPagamento ? ehFormaAVista(valor.formaPagamento) : false;
@@ -56,6 +69,17 @@ export function PagamentoOrcamentoForm({ valorTotal, valor, onChange }: Props) {
     });
   }
 
+  /** Restrito: aceita exatamente uma sugestão (forma + parcelas sugeridas). */
+  function escolherSugestao(sg: SugestaoPagamento) {
+    onChange({
+      formaPagamento: sg.forma,
+      numeroParcelas: sg.parcelas,
+      dataPrimeiraParcela: '',
+    });
+  }
+
+  const restrito = (sugestoes?.length ?? 0) > 0;
+
   function limpar() {
     onChange({
       formaPagamento: null,
@@ -76,27 +100,57 @@ export function PagamentoOrcamentoForm({ valorTotal, valor, onChange }: Props) {
       <fieldset className="flex flex-col gap-1.5">
         <legend className={labelClasses}>Forma de pagamento</legend>
         <div className="flex flex-wrap gap-1.5">
-          {FORMAS_PAGAMENTO.map((f) => {
-            const ativa = valor.formaPagamento === f.valor;
+          {(restrito ? sugestoes! : FORMAS_PAGAMENTO).map((item) => {
+            // No modo restrito cada item é uma SugestaoPagamento; no livre, uma forma.
+            const forma = restrito
+              ? (item as SugestaoPagamento).forma
+              : (item as { valor: FormaPagamento }).valor;
+            const rotulo = restrito
+              ? FORMAS_PAGAMENTO.find((f) => f.valor === forma)?.rotulo ?? forma
+              : (item as { rotulo: string }).rotulo;
+            const observacao = restrito
+              ? (item as SugestaoPagamento).observacao
+              : '';
+            const parcelas = restrito
+              ? (item as SugestaoPagamento).parcelas
+              : 1;
+            const ativa = valor.formaPagamento === forma;
             return (
               <button
-                key={f.valor}
+                key={restrito ? `${forma}-${parcelas}` : forma}
                 type="button"
                 className={`${baseBotao} ${ativa ? botaoAtivo : botaoInativo}`}
-                onClick={() => escolherForma(f.valor)}
+                onClick={() =>
+                  restrito
+                    ? escolherSugestao(item as SugestaoPagamento)
+                    : escolherForma(forma)
+                }
               >
-                {f.rotulo}
+                {rotulo}
+                {restrito ? ` — ${parcelas}x` : ''}
+                {observacao ? ` (${observacao})` : ''}
               </button>
             );
           })}
         </div>
+        {restrito ? (
+          <p className="text-xs text-muted-foreground">
+            Escolha uma das formas de pagamento sugeridas.
+          </p>
+        ) : null}
       </fieldset>
 
       {valor.formaPagamento ? (
         <>
           <fieldset className="flex flex-col gap-1.5">
             <legend className={labelClasses}>Número de parcelas</legend>
-            {avista ? (
+            {restrito ? (
+              <span className="inline-flex w-fit rounded-lg border border-input bg-muted px-3 py-2 text-sm font-medium">
+                {avista
+                  ? '1x (à vista)'
+                  : `${valor.numeroParcelas}x (sugerido)`}
+              </span>
+            ) : avista ? (
               <span className="inline-flex w-fit rounded-lg border border-input bg-muted px-3 py-2 text-sm font-medium">
                 1x (à vista)
               </span>
@@ -166,7 +220,7 @@ export function PagamentoOrcamentoForm({ valorTotal, valor, onChange }: Props) {
         </>
       ) : null}
 
-      {estado !== 'vazio' ? (
+      {!restrito && estado !== 'vazio' ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs text-muted-foreground">{hintLimpar}</p>
           <button
