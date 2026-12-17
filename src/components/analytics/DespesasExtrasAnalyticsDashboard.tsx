@@ -198,7 +198,7 @@ export function DespesasExtrasAnalyticsDashboard({
       'Unidade',
       'Saldo Atual',
       'Mínimo',
-      'Custo Unitário (R$)',
+      'Custo (R$)',
       'Valor em Estoque (R$)',
       'Status',
     ];
@@ -399,7 +399,7 @@ export function DespesasExtrasAnalyticsDashboard({
                 : 'Custos de despesas extras distribuídos uniformemente.'
             }
             impacto="Despesas avulsas recorrentes de alto valor costumam drenar margens de contratos sem previsão em planilha orçamentária."
-            acaoRecomendada="Avaliar a integração formal dos 3 maiores itens ao escopo padrão de suprimentos ou contratação com fornecedores homologados."
+            acaoRecomendada="Avaliar a integração formal dos 3 maiores itens ao escopo padrão de suprimentos ou contratação com revendedores homologados."
             destaque={topPorValor.length > 0 ? 'info' : 'neutro'}
           />
         </div>

@@ -45,7 +45,7 @@ export interface SubcategoriaInput extends LookupInput {
   categoriaId: number;
 }
 
-export interface FornecedorItem {
+export interface RevendedorItem {
   id: number;
   nome: string;
   cnpj: string | null;
@@ -56,7 +56,7 @@ export interface FornecedorItem {
   updatedAt: string;
 }
 
-export interface FornecedorInput {
+export interface RevendedorInput {
   nome: string;
   cnpj?: string;
   telefone?: string;
@@ -66,8 +66,8 @@ export interface FornecedorInput {
 export interface EquipamentoLookups {
   categorias: LookupItem[];
   subcategorias: SubcategoriaItem[];
-  marcas: LookupItem[];
-  fornecedores: FornecedorItem[];
+  fabricantes: LookupItem[];
+  revendedores: RevendedorItem[];
   statuses: LookupItem[];
   estadosConservacao: LookupItem[];
   tiposManutencao: LookupItem[];
@@ -82,8 +82,8 @@ export async function listarLookupsEquipamentos(): Promise<EquipamentoLookups> {
 export interface EpiLookups {
   categorias: LookupItem[];
   subcategorias: SubcategoriaItem[];
-  marcas: LookupItem[];
-  fornecedores: FornecedorItem[];
+  fabricantes: LookupItem[];
+  revendedores: RevendedorItem[];
   cores: LookupItem[];
   tamanhos: LookupItem[];
   colaboradores: { id: number; nome: string }[];
@@ -97,8 +97,8 @@ export async function listarLookupsEpis(): Promise<EpiLookups> {
   const [
     categorias,
     subcategorias,
-    marcas,
-    fornecedores,
+    fabricantes,
+    revendedores,
     cores,
     tamanhos,
     colaboradores,
@@ -106,8 +106,8 @@ export async function listarLookupsEpis(): Promise<EpiLookups> {
   ] = await Promise.all([
     api.get<LookupItem[]>('/epis/lookups/categorias'),
     api.get<SubcategoriaItem[]>('/epis/lookups/subcategorias'),
-    api.get<LookupItem[]>('/epis/lookups/marcas'),
-    api.get<FornecedorItem[]>('/epis/lookups/fornecedores'),
+    api.get<LookupItem[]>('/epis/lookups/fabricantes'),
+    api.get<RevendedorItem[]>('/epis/lookups/revendedores'),
     api.get<LookupItem[]>('/epis/lookups/cores'),
     api.get<LookupItem[]>('/epis/lookups/tamanhos'),
     api.get<{ id: number; nome: string }[]>('/epis/lookups/colaboradores'),
@@ -116,8 +116,8 @@ export async function listarLookupsEpis(): Promise<EpiLookups> {
   return {
     categorias,
     subcategorias,
-    marcas,
-    fornecedores,
+    fabricantes,
+    revendedores,
     cores,
     tamanhos,
     colaboradores,
@@ -144,8 +144,8 @@ function criarLookupApi<R extends BaseLookup>(base: string) {
 export const categoriasApi = criarLookupApi<LookupItem>(
   '/equipamentos/lookups/categorias',
 );
-export const marcasApi = criarLookupApi<LookupItem>(
-  '/equipamentos/lookups/marcas',
+export const fabricantesApi = criarLookupApi<LookupItem>(
+  '/equipamentos/lookups/fabricantes',
 );
 export const statusEquipamentoApi = criarLookupApi<LookupItem>(
   '/equipamentos/lookups/status',
@@ -172,8 +172,8 @@ export const coresMaterialApi = criarLookupApi<LookupItem>(
   '/materiais/lookups/cores',
 );
 
-export const marcasMaterialApi = criarLookupApi<LookupItem>(
-  '/materiais/lookups/marcas',
+export const fabricantesMaterialApi = criarLookupApi<LookupItem>(
+  '/materiais/lookups/fabricantes',
 );
 
 export const categoriasEpiApi = criarLookupApi<LookupItem>(
@@ -184,7 +184,7 @@ export const subcategoriasEpiApi = criarLookupApi<SubcategoriaItem>(
   '/epis/lookups/subcategorias',
 );
 
-export const marcasEpiApi = criarLookupApi<LookupItem>('/epis/lookups/marcas');
+export const fabricantesEpiApi = criarLookupApi<LookupItem>('/epis/lookups/fabricantes');
 
 export const coresEpiApi = criarLookupApi<LookupItem>('/epis/lookups/cores');
 
@@ -192,8 +192,8 @@ export const tamanhosEpiApi = criarLookupApi<LookupItem>(
   '/epis/lookups/tamanhos',
 );
 
-export const fornecedoresEpiApi = criarLookupApi<FornecedorItem>(
-  '/epis/lookups/fornecedores',
+export const revendedoresEpiApi = criarLookupApi<RevendedorItem>(
+  '/epis/lookups/revendedores',
 );
 
 export const subcategoriasApi = {
@@ -213,15 +213,15 @@ export const subcategoriasApi = {
     api.del<SubcategoriaItem>(`/equipamentos/lookups/subcategorias/${id}`),
 };
 
-export const fornecedoresApi = {
-  listar: () => api.get<FornecedorItem[]>('/equipamentos/lookups/fornecedores'),
-  criar: (input: FornecedorInput) =>
-    api.post<FornecedorItem>('/equipamentos/lookups/fornecedores', input),
+export const revendedoresApi = {
+  listar: () => api.get<RevendedorItem[]>('/equipamentos/lookups/revendedores'),
+  criar: (input: RevendedorInput) =>
+    api.post<RevendedorItem>('/equipamentos/lookups/revendedores', input),
   atualizar: (
     id: number,
-    input: Partial<FornecedorInput> & { ativo?: boolean },
+    input: Partial<RevendedorInput> & { ativo?: boolean },
   ) =>
-    api.put<FornecedorItem>(`/equipamentos/lookups/fornecedores/${id}`, input),
+    api.put<RevendedorItem>(`/equipamentos/lookups/revendedores/${id}`, input),
   desativar: (id: number) =>
-    api.del<FornecedorItem>(`/equipamentos/lookups/fornecedores/${id}`),
+    api.del<RevendedorItem>(`/equipamentos/lookups/revendedores/${id}`),
 };

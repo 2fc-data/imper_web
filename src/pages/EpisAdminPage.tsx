@@ -241,10 +241,10 @@ export default function EpisAdminPage({
       totalConferido: e.totalConferido ?? 0,
       estoqueAtual:
         e.estoqueAtual ?? ((e.quantidadeMinima ?? 0) + (e.totalConferido ?? 0)),
-      marcaId: e.marcaId ?? undefined,
+      fabricanteId: e.fabricanteId ?? undefined,
       categoriaId: e.categoriaId ?? undefined,
       subcategoriaId: e.subcategoriaId ?? undefined,
-      fornecedorId: e.fornecedorId ?? undefined,
+      revendedorId: e.revendedorId ?? undefined,
       unidadeMedidaId: e.unidadeMedidaId ?? undefined,
     });
     setError(null);
@@ -272,10 +272,10 @@ export default function EpisAdminPage({
         dataValidade: fromLocalDateTime(form.dataValidade ?? ''),
         custoUnitario: form.custoUnitario,
         quantidadeMinima: form.quantidadeMinima,
-        marcaId: form.marcaId,
+        fabricanteId: form.fabricanteId,
         categoriaId: form.categoriaId,
         subcategoriaId: form.subcategoriaId,
-        fornecedorId: form.fornecedorId,
+        revendedorId: form.revendedorId,
         unidadeMedidaId: form.unidadeMedidaId,
       };
 
@@ -447,8 +447,14 @@ export default function EpisAdminPage({
                 </span>
               </div>
               <CardDescription className="text-sm">
+                {e.unidadeMedida && (
+                  <>
+                    {e.unidadeMedida.nome}
+                    {' · '}
+                  </>
+                )}
                 CA: {e.numeroCa ?? '—'}
-                {e.quantidadeMinima !== null && ` · Qtde. Mínima - Estoque: ${e.quantidadeMinima}`}
+                {e.quantidadeMinima !== null && ` · Estoque Mínimo: ${e.quantidadeMinima}`}
                 {(() => {
                   const estoqueAtual =
                     e.estoqueAtual ??
@@ -473,8 +479,8 @@ export default function EpisAdminPage({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                   <FormatoValidade value={e.dataValidade} />
-                  {e.marca && typeof e.marca === 'object' && (
-                    <span>· Marca: {e.marca.nome}</span>
+                  {e.fabricante && typeof e.fabricante === 'object' && (
+                    <span>· Fabricante: {e.fabricante.nome}</span>
                   )}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">

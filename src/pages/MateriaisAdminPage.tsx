@@ -18,7 +18,7 @@ import {
   excluirMaterial,
   listarLookupsMateriais,
   listarMateriais,
-  type FornecedorItem,
+  type RevendedorItem,
   type MaterialInput,
   type MaterialItem,
   type MaterialLookups,
@@ -29,7 +29,7 @@ import { Label } from '../components/ui/label';
 import { InputMoeda } from '../components/ui/input-moeda';
 import { selectClasses } from '../components/ui/form-classes';
 import { formatarData, formatarValor } from '../lib/datetime';
-import { cn } from '../lib/utils';
+import { cn, rotuloUnidadeMedida } from '../lib/utils';
 
 
 
@@ -57,9 +57,10 @@ function abaixoDoMinimo(m: MaterialItem): boolean {
 
 const emptyForm = {
   nome: '',
+  fabricanteId: '' as number | '',
   categoriaId: '' as number | '',
   unidadeId: '' as number | '',
-  fornecedorId: '' as number | '',
+  revendedorId: '' as number | '',
   quantidadeMinima: '',
   custoUnitario: '',
   status: 'ATIVO' as StatusMaterial,
@@ -160,8 +161,9 @@ interface MaterialFormProps {
   onSubmit: (e: FormEvent<HTMLFormElement>) => void;
   onCancel: () => void;
   unidadesMedida: UnidadeMedida[];
-  fornecedores: FornecedorItem[];
+  revendedores: RevendedorItem[];
   categorias: MaterialLookups['categorias'];
+  fabricantes: MaterialLookups['fabricantes'];
 }
 
 function MaterialForm({
@@ -173,8 +175,9 @@ function MaterialForm({
   onSubmit,
   onCancel,
   unidadesMedida,
-  fornecedores,
+  revendedores,
   categorias,
+  fabricantes,
 }: MaterialFormProps) {
   return (
     <form
@@ -182,7 +185,7 @@ function MaterialForm({
       className="rounded-xl border bg-card p-5 shadow-sm space-y-4"
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="sm:col-span-2">
+        <div>
           <Label htmlFor="nome" required>Descrição</Label>
           <input
             id="nome"
@@ -194,6 +197,27 @@ function MaterialForm({
             placeholder="Ex.: Água sanitária, Desengraxante..."
             className={inputCls}
           />
+        </div>
+        <div>
+          <Label htmlFor="fabricanteId">Fabricante</Label>
+          <select
+            id="fabricanteId"
+            value={form.fabricanteId}
+            onChange={(e) =>
+              setForm({
+                ...form,
+                fabricanteId: e.target.value ? Number(e.target.value) : '',
+              })
+            }
+            className={selectClasses}
+          >
+            <option value="">—</option>
+            {fabricantes.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.nome}
+              </option>
+            ))}
+          </select>
         </div>
         <div>
           <Label htmlFor="categoriaId">Categoria</Label>
@@ -234,26 +258,26 @@ function MaterialForm({
               .sort((a, b) => a.nome.localeCompare(b.nome))
               .map((u) => (
                 <option key={u.id} value={u.id}>
-                  {u.nome}
+                  {rotuloUnidadeMedida(u)}
                 </option>
               ))}
           </select>
         </div>
         <div>
-          <Label htmlFor="fornecedorId">Fornecedor</Label>
+          <Label htmlFor="revendedorId">Revendedor</Label>
           <select
-            id="fornecedorId"
-            value={form.fornecedorId}
+            id="revendedorId"
+            value={form.revendedorId}
             onChange={(e) =>
               setForm({
                 ...form,
-                fornecedorId: e.target.value ? Number(e.target.value) : '',
+                revendedorId: e.target.value ? Number(e.target.value) : '',
               })
             }
             className={selectClasses}
           >
-            <option value="">Sem fornecedor</option>
-            {[...(fornecedores ?? [])]
+            <option value="">Sem revendedor</option>
+            {[...(revendedores ?? [])]
               .sort((a, b) => a.nome.localeCompare(b.nome))
               .map((f) => (
                 <option key={f.id} value={f.id}>
@@ -263,7 +287,7 @@ function MaterialForm({
           </select>
         </div>
         <div>
-          <Label htmlFor="quantidadeMinima">Qtde. Mínima - Estoque</Label>
+          <Label htmlFor="quantidadeMinima">Estoque Mínimo</Label>
           <input
             id="quantidadeMinima"
             type="number"
@@ -288,7 +312,7 @@ function MaterialForm({
           />
         </div>
         <div>
-          <Label htmlFor="custoUnitario">Custo unitário (R$)</Label>
+          <Label htmlFor="custoUnitario">Custo (R$)</Label>
           <InputMoeda
             id="custoUnitario"
             value={form.custoUnitario}
@@ -358,15 +382,15 @@ export default function MateriaisAdminPage({
     carregarTodos();
     listarLookupsMateriais()
       .then(async (lk) => {
-        let f = lk.fornecedores;
+        let f = lk.revendedores;
         let u = lk.unidadesMedida;
         if (!f || f.length === 0) {
-          f = await catApi.fornecedoresApi.listar().catch(() => []);
+          f = await catApi.revendedoresApi.listar().catch(() => []);
         }
         if (!u || u.length === 0) {
           u = await catApi.unidadesMedidaApi.listar().catch(() => []);
         }
-        setLookups({ ...lk, fornecedores: f, unidadesMedida: u });
+        setLookups({ ...lk, revendedores: f, unidadesMedida: u });
       })
       .catch(() => {});
   }, [carregarTodos]);
@@ -377,7 +401,8 @@ export default function MateriaisAdminPage({
       nome: m.nome,
       categoriaId: m.categoriaId ?? '',
       unidadeId: m.unidadeId ?? '',
-      fornecedorId: m.fornecedorId ?? '',
+      revendedorId: m.revendedorId ?? '',
+      fabricanteId: m.fabricanteId ?? '',
       quantidadeMinima:
         m.quantidadeMinima === null ? '' : String(m.quantidadeMinima),
       custoUnitario:
@@ -404,7 +429,8 @@ export default function MateriaisAdminPage({
         nome: form.nome,
         categoriaId: form.categoriaId === '' ? null : Number(form.categoriaId),
         unidadeId: form.unidadeId === '' ? null : Number(form.unidadeId),
-        fornecedorId: form.fornecedorId === '' ? null : Number(form.fornecedorId),
+        revendedorId: form.revendedorId === '' ? null : Number(form.revendedorId),
+        fabricanteId: form.fabricanteId === '' ? null : Number(form.fabricanteId),
         quantidadeMinima: numOuNull(form.quantidadeMinima) ?? undefined,
         custoUnitario: numOuNull(form.custoUnitario) ?? undefined,
       };
@@ -512,8 +538,9 @@ export default function MateriaisAdminPage({
           onSubmit={handleSubmit}
           onCancel={cancelarEdicao}
           unidadesMedida={lookups?.unidadesMedida ?? []}
-          fornecedores={lookups?.fornecedores ?? []}
+          revendedores={lookups?.revendedores ?? []}
           categorias={lookups?.categorias ?? []}
+          fabricantes={lookups?.fabricantes ?? []}
         />
       </div>
     );
@@ -580,9 +607,9 @@ export default function MateriaisAdminPage({
                   </div>
                 </div>
                 <CardDescription>
-                  Unidade: {m.unidade?.nome}
+                  {m.unidade?.nome || '—'}
                   {m.quantidadeMinima !== null &&
-                    ` · Qtde. Mínima - Estoque: ${m.quantidadeMinima}`}
+                    ` · Estoque Mínimo: ${m.quantidadeMinima}`}
                   <span
                     className={
                       baixo ? 'font-semibold text-destructive' : undefined

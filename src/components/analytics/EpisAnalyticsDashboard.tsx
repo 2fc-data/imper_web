@@ -192,7 +192,7 @@ export function EpisAnalyticsDashboard({
         ? `Bloquear e segregar imediatamente em almoxarifado os ${totalVencidos} lotes com CA expirado, proibindo distribuição às equipes.`
         : `Manter a verificação mensal de certificados no portal do MTE.`,
       totalVencendo > 0
-        ? `Consultar fornecedores sobre a renovação do CA dos ${totalVencendo} modelos ou encomendar marcas substitutas homologadas.`
+        ? `Consultar revendedores sobre a renovação do CA dos ${totalVencendo} modelos ou encomendar fabricantes substitutas homologadas.`
         : `Auditar o preenchimento das fichas de entrega de EPI assinadas pelos colaboradores.`,
       `Adequar os pontos de pedido das categorias de maior desgaste (como luvas e calçados) para evitar desabastecimento em campo.`,
     ];
@@ -213,7 +213,7 @@ export function EpisAnalyticsDashboard({
       'Categoria',
       'CA',
       'Validade',
-      'Qtde. Mínima - Estoque',
+      'Estoque Mínimo',
       'Custo Unit. (R$)',
       'Valor Total (R$)',
       'Status Validade',
@@ -240,7 +240,7 @@ export function EpisAnalyticsDashboard({
   };
 
   const handleExportarPdf = () => {
-    const colunas = ['Código', 'EPI', 'Categoria', 'CA', 'Validade', 'Qtde. Mínima - Estoque', 'Valor Total'];
+    const colunas = ['Código', 'EPI', 'Categoria', 'CA', 'Validade', 'Estoque Mínimo', 'Valor Total'];
     const linhas = episFiltrados.map((e) => [
       e.codigo,
       e.nome,

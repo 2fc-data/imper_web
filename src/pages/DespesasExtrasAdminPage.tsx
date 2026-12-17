@@ -26,7 +26,7 @@ import {
   type UnidadeMedida,
 } from '../lib/api';
 import { formatarData, formatarValor } from '../lib/datetime';
-import { cn } from '../lib/utils';
+import { cn, rotuloUnidadeMedida } from '../lib/utils';
 
 
 function toNum(v: number | string | null | undefined): number {
@@ -204,7 +204,7 @@ function DespesasExtrasForm({
               .sort((a, b) => a.nome.localeCompare(b.nome))
               .map((u) => (
                 <option key={u.id} value={u.id}>
-                  {u.nome}
+                  {rotuloUnidadeMedida(u)}
                 </option>
               ))}
           </select>
@@ -212,7 +212,7 @@ function DespesasExtrasForm({
         </div>
         <div>
           <label className="mb-1 block text-sm font-medium">
-            Qtde. Mínima - Estoque
+            Estoque Mínimo
           </label>
           <input
             type="number"
@@ -239,7 +239,7 @@ function DespesasExtrasForm({
         </div>
         <div>
           <label htmlFor="custoUnitario" className="mb-1 block text-sm font-medium">
-            Custo unitário (R$)
+            Custo (R$)
           </label>
           <InputMoeda
             id="custoUnitario"
@@ -304,6 +304,7 @@ export default function DespesasExtrasAdminPage({
     null,
   );
   const [excluindo, setExcluindo] = useState<number | null>(null);
+  const [toggling, setToggling] = useState<number | null>(null);
 
   const carregarTodos = useCallback(async () => {
     setError(null);
@@ -405,6 +406,25 @@ export default function DespesasExtrasAdminPage({
     }
   }
 
+  async function handleToggleStatus(m: MaterialItem) {
+    setToggling(m.id);
+    setError(null);
+    try {
+      const atualizado = await atualizarMaterial(m.id, {
+        status: m.status === 'ATIVO' ? 'INATIVO' : 'ATIVO',
+      });
+      setItens((prev) =>
+        prev.map((x) => (x.id === atualizado.id ? atualizado : x)),
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Falha ao alterar status do item',
+      );
+    } finally {
+      setToggling(null);
+    }
+  }
+
   const filtrados = itens.filter((m) =>
     busca.trim()
       ? m.nome.toLowerCase().includes(busca.trim().toLowerCase())
@@ -502,9 +522,9 @@ export default function DespesasExtrasAdminPage({
                   </div>
                 </div>
                 <CardDescription>
-                  Unidade: {m.unidade?.nome}
+                  {m.unidade?.nome || '—'}
                   {m.quantidadeMinima !== null &&
-                    ` · Qtde. Mínima - Estoque: ${m.quantidadeMinima}`}
+                    ` · Estoque Mínimo: ${m.quantidadeMinima}`}
                   <span
                     className={
                       baixo ? 'font-semibold text-destructive' : undefined
@@ -531,6 +551,19 @@ export default function DespesasExtrasAdminPage({
                       onClick={() => comecarEdicao(m)}
                     >
                       Editar
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={toggling === m.id}
+                      onClick={() => handleToggleStatus(m)}
+                    >
+                      {toggling === m.id
+                        ? 'Salvando...'
+                        : m.status === 'ATIVO'
+                          ? 'Desativar'
+                          : 'Ativar'}
                     </Button>
                     {confirmandoExclusao === m.id ? (
                       <div className="flex items-center gap-1">

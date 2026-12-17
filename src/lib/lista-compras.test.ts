@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ListaCompraItemDto } from './api/listas-compras.js';
 import {
-  dataCompraItem, formatarData, fornecedorItem, modoDaLista, podeAprovar,
+  dataCompraItem, formatarData, revendedorItem, modoDaLista, podeAprovar,
   podeComprar, podeEditarItens, podeEnviar, progressoCompras, totalEstimado,
   totalGasto, unidadeItem, valorTotalItem, valorUnitarioItem,
 } from './lista-compras.js';
@@ -65,7 +65,7 @@ describe('totalEstimado / totalGasto', () => {
     expect(totalEstimado(itens)).toBe(10);
   });
 
-  it('devolve null quando algum item sem custo unitário', () => {
+  it('devolve null quando algum item sem Custo', () => {
     const itens = [item({ quantidade: 1, equipamento: {
       id: 1, descricao: 'Furadeira', unidadeMedida: null,
     } })];
@@ -113,12 +113,12 @@ describe('campos de compra', () => {
     expect(valorTotalItem(i)).toBe(10);
   });
 
-  it('usa o fornecedor do item e formata a data sem timezone', () => {
+  it('usa o revendedor do item e formata a data sem timezone', () => {
     const i = item({
       dataCompra: '2026-11-10T00:00:00.000Z',
-      fornecedor: { id: 2, nome: 'ACME' },
+      revendedor: { id: 2, nome: 'ACME' },
     });
-    expect(fornecedorItem(i)).toEqual({ id: 2, nome: 'ACME' });
+    expect(revendedorItem(i)).toEqual({ id: 2, nome: 'ACME' });
     expect(dataCompraItem(i)).toBe('2026-11-10T00:00:00.000Z');
     expect(formatarData(i.dataCompra)).toBe('10/11/2026');
     expect(formatarData(null)).toBe('—');

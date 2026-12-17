@@ -20,13 +20,13 @@ export interface EquipamentoItem {
   descricao: string;
   modelo: string | null;
   numeroSerie: string | null;
-  marcaId: number | null;
-  marca?: LookupItem | null;
+  fabricanteId: number | null;
+  fabricante?: LookupItem | null;
   categoriaId: number | null;
   categoria?: LookupItem | null;
   subcategoriaId: number | null;
   subcategoria?: SubcategoriaItem | null;
-  fornecedorId: number | null;
+  revendedorId: number | null;
   statusId: number;
   status?: LookupItem;
   estadoConservacaoId: number | null;
@@ -39,6 +39,8 @@ export interface EquipamentoItem {
   observacoes: string | null;
   custoUnitario?: number | string | null;
   quantidadeMinima?: number | string | null;
+  totalConferido?: number;
+  estoqueAtual?: number;
   ativo: boolean;
   createdAt: string;
   updatedAt: string;
@@ -51,10 +53,10 @@ export interface EquipamentoInput {
   descricao: string;
   modelo?: string;
   numeroSerie?: string;
-  marcaId?: number;
+  fabricanteId?: number;
   categoriaId?: number;
   subcategoriaId?: number;
-  fornecedorId?: number;
+  revendedorId?: number;
   statusId: number;
   estadoConservacaoId?: number;
   unidadeMedidaId?: number;

@@ -98,8 +98,8 @@ export function AbastecimentosAnalyticsDashboard({
         const v = a.veiculo || veiculos.find((x) => x.id === a.veiculoId);
         const matchVeiculo = v ? `${v.nome} ${v.placa}`.toLowerCase().includes(termo) : false;
         const matchMotorista = a.motorista?.nome.toLowerCase().includes(termo) ?? false;
-        const matchFornecedor = a.fornecedor?.nome.toLowerCase().includes(termo) ?? false;
-        if (!matchVeiculo && !matchMotorista && !matchFornecedor) return false;
+        const matchRevendedor = a.revendedor?.nome.toLowerCase().includes(termo) ?? false;
+        if (!matchVeiculo && !matchMotorista && !matchRevendedor) return false;
       }
 
       return true;

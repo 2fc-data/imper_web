@@ -4,7 +4,7 @@ import logoImper from '../../assets/logo_imper.webp';
 import { EMPRESA, empresaContatoLinha } from '../empresa';
 import type { ListaCompraDto } from '../api/listas-compras';
 import {
-  formatarData, fornecedorItem, MESES_CURTOS, nomeItem, totalGasto,
+  formatarData, revendedorItem, MESES_CURTOS, nomeItem, totalGasto,
   unidadeItem, valorTotalItem, valorUnitarioItem,
 } from '../lista-compras';
 
@@ -150,7 +150,7 @@ export async function gerarPdfListaCompras(
       nomeItem(item),
       fmtQtd(item.quantidade),
       unidadeItem(item),
-      fornecedorItem(item)?.nome ?? '—',
+      revendedorItem(item)?.nome ?? '—',
       unitario !== null ? `R$ ${fmt(unitario)}` : '—',
       total !== null ? `R$ ${fmt(total)}` : '—',
       formatarData(item.dataCompra),
@@ -160,7 +160,7 @@ export async function gerarPdfListaCompras(
 
   autoTable(doc, {
     startY: y,
-    head: [['Item', 'Qtd', 'Un.', 'Fornecedor', 'Valor unit.', 'Valor total', 'Data', 'Status']],
+    head: [['Item', 'Qtd', 'Un.', 'Revendedor', 'Valor unit.', 'Valor total', 'Data', 'Status']],
     body: corpo,
     styles: { fontSize: 8, cellPadding: 2 },
     headStyles: { fillColor: [40, 40, 40] },

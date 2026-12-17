@@ -441,7 +441,7 @@ export default function VeiculosAdminPage({ view, onViewChange }: Props) {
               <Label htmlFor="fabricanteId">Fabricante</Label>
               <select id="fabricanteId" value={form.fabricanteId || ''} onChange={(e) => setForm({ ...form, fabricanteId: e.target.value ? Number(e.target.value) : undefined })} className={selectClasses}>
                 <option value="">Sem fabricante</option>
-                {[...(lookups?.marcas ?? [])]
+                {[...(lookups?.fabricantes ?? [])]
                   .filter((m) => m.ativo)
                   .sort((a, b) => a.nome.localeCompare(b.nome))
                   .map((m) => (

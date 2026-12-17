@@ -614,7 +614,7 @@ export function ProcessDetailModal({
 
             <AgendarVisita
               ref={agendarRef}
-              disabled={salvando}
+              disabled={salvando || statusAtual === 'CONCLUIDO'}
               modoReagendar={temVisitaAgendada}
               onAgendarChange={setAgendarSelecionado}
               onOpcaoChange={(opcao) => {

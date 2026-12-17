@@ -5,6 +5,7 @@ import {
   catalogos as catApi,
   type VisitaItemVocabulario,
 } from '../../lib/api';
+import { rotuloUnidadeMedida } from '../../lib/utils';
 import { CascataVocabulario } from '../orcamentos/CascataVocabulario';
 import {
   btnPrimarioClasses,
@@ -173,7 +174,7 @@ export function GestorItensVocabulario({
                 <option value="">Selecione...</option>
                 {unidades.map((u) => (
                   <option key={u.id} value={u.id}>
-                    {u.nome}
+                    {rotuloUnidadeMedida(u)}
                   </option>
                 ))}
               </select>

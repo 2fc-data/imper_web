@@ -181,7 +181,7 @@ export function PecasServicosAnalyticsSection({
                 ? `'${topPeca.descricao}' lidera com ${topPeca.quantidade} registro(s) em ${topPeca.ordens} ordem(ns), somando ${formatarMoeda(topPeca.valorTotal)}.`
                 : 'Nenhuma peça detalhada foi registrada no período.'
             }
-            impacto="Peças repetidas indicam desgaste crônico, falha de fornecedor ou necessidade de revisão do plano preventivo."
+            impacto="Peças repetidas indicam desgaste crônico, falha de revendedor ou necessidade de revisão do plano preventivo."
             acaoRecomendada="Cruzar as peças líderes com o histórico de falhas e avaliar compra recorrente negociada ou substituição do componente."
             destaque={topPeca ? 'alerta' : 'neutro'}
           />
@@ -332,7 +332,7 @@ export function PecasServicosAnalyticsSection({
                 : 'Nenhum serviço descrito foi registrado no período.'
             }
             impacto="Descrições muito específicas ou repetidas revelam baixa padronização e dificultam a comparação de custos entre oficinas."
-            acaoRecomendada="Criar catálogo de serviços padronizados e vincular os itens mais recorrentes a pacotes de preço com fornecedores."
+            acaoRecomendada="Criar catálogo de serviços padronizados e vincular os itens mais recorrentes a pacotes de preço com revendedores."
             destaque="info"
           />
         </div>

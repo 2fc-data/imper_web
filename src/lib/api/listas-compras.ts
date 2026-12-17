@@ -9,11 +9,11 @@ export interface OpcaoCatalogo {
   unidade: string | null;
   saldo: number | string | null;
   custoUnitario: number | string | null;
-  fornecedorId?: number | null;
+  revendedorId?: number | null;
   numeroPatrimonio?: string | null;
 }
 
-export interface FornecedorResumoDto {
+export interface RevendedorResumoDto {
   id: number;
   nome: string;
 }
@@ -34,8 +34,8 @@ export interface ListaCompraItemDto {
   valorUnitario: number | string | null;
   custoReal: number | string | null;
   dataCompra: string | null;
-  fornecedorId?: number | null;
-  fornecedor?: FornecedorResumoDto | null;
+  revendedorId?: number | null;
+  revendedor?: RevendedorResumoDto | null;
   formaPagamento?: FormaPagamento | null;
   metodoPagamento?: MetodoPagamento | null;
   automatico?: boolean;
@@ -45,8 +45,8 @@ export interface ListaCompraItemDto {
   material?: {
     id: number; nome: string;
     custoUnitario?: number | string | null;
-    fornecedorId?: number | null;
-    fornecedor?: FornecedorResumoDto | null;
+    revendedorId?: number | null;
+    revendedor?: RevendedorResumoDto | null;
     unidade?: { nome: string } | null;
     saldo?: { saldo: number | string } | null;
   } | null;
@@ -55,14 +55,14 @@ export interface ListaCompraItemDto {
     unidadeMedida?: { nome: string } | null;
     quantidade?: number | string;
     custoUnitario?: number | string | null;
-    fornecedorId?: number | null;
-    fornecedor?: FornecedorResumoDto | null;
+    revendedorId?: number | null;
+    revendedor?: RevendedorResumoDto | null;
   } | null;
   equipamento?: {
     id: number; descricao: string;
     unidadeMedida?: { nome: string } | null;
-    fornecedorId?: number | null;
-    fornecedor?: FornecedorResumoDto | null;
+    revendedorId?: number | null;
+    revendedor?: RevendedorResumoDto | null;
   } | null;
   adicionadoPor?: { id: number; nome: string } | null;
   compradoPor?: { id: number; nome: string } | null;
@@ -122,14 +122,14 @@ export async function obterListaComprasPorId(
 export interface ItemCompraInput {
   itemId: number;
   quantidade: number;
-  fornecedorId?: number | null;
+  revendedorId?: number | null;
   valorUnitario?: number | null;
   dataCompra?: string | null;
 }
 
 export interface ComprarItemInput {
   custoReal?: number;
-  fornecedorId?: number | null;
+  revendedorId?: number | null;
   valorUnitario?: number | null;
   dataCompra?: string | null;
   formaPagamento?: FormaPagamento | null;

@@ -187,7 +187,7 @@ export function MateriaisAnalyticsDashboard({
       'Unidade',
       'Saldo Atual',
       'Qtd Mínima',
-      'Custo Unitário (R$)',
+      'Custo (R$)',
       'Valor em Estoque (R$)',
       'Status',
     ];
@@ -391,7 +391,7 @@ export function MateriaisAnalyticsDashboard({
                 : 'Capital diluído sem concentração expressiva em um único item.'
             }
             impacto="A alta concentração de valor em poucos itens exige acurácia rigorosa no controle físico para mitigar riscos de avarias ou perdas financeiras."
-            acaoRecomendada="Negociar prazos de entrega escalonados com fornecedores chave para reduzir o capital parado em almoxarifado."
+            acaoRecomendada="Negociar prazos de entrega escalonados com revendedores chave para reduzir o capital parado em almoxarifado."
             destaque={topPorValor.length > 0 ? 'info' : 'neutro'}
           />
         </div>
@@ -447,7 +447,7 @@ export function MateriaisAnalyticsDashboard({
                 ? `A categoria '${dadosPorCategoria[0].name}' concentra a maior parcela dos recursos alocados em materiais.`
                 : 'Distribuição homogênea entre categorias.'
             }
-            impacto="Grupos com alta representatividade demandam políticas de compras centralizadas e homologação de múltiplos fornecedores."
+            impacto="Grupos com alta representatividade demandam políticas de compras centralizadas e homologação de múltiplos revendedores."
             acaoRecomendada="Fixar orçamentos tetos por categoria e auditar periodicamente o consumo dos insumos de maior peso."
             destaque={dadosPorCategoria.length > 0 ? 'info' : 'neutro'}
           />
@@ -494,7 +494,7 @@ export function MateriaisAnalyticsDashboard({
             }
             acaoRecomendada={
               totalAbaixoMinimo > 0
-                ? 'Gerar lista de compras imediatamente e disparar cotações com os fornecedores padrão.'
+                ? 'Gerar lista de compras imediatamente e disparar cotações com os revendedores padrão.'
                 : 'Manter a parametrização dos pontos de pedido alinhada com as metas dos próximos contratos.'
             }
             destaque={totalAbaixoMinimo > 0 ? 'alerta' : 'sucesso'}
