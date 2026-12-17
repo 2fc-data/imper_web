@@ -5,7 +5,7 @@ import type {
   StatusMaterial,
   UnidadeMedida,
 } from '../../schemas/index.js';
-import type { LookupItem, SubcategoriaItem, FornecedorItem } from './lookups.js';
+import type { LookupItem, SubcategoriaItem, RevendedorItem } from './lookups.js';
 
 export interface TipoDespesa {
   id: number;
@@ -59,8 +59,10 @@ export interface MaterialItem {
   obra?: ObraLookupItem | null;
   unidadeId: number | null;
   unidade?: UnidadeMedida;
-  fornecedorId?: number | null;
-  fornecedor?: FornecedorItem | null;
+  revendedorId?: number | null;
+  revendedor?: RevendedorItem | null;
+  fabricanteId?: number | null;
+  fabricante?: LookupItem | null;
   quantidadeMinima: number | null;
   custoUnitario: number | string | null;
   status: StatusMaterial;
@@ -77,7 +79,8 @@ export interface MaterialInput {
   tipo?: TipoMaterial;
   categoriaId?: number | null;
   unidadeId?: number | null;
-  fornecedorId?: number | null;
+  revendedorId?: number | null;
+  fabricanteId?: number | null;
   tipoDespesaId?: number | null;
   obraId?: number | null;
   quantidadeMinima?: number | null;
@@ -87,12 +90,12 @@ export interface MaterialInput {
 export interface MaterialLookups {
   categorias: LookupItem[];
   subcategorias: SubcategoriaItem[];
-  marcas: LookupItem[];
+  fabricantes: LookupItem[];
   cores: LookupItem[];
   unidadesMedida: UnidadeMedida[];
   tiposDespesas?: TipoDespesa[];
   obras?: ObraLookupItem[];
-  fornecedores?: FornecedorItem[];
+  revendedores?: RevendedorItem[];
   statuses?: LookupItem[];
   estadosConservacao?: LookupItem[];
   tiposManutencao?: LookupItem[];

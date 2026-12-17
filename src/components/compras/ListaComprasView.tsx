@@ -30,7 +30,7 @@ import { brl } from '../../lib/format';
 import {
   dataCompraItem,
   formatarData,
-  fornecedorItem,
+  revendedorItem,
   MESES_CURTOS,
   modoDaLista,
   nomeItem,
@@ -60,13 +60,13 @@ import { selectCompactClasses as selectClasses } from '../ui/form-classes';
 type RascunhoItem = {
   itemId: number;
   quantidade: number;
-  fornecedorId: number | null;
+  revendedorId: number | null;
   valorUnitario: number | null;
   dataCompra: string | null;
 };
 
 type EdicaoCompra = {
-  fornecedorId: string;
+  revendedorId: string;
   valorUnitario: string;
   dataCompra: string;
   formaPagamento: string;
@@ -132,7 +132,7 @@ function itensParaRascunho(lista: ListaCompraDto | null): RascunhoItem[] {
     .map((item) => ({
       itemId: idDaEntidade(item),
       quantidade: Number(item.quantidade),
-      fornecedorId: item.fornecedorId ?? fornecedorItem(item)?.id ?? null,
+      revendedorId: item.revendedorId ?? revendedorItem(item)?.id ?? null,
       valorUnitario: valorUnitarioItem(item),
       dataCompra: dataCompraItem(item),
     }))
@@ -184,7 +184,7 @@ async function carregarCatalogo(tipo: TipoListaCompra): Promise<OpcaoCatalogo[]>
         unidade: null,
         saldo: null,
         custoUnitario: null,
-        fornecedorId: e.fornecedorId ?? null,
+        revendedorId: e.revendedorId ?? null,
       });
     }
     return opcoes;
@@ -197,7 +197,7 @@ async function carregarCatalogo(tipo: TipoListaCompra): Promise<OpcaoCatalogo[]>
         unidade: e.unidadeMedida?.nome ?? null,
         saldo: e.quantidade,
         custoUnitario: e.custoUnitario ?? null,
-        fornecedorId: e.fornecedorId ?? null,
+        revendedorId: e.revendedorId ?? null,
         numeroPatrimonio: e.numeroPatrimonio ?? null,
       })
     : (m: any) => ({
@@ -206,7 +206,7 @@ async function carregarCatalogo(tipo: TipoListaCompra): Promise<OpcaoCatalogo[]>
         unidade: m.unidade?.nome ?? null,
         saldo: m.saldo?.saldo ?? null,
         custoUnitario: m.custoUnitario ?? null,
-        fornecedorId: m.fornecedorId ?? null,
+        revendedorId: m.revendedorId ?? null,
       });
   const maped = filtrados.map(mapItem);
   // Remove duplicates by id, keeping first occurrence
@@ -247,14 +247,14 @@ export function ListaComprasView({
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
-  const [fornecedores, setFornecedores] = useState<
+  const [revendedores, setRevendedores] = useState<
     { id: number; nome: string }[]
   >([]);
   const [compras, setCompras] = useState<Record<number, EdicaoCompra>>({});
 
   const [selItemId, setSelItemId] = useState<number | ''>('');
   const [selQtd, setSelQtd] = useState('1');
-  const [selFornecedorId, setSelFornecedorId] = useState<number | ''>('');
+  const [selRevendedorId, setSelRevendedorId] = useState<number | ''>('');
   const [selValorUnitario, setSelValorUnitario] = useState('');
   const [selDataCompra, setSelDataCompra] = useState(hoje);
   const [novoItemAberto, setNovoItemAberto] = useState(false);
@@ -270,7 +270,7 @@ export function ListaComprasView({
 
   const [novoItemId, setNovoItemId] = useState<number | ''>('');
   const [novoItemQtd, setNovoItemQtd] = useState('1');
-  const [novoItemFornecedorId, setNovoItemFornecedorId] = useState<number | ''>('');
+  const [novoItemRevendedorId, setNovoItemRevendedorId] = useState<number | ''>('');
   const [novoItemValor, setNovoItemValor] = useState('');
   const [novoItemData, setNovoItemData] = useState(hoje);
 
@@ -368,14 +368,14 @@ export function ListaComprasView({
   useEffect(() => {
     let cancelado = false;
     async function carregar() {
-      const doTipo = await catalogos.fornecedoresApi.listar(tipo);
+      const doTipo = await catalogos.revendedoresApi.listar(tipo);
       let ativos = doTipo.filter((f) => f.ativo);
       if (ativos.length === 0) {
-        const todos = await catalogos.fornecedoresApi.listar();
+        const todos = await catalogos.revendedoresApi.listar();
         ativos = todos.filter((f) => f.ativo);
       }
       if (cancelado) return;
-      setFornecedores(ativos.map((f) => ({ id: f.id, nome: f.nome })));
+      setRevendedores(ativos.map((f) => ({ id: f.id, nome: f.nome })));
     }
     carregar().catch((e: unknown) => {
       if (!cancelado) setErro(mensagemErro(e));
@@ -443,7 +443,7 @@ export function ListaComprasView({
   function selecionarItemDoCatalogo(valor: number | '') {
     setSelItemId(valor);
     const op = opcoes.find((o) => o.id === valor);
-    setSelFornecedorId(op?.fornecedorId ?? '');
+    setSelRevendedorId(op?.revendedorId ?? '');
     setSelValorUnitario(op?.custoUnitario != null ? String(op.custoUnitario) : '');
     setSelDataCompra(hoje());
   }
@@ -462,7 +462,7 @@ export function ListaComprasView({
       setErro('Quantidade inválida.');
       return;
     }
-    const fornecedorId = selFornecedorId === '' ? null : selFornecedorId;
+    const revendedorId = selRevendedorId === '' ? null : selRevendedorId;
     const valorUnitario = numero(selValorUnitario);
     const dataCompra = selDataCompra || null;
     setRascunho((atual) => {
@@ -473,7 +473,7 @@ export function ListaComprasView({
             ? {
                 ...r,
                 quantidade: r.quantidade + qtd,
-                fornecedorId,
+                revendedorId,
                 valorUnitario,
                 dataCompra,
               }
@@ -482,12 +482,12 @@ export function ListaComprasView({
       }
       return [
         ...atual,
-        { itemId: selItemId, quantidade: qtd, fornecedorId, valorUnitario, dataCompra },
+        { itemId: selItemId, quantidade: qtd, revendedorId, valorUnitario, dataCompra },
       ];
     });
     setSelItemId('');
     setSelQtd('1');
-    setSelFornecedorId('');
+    setSelRevendedorId('');
     setSelValorUnitario('');
     setSelDataCompra(hoje());
     setErro(null);
@@ -502,8 +502,8 @@ export function ListaComprasView({
   function edicaoCompra(item: ListaCompraItemDto): EdicaoCompra {
     return (
       compras[item.id] ?? {
-        fornecedorId: String(
-          item.fornecedorId ?? fornecedorItem(item)?.id ?? '',
+        revendedorId: String(
+          item.revendedorId ?? revendedorItem(item)?.id ?? '',
         ),
         valorUnitario:
           item.valorUnitario != null
@@ -529,7 +529,7 @@ export function ListaComprasView({
     const item = lista?.itens.find((i) => i.id === itemId);
     if (!item)
       return {
-        fornecedorId: '',
+        revendedorId: '',
         valorUnitario: '',
         dataCompra: hoje(),
         formaPagamento: '',
@@ -641,8 +641,8 @@ export function ListaComprasView({
         {
           itemId: novoItemId,
           quantidade: (atual?.quantidade ?? 0) + qtd,
-          fornecedorId:
-            novoItemFornecedorId === '' ? (atual?.fornecedorId ?? null) : novoItemFornecedorId,
+          revendedorId:
+            novoItemRevendedorId === '' ? (atual?.revendedorId ?? null) : novoItemRevendedorId,
           valorUnitario: numero(novoItemValor) ?? atual?.valorUnitario ?? null,
           dataCompra: novoItemData || atual?.dataCompra || null,
         },
@@ -662,7 +662,7 @@ export function ListaComprasView({
       setNovoItemAberto(false);
       setNovoItemId('');
       setNovoItemQtd('1');
-      setNovoItemFornecedorId('');
+      setNovoItemRevendedorId('');
       setNovoItemValor('');
       setNovoItemData(hoje());
     }
@@ -696,11 +696,11 @@ export function ListaComprasView({
         const edicao = edicaoCompra(item);
         const valorUnitario = numero(edicao.valorUnitario);
         const dataCompra = edicao.dataCompra || null;
-        const fornecedorId =
-          edicao.fornecedorId === '' ? null : Number(edicao.fornecedorId);
+        const revendedorId =
+          edicao.revendedorId === '' ? null : Number(edicao.revendedorId);
         await comprarItemListaCompras(lista.id, item.id, {
           valorUnitario: valorUnitario ?? undefined,
-          fornecedorId,
+          revendedorId,
           dataCompra,
           formaPagamento: (edicao.formaPagamento || null) as FormaPagamento | null,
           metodoPagamento: (edicao.metodoPagamento || null) as MetodoPagamento | null,
@@ -737,7 +737,7 @@ export function ListaComprasView({
                 <th className="px-3 py-2 text-right">Saldo</th>
               )}
               <th className="px-3 py-2 text-right">Qtd</th>
-              <th className="px-3 py-2">Fornecedor</th>
+              <th className="px-3 py-2">Revendedor</th>
               <th className="px-3 py-2 text-right">Valor unit.</th>
               <th className="px-3 py-2 text-right">Valor total</th>
               <th className="px-3 py-2">Data</th>
@@ -798,20 +798,20 @@ export function ListaComprasView({
                   <td className="px-3 py-2">
                     {editavel ? (
                       <select
-                        value={edicao.fornecedorId}
+                        value={edicao.revendedorId}
                         onChange={(e) =>
-                          atualizarCompra(item.id, { fornecedorId: e.target.value })
+                          atualizarCompra(item.id, { revendedorId: e.target.value })
                         }
                         className={selectClasses}
                         disabled={ocupado || !acaoCompra}
                       >
                         <option value="">—</option>
-                        {fornecedores.map((f) => (
+                        {revendedores.map((f) => (
                           <option key={f.id} value={f.id}>{f.nome}</option>
                         ))}
                       </select>
                     ) : (
-                      fornecedorItem(item)?.nome ?? '—'
+                      revendedorItem(item)?.nome ?? '—'
                     )}
                   </td>
                   <td className="px-3 py-2 text-right">
@@ -992,19 +992,19 @@ export function ListaComprasView({
             />
           </div>
           <div className="space-y-1.5">
-              <Label htmlFor="item-fornecedor">Fornecedor</Label>
+              <Label htmlFor="item-revendedor">Revendedor</Label>
             <select
-              id="item-fornecedor"
-              value={selFornecedorId === '' ? '' : String(selFornecedorId)}
+              id="item-revendedor"
+              value={selRevendedorId === '' ? '' : String(selRevendedorId)}
               onChange={(e) =>
-                setSelFornecedorId(
+                setSelRevendedorId(
                   e.target.value === '' ? '' : Number(e.target.value),
                 )
               }
               className={selectClasses}
             >
               <option value="">—</option>
-              {fornecedores.map((f) => (
+              {revendedores.map((f) => (
                 <option key={f.id} value={f.id}>{f.nome}</option>
               ))}
             </select>
@@ -1046,7 +1046,7 @@ export function ListaComprasView({
               <thead>
                 <tr className="border-b bg-muted/50 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
                   <th className="px-3 py-2">Item</th>
-                  <th className="px-3 py-2">Fornecedor</th>
+                  <th className="px-3 py-2">Revendedor</th>
                   <th className="px-3 py-2 text-right">Valor unit.</th>
                   <th className="px-3 py-2 text-right">Qtd</th>
                   <th className="px-3 py-2 text-right">Valor total</th>
@@ -1062,10 +1062,10 @@ export function ListaComprasView({
                     </td>
                     <td className="px-3 py-2">
                       <select
-                        value={r.fornecedorId === null ? '' : String(r.fornecedorId)}
+                        value={r.revendedorId === null ? '' : String(r.revendedorId)}
                         onChange={(e) =>
                           atualizarRascunho(r.itemId, {
-                            fornecedorId:
+                            revendedorId:
                               e.target.value === '' ? null : Number(e.target.value),
                           })
                         }
@@ -1073,7 +1073,7 @@ export function ListaComprasView({
                         disabled={ocupado || !podeCriar}
                       >
                         <option value="">—</option>
-                        {fornecedores.map((f) => (
+                        {revendedores.map((f) => (
                           <option key={f.id} value={f.id}>{f.nome}</option>
                         ))}
                       </select>
@@ -1233,7 +1233,7 @@ export function ListaComprasView({
                   const valor = e.target.value === '' ? '' : Number(e.target.value);
                   setNovoItemId(valor);
                   const op = opcoes.find((o) => o.id === valor);
-                  setNovoItemFornecedorId(op?.fornecedorId ?? '');
+                  setNovoItemRevendedorId(op?.revendedorId ?? '');
                   setNovoItemValor(
                     op?.custoUnitario != null ? String(op.custoUnitario) : '',
                   );
@@ -1264,21 +1264,21 @@ export function ListaComprasView({
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="novo-item-fornecedor">Fornecedor</Label>
+              <Label htmlFor="novo-item-revendedor">Revendedor</Label>
               <select
-                id="novo-item-fornecedor"
+                id="novo-item-revendedor"
                 value={
-                  novoItemFornecedorId === '' ? '' : String(novoItemFornecedorId)
+                  novoItemRevendedorId === '' ? '' : String(novoItemRevendedorId)
                 }
                 onChange={(e) =>
-                  setNovoItemFornecedorId(
+                  setNovoItemRevendedorId(
                     e.target.value === '' ? '' : Number(e.target.value),
                   )
                 }
                 className={selectClasses}
               >
                 <option value="">—</option>
-                {fornecedores.map((f) => (
+                {revendedores.map((f) => (
                   <option key={f.id} value={f.id}>{f.nome}</option>
                 ))}
               </select>

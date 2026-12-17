@@ -22,9 +22,9 @@ const CATALOGOS_CONFIG: {
     descricao: 'Subdivisões e detalhamento de categorias por tipo de insumo.',
   },
   {
-    recurso: 'marcas',
-    label: 'Marcas',
-    descricao: 'Fabricantes e marcas de insumos, materiais e equipamentos.',
+    recurso: 'fabricantes',
+    label: 'Fabricantes',
+    descricao: 'Fabricantes de insumos, materiais e equipamentos.',
   },
   {
     recurso: 'unidades-medida',
@@ -62,9 +62,9 @@ const CATALOGOS_CONFIG: {
     descricao: 'Tipos de despesas extras e suprimentos operacionais.',
   },
   {
-    recurso: 'fornecedores',
-    label: 'Fornecedores',
-    descricao: 'Empresas parceiras e fornecedores de insumos, EPIs e equipamentos.',
+    recurso: 'revendedores',
+    label: 'Revendedores',
+    descricao: 'Empresas parceiras e revendedores de insumos, EPIs e equipamentos.',
   },
 ];
 

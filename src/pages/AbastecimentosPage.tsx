@@ -373,7 +373,7 @@ export default function AbastecimentosPage({
                             <span> · {Number(a.kmPorLitro).toFixed(2)} km/L</span>
                           )}
                           <span> · Odômetro: {formatarKm(a.odometro)} km</span>
-                          {a.fornecedor && <span> · {a.fornecedor.nome}</span>}
+                          {a.revendedor && <span> · {a.revendedor.nome}</span>}
                           {a.motorista && <span> · Motorista: {a.motorista.nome}</span>}
                           {a.numeroCupon && <span> · Cupom: {a.numeroCupon}</span>}
                           {a.numeroSerie && <span> · Série: {a.numeroSerie}</span>}

@@ -79,14 +79,14 @@ export function valorTotalItem(item: ListaCompraItemDto): number | null {
   return unitario * toNum(item.quantidade);
 }
 
-export function fornecedorItem(
+export function revendedorItem(
   item: ListaCompraItemDto,
 ): { id: number; nome: string } | null {
   return (
-    item.fornecedor ??
-    item.material?.fornecedor ??
-    item.epi?.fornecedor ??
-    item.equipamento?.fornecedor ??
+    item.revendedor ??
+    item.material?.revendedor ??
+    item.epi?.revendedor ??
+    item.equipamento?.revendedor ??
     null
   );
 }

@@ -57,10 +57,10 @@ const emptyForm: ItemFormData = {
   descricao: '',
   modelo: undefined,
   numeroSerie: undefined,
-  marcaId: undefined,
+  fabricanteId: undefined,
   categoriaId: undefined,
   subcategoriaId: undefined,
-  fornecedorId: undefined,
+  revendedorId: undefined,
   unidadeMedidaId: undefined,
   statusId: 0,
   estadoConservacaoId: undefined,
@@ -130,10 +130,10 @@ export default function EquipamentosAdminPage({
       descricao: e.descricao,
       modelo: e.modelo ?? undefined,
       numeroSerie: e.numeroSerie ?? undefined,
-      marcaId: e.marcaId ?? undefined,
+      fabricanteId: e.fabricanteId ?? undefined,
       categoriaId: e.categoriaId ?? undefined,
       subcategoriaId: e.subcategoriaId ?? undefined,
-      fornecedorId: e.fornecedorId ?? undefined,
+      revendedorId: e.revendedorId ?? undefined,
       unidadeMedidaId: e.unidadeMedidaId ?? undefined,
       statusId: e.statusId,
       estadoConservacaoId: e.estadoConservacaoId ?? undefined,
@@ -141,6 +141,10 @@ export default function EquipamentosAdminPage({
         e.custoUnitario == null ? undefined : Number(e.custoUnitario),
       quantidadeMinima:
         e.quantidadeMinima == null ? undefined : Number(e.quantidadeMinima),
+      totalConferido: e.totalConferido ?? 0,
+      estoqueAtual:
+        e.estoqueAtual ??
+        (Number(e.quantidadeMinima) || 0) + (e.totalConferido ?? 0),
       dataGarantia: toLocalDateTime(e.dataGarantia),
       observacoes: e.observacoes ?? undefined,
     });
@@ -165,10 +169,10 @@ export default function EquipamentosAdminPage({
         descricao: form.descricao || '',
         modelo: form.modelo || undefined,
         numeroSerie: form.numeroSerie || undefined,
-        marcaId: form.marcaId,
+        fabricanteId: form.fabricanteId,
         categoriaId: form.categoriaId,
         subcategoriaId: form.subcategoriaId,
-        fornecedorId: form.fornecedorId,
+        revendedorId: form.revendedorId,
         unidadeMedidaId: form.unidadeMedidaId,
         statusId: form.statusId || 0,
         estadoConservacaoId: form.estadoConservacaoId,
@@ -338,15 +342,42 @@ export default function EquipamentosAdminPage({
                             </span>
                           </div>
                           <CardDescription className="text-sm">
+                            {e.unidadeMedida && (
+                              <>
+                                {e.unidadeMedida.nome}
+                                {' · '}
+                              </>
+                            )}
                             Patrimônio: {e.numeroPatrimonio || '—'}
                             {e.custoUnitario != null &&
                               ` · Custo: ${brl(e.custoUnitario)}`}
+                            {(() => {
+                              const estoqueAtual =
+                                e.estoqueAtual ??
+                                (Number(e.quantidadeMinima) || 0) +
+                                  (e.totalConferido ?? 0);
+                              const baixo =
+                                e.ativo &&
+                                e.quantidadeMinima != null &&
+                                estoqueAtual <= Number(e.quantidadeMinima);
+                              return (
+                                <span
+                                  className={
+                                    baixo
+                                      ? 'font-semibold text-destructive'
+                                      : undefined
+                                  }
+                                >
+                                  {` · Estoque Atual: ${estoqueAtual}`}
+                                </span>
+                              );
+                            })()}
                           </CardDescription>
                         </CardHeader>
                         <CardContent>
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="text-xs text-muted-foreground">
-                              {e.marca && <span>Marca: {e.marca.nome} · </span>}
+                              {e.fabricante && <span>Fabricante: {e.fabricante.nome} · </span>}
                               {e.categoria && <span>{e.categoria.nome}</span>}
                               {e.subcategoria && (
                                 <span> / {e.subcategoria.nome}</span>

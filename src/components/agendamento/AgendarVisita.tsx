@@ -166,7 +166,9 @@ export const AgendarVisita = forwardRef<AgendarVisitaHandle, AgendarVisitaProps>
                   <label
                     key={op.valor}
                     htmlFor={`${grupoId}-${op.valor}`}
-                    className="flex cursor-pointer select-none items-center gap-1.5 text-sm font-medium text-foreground"
+                    className={`flex select-none items-center gap-1.5 text-sm font-medium text-foreground ${
+                      disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
+                    }`}
                   >
                     <input
                       type="radio"

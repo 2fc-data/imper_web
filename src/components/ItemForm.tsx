@@ -8,6 +8,7 @@ import { InputMoeda } from './ui/input-moeda';
 import { selectClasses, textareaClasses } from './ui/form-classes';
 import type { PatrimoniosDisponiveis } from '../lib/api/equipamentos';
 import { obterPatrimoniosDisponiveis } from '../lib/api/equipamentos';
+import { rotuloUnidadeMedida } from '../lib/utils';
 
 export interface ItemFormData {
   codigo: string;
@@ -23,10 +24,10 @@ export interface ItemFormData {
   quantidadeMinima?: number;
   totalConferido?: number;
   estoqueAtual?: number;
-  marcaId?: number;
+  fabricanteId?: number;
   categoriaId?: number;
   subcategoriaId?: number;
-  fornecedorId?: number;
+  revendedorId?: number;
   unidadeMedidaId?: number;
   statusId?: number;
   estadoConservacaoId?: number;
@@ -299,7 +300,7 @@ export function ItemForm({
             {(isEpi || isEquipamento) && (
               <>
                 <div className="space-y-1.5">
-                  <Label htmlFor="quantidadeMinima">Qtde. Mínima - Estoque</Label>
+                  <Label htmlFor="quantidadeMinima">Estoque Mínimo</Label>
                   <Input
                     id="quantidadeMinima"
                     type="number"
@@ -313,7 +314,6 @@ export function ItemForm({
                     })}
                   />
                 </div>
-                {isEpi && (
                 <div className="space-y-1.5">
                   <Label htmlFor="estoqueAtual">Estoque Atual</Label>
                   <Input
@@ -328,13 +328,12 @@ export function ItemForm({
                     className="bg-muted cursor-not-allowed font-medium"
                   />
                 </div>
-                )}
               </>
             )}
 
             {(isEpi || isEquipamento) && (
               <div className="space-y-1.5">
-                <Label htmlFor="custoUnitario">Custo unitário (R$)</Label>
+                <Label htmlFor="custoUnitario">Custo (R$)</Label>
                 <InputMoeda
                   id="custoUnitario"
                   value={form.custoUnitario}
@@ -343,17 +342,17 @@ export function ItemForm({
               </div>
             )}
 
-            {/* Classificação: Marca, Categoria e Subcategoria */}
+            {/* Classificação: Fabricante, Categoria e Subcategoria */}
             <div className="space-y-1.5">
-              <Label htmlFor="marcaId">Marca</Label>
+              <Label htmlFor="fabricanteId">Fabricante</Label>
               <select
-                id="marcaId"
-                value={form.marcaId ?? ''}
-                onChange={(e) => setForm({ ...form, marcaId: e.target.value ? Number(e.target.value) : undefined })}
+                id="fabricanteId"
+                value={form.fabricanteId ?? ''}
+                onChange={(e) => setForm({ ...form, fabricanteId: e.target.value ? Number(e.target.value) : undefined })}
                 className={selectClasses}
               >
-                <option value="">Sem marca</option>
-                {[...(lookups?.marcas ?? [])]
+                <option value="">Sem fabricante</option>
+                {[...(lookups?.fabricantes ?? [])]
                   .sort((a, b) => a.nome.localeCompare(b.nome))
                   .map((m) => (
                     <option key={m.id} value={m.id}>{m.nome}</option>
@@ -403,20 +402,20 @@ export function ItemForm({
               </select>
             </div>
 
-            {/* Operacional: Fornecedor e Unidade de Medida */}
+            {/* Operacional: Revendedor e Unidade de Medida */}
             <div className="space-y-1.5">
-              <Label htmlFor="fornecedorId">Fornecedor</Label>
+              <Label htmlFor="revendedorId">Revendedor</Label>
               <select
-                id="fornecedorId"
-                value={form.fornecedorId ?? ''}
+                id="revendedorId"
+                value={form.revendedorId ?? ''}
                 onChange={(e) => setForm({
                   ...form,
-                  fornecedorId: e.target.value ? Number(e.target.value) : undefined,
+                  revendedorId: e.target.value ? Number(e.target.value) : undefined,
                 })}
                 className={selectClasses}
               >
-                <option value="">Sem fornecedor</option>
-                {[...(lookups?.fornecedores ?? [])]
+                <option value="">Sem revendedor</option>
+                {[...(lookups?.revendedores ?? [])]
                   .sort((a, b) => a.nome.localeCompare(b.nome))
                   .map((f) => (
                     <option key={f.id} value={f.id}>{f.nome}</option>
@@ -439,7 +438,7 @@ export function ItemForm({
                 {[...(lookups?.unidadesMedida ?? [])]
                   .sort((a, b) => a.nome.localeCompare(b.nome))
                   .map((u) => (
-                    <option key={u.id} value={u.id}>{u.nome}</option>
+                    <option key={u.id} value={u.id}>{rotuloUnidadeMedida(u)}</option>
                   ))}
               </select>
             </div>

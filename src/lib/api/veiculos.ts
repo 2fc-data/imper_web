@@ -15,8 +15,6 @@ export interface VeiculoItem {
   combustivel: string;
   odometroAtual: number;
   observacoes: string | null;
-  marcaId: number | null;
-  marca?: LookupItem | null;
   corId: number | null;
   cor?: LookupItem | null;
   tipoId: number;
@@ -41,7 +39,6 @@ export interface VeiculoInput {
   combustivel?: string;
   odometroAtual?: number;
   observacoes?: string;
-  marcaId?: number;
   corId?: number;
   tipoId: number;
   statusId: number;
@@ -83,8 +80,8 @@ export interface AbastecimentoItem {
   kmPorLitro: number | null;
   numeroCupon: string | null;
   numeroSerie: string | null;
-  fornecedorId: number | null;
-  fornecedor?: LookupItem | null;
+  revendedorId: number | null;
+  revendedor?: LookupItem | null;
   registradoPorId: number | null;
   registradoPor?: { id: number; nome: string } | null;
   motoristaId: number | null;
@@ -98,7 +95,7 @@ export interface AbastecimentoInput {
   odometro?: number;
   litros: number;
   valorTotal: number;
-  fornecedorId?: number;
+  revendedorId?: number;
   motoristaId: number;
   numeroCupon?: string | null;
   numeroSerie?: string | null;
@@ -165,7 +162,7 @@ export interface AnalisesFrota {
 export interface VeiculoLookups {
   tiposVeiculo: LookupItem[];
   statusVeiculos: LookupItem[];
-  marcas: LookupItem[];
+  fabricantes: LookupItem[];
   cores: LookupItem[];
   tiposManutencao: LookupItem[];
   responsaveis: { id: number; nome: string }[];

@@ -18,8 +18,8 @@ export const TIPOS_INSUMO_UI: { value: TipoInsumo; label: string }[] = [
 export const RECURSOS_CATALOGOS = [
   'categorias',
   'subcategorias',
-  'marcas',
-  'fornecedores',
+  'fabricantes',
+  'revendedores',
   'unidades-medida',
   'cores',
   'tamanhos',
@@ -51,7 +51,7 @@ export interface SubcategoriaItem extends CatalogoItemComTipo {
   categoria?: CatalogoItem | null;
 }
 
-export interface FornecedorItem extends CatalogoItemComTipo {
+export interface RevendedorItem extends CatalogoItemComTipo {
   cnpj: string | null;
   telefone: string | null;
   email: string | null;
@@ -74,8 +74,8 @@ export interface UnidadeMedidaItem extends CatalogoItemComTipo {
 export interface CatalogosPayload {
   categorias: CatalogoItemComTipo[];
   subcategorias: SubcategoriaItem[];
-  marcas: CatalogoItemComTipo[];
-  fornecedores: FornecedorItem[];
+  fabricantes: CatalogoItemComTipo[];
+  revendedores: RevendedorItem[];
   unidadesMedida: UnidadeMedidaItem[];
   cores: CorItem[];
   tamanhos: CatalogoItemComTipo[];
@@ -138,8 +138,8 @@ function criarCatalogoApi<T extends CatalogoItem>(recurso: RecursoCatalogo): Cat
 
 export const categoriasApi = criarCatalogoApi<CatalogoItem>('categorias');
 export const subcategoriasApi = criarCatalogoApi<SubcategoriaItem>('subcategorias');
-export const marcasApi = criarCatalogoApi<CatalogoItem>('marcas');
-export const fornecedoresApi = criarCatalogoApi<FornecedorItem>('fornecedores');
+export const fabricantesApi = criarCatalogoApi<CatalogoItem>('fabricantes');
+export const revendedoresApi = criarCatalogoApi<RevendedorItem>('revendedores');
 export const unidadesMedidaApi = criarCatalogoApi<UnidadeMedidaItem>('unidades-medida');
 export const coresApi = criarCatalogoApi<CorItem>('cores');
 export const tamanhosApi = criarCatalogoApi<CatalogoItem>('tamanhos');
@@ -151,8 +151,8 @@ export const tiposDespesasApi = criarCatalogoApi<TipoDespesaItem>('tipos-despesa
 export const RECURSO_LABEL: Record<RecursoCatalogo, string> = {
   categorias: 'Categoria',
   subcategorias: 'Subcategoria',
-  marcas: 'Marca',
-  fornecedores: 'Fornecedor',
+  fabricantes: 'Fabricante',
+  revendedores: 'Revendedor',
   'unidades-medida': 'Unidade de medida',
   cores: 'Cor',
   tamanhos: 'Tamanho',
@@ -172,8 +172,8 @@ export const RECURSO_TIPO_FIXO: Partial<Record<RecursoCatalogo, TipoInsumo>> = {
 export const RECURSO_TIPOS_PERMITIDOS: Record<RecursoCatalogo, TipoInsumo[]> = {
   categorias: ['EQUIPAMENTO', 'EPI', 'MATERIAL', 'DESPESAS_EXTRAS'],
   subcategorias: ['EQUIPAMENTO', 'EPI', 'MATERIAL', 'DESPESAS_EXTRAS'],
-  marcas: ['EQUIPAMENTO', 'EPI', 'MATERIAL', 'DESPESAS_EXTRAS', 'VEICULO'],
-  fornecedores: ['EQUIPAMENTO', 'EPI', 'MATERIAL', 'DESPESAS_EXTRAS'],
+  fabricantes: ['EQUIPAMENTO', 'EPI', 'MATERIAL', 'DESPESAS_EXTRAS', 'VEICULO'],
+  revendedores: ['EQUIPAMENTO', 'EPI', 'MATERIAL', 'DESPESAS_EXTRAS'],
   'unidades-medida': ['EQUIPAMENTO', 'EPI', 'MATERIAL', 'DESPESAS_EXTRAS'],
   cores: ['EQUIPAMENTO', 'EPI', 'MATERIAL', 'DESPESAS_EXTRAS'],
   tamanhos: ['EPI'],

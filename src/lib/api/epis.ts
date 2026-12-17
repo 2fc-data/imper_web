@@ -1,6 +1,6 @@
 import { api } from './core.js';
 import type { UnidadeMedida } from '../../schemas/index.js';
-import type { LookupItem, SubcategoriaItem, FornecedorItem } from './lookups.js';
+import type { LookupItem, SubcategoriaItem, RevendedorItem } from './lookups.js';
 
 export interface EntregaEpiItem {
   id: number;
@@ -24,14 +24,14 @@ export interface EpiItem {
   dataValidade: string | null;
   quantidadeMinima: number | null;
   ativo: boolean;
-  marcaId: number | null;
-  marca?: LookupItem | null;
+  fabricanteId: number | null;
+  fabricante?: LookupItem | null;
   categoriaId: number | null;
   categoria?: LookupItem | null;
   subcategoriaId: number | null;
   subcategoria?: SubcategoriaItem | null;
-  fornecedorId: number | null;
-  fornecedor?: FornecedorItem | null;
+  revendedorId: number | null;
+  revendedor?: RevendedorItem | null;
   unidadeMedidaId: number | null;
   unidadeMedida?: UnidadeMedida | null;
   createdAt: string;
@@ -49,10 +49,10 @@ export interface EpiInput {
   numeroPatrimonio?: string;
   dataValidade?: string;
   quantidadeMinima?: number;
-  marcaId?: number;
+  fabricanteId?: number;
   categoriaId?: number;
   subcategoriaId?: number;
-  fornecedorId?: number;
+  revendedorId?: number;
   unidadeMedidaId?: number;
 }
 

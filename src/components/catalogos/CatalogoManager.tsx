@@ -77,8 +77,8 @@ interface CrudApi {
 const APIS: Record<RecursoCatalogo, CrudApi> = {
   categorias: catApi.categoriasApi as unknown as CrudApi,
   subcategorias: catApi.subcategoriasApi as unknown as CrudApi,
-  marcas: catApi.marcasApi as unknown as CrudApi,
-  fornecedores: catApi.fornecedoresApi as unknown as CrudApi,
+  fabricantes: catApi.fabricantesApi as unknown as CrudApi,
+  revendedores: catApi.revendedoresApi as unknown as CrudApi,
   'unidades-medida': catApi.unidadesMedidaApi as unknown as CrudApi,
   cores: catApi.coresApi as unknown as CrudApi,
   tamanhos: catApi.tamanhosApi as unknown as CrudApi,
@@ -303,7 +303,7 @@ export function CatalogoManager({
           return;
         }
         payload.categoriaId = Number(categoriaPaiId);
-      } else if (recurso === 'fornecedores') {
+      } else if (recurso === 'revendedores') {
         if (cnpj.trim()) payload.cnpj = cnpj.trim();
         if (telefone.trim()) payload.telefone = telefone.trim();
         if (email.trim()) payload.email = email.trim();
@@ -383,7 +383,7 @@ export function CatalogoManager({
 
       if (recurso === 'subcategorias' && editCategoriaPaiId) {
         payload.categoriaId = Number(editCategoriaPaiId);
-      } else if (recurso === 'fornecedores') {
+      } else if (recurso === 'revendedores') {
         payload.cnpj = editCnpj.trim() || undefined;
         payload.telefone = editTelefone.trim() || undefined;
         payload.email = editEmail.trim() || undefined;
@@ -446,8 +446,8 @@ export function CatalogoManager({
         </div>
       )}
 
-      {/* TABS DE SELEÇÃO POR TIPO DE INSUMO (Materiais, Equipamentos e EPI) */}
-      {!tipoFixo && (
+      {/* TABS DE SELEÇÃO POR TIPO DE INSUMO — só na listagem (no cadastro o tipo já é escolhido no card) */}
+      {!tipoFixo && viewAtiva === 'lista' && (
         <div className="flex flex-wrap items-center gap-2 border-b pb-3">
           <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mr-1">
             Insumo:
@@ -674,8 +674,8 @@ export function CatalogoManager({
                   </div>
                 )}
 
-                {/* Fornecedores: Contatos */}
-                {recurso === 'fornecedores' && (
+                {/* Revendedores: Contatos */}
+                {recurso === 'revendedores' && (
                   <>
                     <div className="space-y-1.5">
                       <Label htmlFor="forn-cnpj">CNPJ</Label>
@@ -700,7 +700,7 @@ export function CatalogoManager({
                         id="forn-email"
                         value={email}
                         onChange={setEmail}
-                        placeholder="contato@fornecedor.com.br"
+                        placeholder="contato@revendedor.com.br"
                       />
                     </div>
                   </>
@@ -878,7 +878,9 @@ export function CatalogoManager({
                   <div className="flex min-w-0 flex-1 flex-col gap-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-sm font-semibold tracking-tight text-foreground">
-                        {item.nome}
+                        {item.descricao
+                          ? `${item.nome} - ${item.descricao}`
+                          : item.nome}
                       </span>
                       {!tipoFixo &&
                         tiposDoItem(item).map((t) => (
@@ -920,13 +922,7 @@ export function CatalogoManager({
                       )}
                     </div>
 
-                    {item.descricao && (
-                      <p className="text-xs text-muted-foreground line-clamp-2">
-                        {item.descricao}
-                      </p>
-                    )}
-
-                    {recurso === 'fornecedores' && (item.cnpj || item.telefone || item.email) && (
+                    {recurso === 'revendedores' && (item.cnpj || item.telefone || item.email) && (
                       <div className="flex flex-wrap items-center gap-3 pt-0.5 text-xs text-muted-foreground">
                         {item.cnpj && <span>CNPJ: {item.cnpj}</span>}
                         {item.telefone && <span>Tel: {item.telefone}</span>}
@@ -1079,7 +1075,7 @@ export function CatalogoManager({
               </div>
             )}
 
-            {recurso === 'fornecedores' && (
+            {recurso === 'revendedores' && (
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label htmlFor="edit-cnpj">CNPJ</Label>

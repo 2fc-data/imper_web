@@ -49,7 +49,7 @@ vi.mock('../../lib/api', async (importOriginal) => {
     enviarListaCompras: vi.fn(),
     catalogos: {
       ...original.catalogos,
-      fornecedoresApi: { listar: vi.fn().mockResolvedValue([]) },
+      revendedoresApi: { listar: vi.fn().mockResolvedValue([]) },
     },
   };
 });

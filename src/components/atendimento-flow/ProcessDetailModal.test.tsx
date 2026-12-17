@@ -181,3 +181,85 @@ describe('ProcessDetailModal — status editável para Admin', () => {
     expect(selectStatus().value).toBe('INATIVO');
   });
 });
+
+describe('ProcessDetailModal — "Tipo de atendimento" bloqueado quando Concluído', () => {
+  let container: HTMLDivElement;
+  let root: Root;
+
+  beforeEach(() => {
+    vi.mocked(getRotaAgendamento).mockResolvedValue({
+      disponivel: false,
+      distanciaM: null,
+      duracaoSeg: null,
+    } as never);
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+  });
+
+  afterEach(() => {
+    act(() => {
+      root.unmount();
+    });
+    container.remove();
+    vi.clearAllMocks();
+  });
+
+  function renderModal(status: StatusAtendimento) {
+    const item: AtendimentoItem = {
+      id: 42,
+      canal: 'WHATSAPP',
+      urgencia: 'URGENTE',
+      status,
+      descricao: 'Vazamento na cozinha',
+      userId: 7,
+      user: { id: 7, nome: 'Maria Silva', telefone: '(11) 99999-0000', email: null },
+      atendenteId: null,
+      visitaSolicitada: false,
+      proximasAcoes: [],
+      createdAt: '2026-01-05T10:00:00.000Z',
+      updatedAt: '2026-01-05T10:00:00.000Z',
+    };
+    act(() => {
+      root.render(
+        <ProcessDetailModal
+          item={item}
+          logs={[]}
+          logsLoading={false}
+          onClose={() => {}}
+          onStatusChange={async () => {}}
+          onRegistrarLog={async () => {}}
+        />,
+      );
+    });
+  }
+
+  function abrirAbaAgendamento() {
+    const aba = Array.from(document.body.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'Visita / Agendamento',
+    );
+    expect(aba).toBeDefined();
+    act(() => {
+      aba!.click();
+    });
+    return Array.from(
+      document.body.querySelectorAll<HTMLInputElement>(
+        'input[type="radio"][name$="-tipo-atendimento"]',
+      ),
+    );
+  }
+
+  it('status CONCLUIDO: os rádios ficam desabilitados', () => {
+    renderModal('CONCLUIDO');
+    const radios = abrirAbaAgendamento();
+    expect(radios).toHaveLength(3);
+    expect(radios.every((r) => r.disabled)).toBe(true);
+  });
+
+  it('status aberto: os rádios continuam habilitados', () => {
+    renderModal('EM_ANDAMENTO');
+    const radios = abrirAbaAgendamento();
+    expect(radios).toHaveLength(3);
+    expect(radios.every((r) => !r.disabled)).toBe(true);
+  });
+});
