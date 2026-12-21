@@ -1,4 +1,4 @@
-import type { FormaPagamento } from '../../lib/api';
+import type { FormaPagamento, MetodoPagamento } from '../../lib/api';
 
 // Re-exporta o tipo de sugestão (mora em lib/api, dono de FormaPagamento,
 // para evitar import de components em lib). Import público: './pagamento-aprovacao'.
@@ -37,6 +37,40 @@ export function ehFormaAVista(f: FormaPagamento): boolean {
 
 export function rotuloFormaPagamento(f: FormaPagamento): string {
   return FORMAS_PAGAMENTO.find((x) => x.valor === f)?.rotulo ?? f;
+}
+
+export const METODOS_PAGAMENTO: {
+  valor: MetodoPagamento;
+  rotulo: string;
+}[] = [
+  { valor: 'AVISTA', rotulo: 'À vista' },
+  { valor: 'APRAZO', rotulo: 'A prazo' },
+  { valor: 'PARCELADO', rotulo: 'Parcelado' },
+];
+
+export function rotuloMetodoPagamento(
+  m: MetodoPagamento | null | undefined,
+): string {
+  return METODOS_PAGAMENTO.find((x) => x.valor === m)?.rotulo ?? '—';
+}
+
+/**
+ * Deriva o método (AVISTA/APRAZO/PARCELADO) a partir da forma + parcelas +
+ * data — o usuário nunca escolhe o método manualmente.
+ * 1) forma à vista → AVISTA; 2) parcelas > 1 → PARCELADO;
+ * 3) 1x com data futura → APRAZO; 4) senão → AVISTA.
+ */
+export function derivarMetodoPagamento(
+  forma: FormaPagamento | null | undefined,
+  numeroParcelas: number | null | undefined,
+  dataPrimeiraParcela: string | null | undefined,
+): MetodoPagamento | null {
+  if (!forma) return null;
+  if (ehFormaAVista(forma)) return 'AVISTA';
+  const parcelas = numeroParcelas ?? 1;
+  if (parcelas > 1) return 'PARCELADO';
+  if (dataPrimeiraParcela && dataPrimeiraParcela > hojeIso()) return 'APRAZO';
+  return 'AVISTA';
 }
 
 /** 'vazio' aprova sem pagamento; 'parcial' bloqueia confirmar; 'valido' envia. */

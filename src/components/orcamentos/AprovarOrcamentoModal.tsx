@@ -2,12 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PagamentoAprovacaoInput } from '../../lib/api';
 import { brl } from '../../lib/format';
 import { Dialog } from '../ui/dialog';
-import { PagamentoOrcamentoForm } from './PagamentoOrcamentoForm';
+import { PagamentoOrcamentoForm } from '../pagamentos/PagamentoOrcamentoForm';
 import {
   estadoPreferencia,
   PREFERENCIA_VAZIA,
   type PreferenciaPagamentoFormulario,
-} from './pagamento-aprovacao';
+} from '../pagamentos/pagamento-aprovacao';
 import { btnPrimarioClasses, btnSecundarioClasses } from './tipos';
 
 interface Props {

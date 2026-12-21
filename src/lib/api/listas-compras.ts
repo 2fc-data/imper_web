@@ -89,6 +89,8 @@ export interface ListaCompraDto {
   aprovadoEm: string | null;
   formaPagamento?: FormaPagamento | null;
   metodoPagamento?: MetodoPagamento | null;
+  numeroParcelas?: number | null;
+  dataPrimeiraParcela?: string | null;
   createdAt: string;
   itens: ListaCompraItemDto[];
 }
@@ -137,6 +139,8 @@ export interface ComprarItemInput {
 export interface SalvarPagamentoListaInput {
   formaPagamento?: FormaPagamento | null;
   metodoPagamento?: MetodoPagamento | null;
+  numeroParcelas?: number | null;
+  dataPrimeiraParcela?: string | null;
 }
 
 export async function listarListasComprasPendentesAprovacao(): Promise<ListaCompraDto[]> {

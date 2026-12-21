@@ -23,7 +23,7 @@ import {
   type AtualizarEstado,
   type WizardState,
 } from './tipos';
-import { rotuloFormaPagamento } from './pagamento-aprovacao';
+import { rotuloFormaPagamento } from '../pagamentos/pagamento-aprovacao';
 import { round2, valorComDesconto } from '../../lib/orcamento-calculo';
 
 /** Formata o pct no padrão BR ("12,5"), como no editor do passo 2. */

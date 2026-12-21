@@ -19,14 +19,14 @@ import {
   recusarOrcamentoPortal,
 } from '../../lib/api';
 import { brl, formatarData } from '../../lib/format';
-import { PagamentoOrcamentoForm } from '../../components/orcamentos/PagamentoOrcamentoForm';
+import { PagamentoOrcamentoForm } from '../../components/pagamentos/PagamentoOrcamentoForm';
 import { dataBr } from '../../components/orcamentos/tipos';
 import {
   estadoPreferencia,
   PREFERENCIA_VAZIA,
   rotuloFormaPagamento,
   type PreferenciaPagamentoFormulario,
-} from '../../components/orcamentos/pagamento-aprovacao';
+} from '../../components/pagamentos/pagamento-aprovacao';
 
 export default function PortalOrcamentoDetalhePage() {
   const { id } = useParams<{ id: string }>();

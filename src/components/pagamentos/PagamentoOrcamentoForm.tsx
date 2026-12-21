@@ -15,7 +15,7 @@ import {
   dataBr,
   inputClasses,
   labelClasses,
-} from './tipos';
+} from '../orcamentos/tipos';
 
 interface Props {
   valorTotal: number;
@@ -28,10 +28,12 @@ interface Props {
    * pagamento".
    */
   sugestoes?: SugestaoPagamento[];
+  /** Trava os controles durante um envio em andamento (compras). */
+  disabled?: boolean;
 }
 
 const baseBotao =
-  'rounded-lg border px-3 py-2 text-sm shadow-sm transition-elegant focus-gold';
+  'rounded-lg border px-3 py-2 text-sm shadow-sm transition-elegant focus-gold disabled:cursor-not-allowed disabled:opacity-60';
 const botaoAtivo = 'border-primary bg-primary/10 font-medium';
 const botaoInativo = 'border-input hover:bg-muted';
 
@@ -41,6 +43,7 @@ export function PagamentoOrcamentoForm({
   valor,
   onChange,
   sugestoes,
+  disabled,
 }: Props) {
   const dataId = useId().replace(/:/g, '');
   const estado = estadoPreferencia(valor);
@@ -120,6 +123,7 @@ export function PagamentoOrcamentoForm({
                 key={restrito ? `${forma}-${parcelas}` : forma}
                 type="button"
                 className={`${baseBotao} ${ativa ? botaoAtivo : botaoInativo}`}
+                disabled={disabled}
                 onClick={() =>
                   restrito
                     ? escolherSugestao(item as SugestaoPagamento)
@@ -163,6 +167,7 @@ export function PagamentoOrcamentoForm({
                       key={n}
                       type="button"
                       className={`${baseBotao} ${ativa ? botaoAtivo : botaoInativo}`}
+                      disabled={disabled}
                       onClick={() =>
                         onChange({ ...valor, numeroParcelas: n })
                       }
@@ -184,8 +189,9 @@ export function PagamentoOrcamentoForm({
             <input
               id={dataId}
               type="date"
-              className={inputClasses}
+              className={`${inputClasses} disabled:cursor-not-allowed disabled:opacity-60`}
               min={hojeIso()}
+              disabled={disabled}
               value={valor.dataPrimeiraParcela}
               onChange={(e) =>
                 onChange({ ...valor, dataPrimeiraParcela: e.target.value })
@@ -225,7 +231,8 @@ export function PagamentoOrcamentoForm({
           <p className="text-xs text-muted-foreground">{hintLimpar}</p>
           <button
             type="button"
-            className={btnSecundarioClasses}
+            className={`${btnSecundarioClasses} disabled:cursor-not-allowed disabled:opacity-60`}
+            disabled={disabled}
             onClick={limpar}
           >
             Limpar pagamento

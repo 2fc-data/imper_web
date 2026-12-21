@@ -22,7 +22,7 @@ import {
 import { AprovarOrcamentoModal } from "../components/orcamentos/AprovarOrcamentoModal";
 import { PendenciasAprovacaoModal } from "../components/orcamentos/PendenciasAprovacaoModal";
 import { RecusaOrcamentoModal } from "../components/orcamentos/RecusaOrcamentoModal";
-import { rotuloFormaPagamento } from "../components/orcamentos/pagamento-aprovacao";
+import { rotuloFormaPagamento } from "../components/pagamentos/pagamento-aprovacao";
 import { dataBr } from "../components/orcamentos/tipos";
 import {
   carregarRascunho,

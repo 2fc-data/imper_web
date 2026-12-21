@@ -42,7 +42,7 @@ import {
   FORMAS_PAGAMENTO,
   ehFormaAVista,
   type SugestaoPagamento,
-} from './pagamento-aprovacao';
+} from '../pagamentos/pagamento-aprovacao';
 import {
   round2,
   valorComDesconto,

@@ -19,13 +19,21 @@ import {
   desfazerConferenciaItemListaCompras,
   salvarItensListaCompras,
   salvarPagamentoListaCompras,
-  type FormaPagamento,
   type ListaCompraDto,
   type ListaCompraItemDto,
-  type MetodoPagamento,
   type OpcaoCatalogo,
   type RodadaResumoDto,
+  type SalvarPagamentoListaInput,
 } from '../../lib/api';
+import { PagamentoOrcamentoForm } from '../pagamentos/PagamentoOrcamentoForm';
+import {
+  derivarMetodoPagamento,
+  estadoPreferencia,
+  PREFERENCIA_VAZIA,
+  rotuloFormaPagamento,
+  rotuloMetodoPagamento,
+  type PreferenciaPagamentoFormulario,
+} from '../pagamentos/pagamento-aprovacao';
 import { gerarPdfListaCompras } from '../../lib/export/lista-compras-pdf';
 import { brl } from '../../lib/format';
 import {
@@ -72,31 +80,44 @@ type EdicaoCompra = {
   dataCompra: string;
 };
 
-const FORMAS_PAGAMENTO: { valor: FormaPagamento; rotulo: string }[] = [
-  { valor: 'DINHEIRO', rotulo: 'Dinheiro' },
-  { valor: 'PIX', rotulo: 'PIX' },
-  { valor: 'CARTAO_CREDITO', rotulo: 'Cartão de crédito' },
-  { valor: 'CARTAO_DEBITO', rotulo: 'Cartão de débito' },
-  { valor: 'BOLETO', rotulo: 'Boleto' },
-  { valor: 'TRANSFERENCIA', rotulo: 'Transferência' },
-];
-
-const METODOS_PAGAMENTO: { valor: MetodoPagamento; rotulo: string }[] = [
-  { valor: 'AVISTA', rotulo: 'À vista' },
-  { valor: 'APRAZO', rotulo: 'A prazo' },
-  { valor: 'PARCELADO', rotulo: 'Parcelado' },
-];
-
-function rotuloFormaPagamento(v: FormaPagamento | null | undefined): string {
-  return FORMAS_PAGAMENTO.find((f) => f.valor === v)?.rotulo ?? '—';
-}
-
-function rotuloMetodoPagamento(v: MetodoPagamento | null | undefined): string {
-  return METODOS_PAGAMENTO.find((m) => m.valor === v)?.rotulo ?? '—';
-}
-
 function hoje(): string {
   return new Date().toISOString().slice(0, 10);
+}
+
+/** Preferência → corpo do POST /listas-compras/:id/pagamento. */
+function corpoPagamentoInput(
+  p: PreferenciaPagamentoFormulario,
+): SalvarPagamentoListaInput {
+  const temForma = p.formaPagamento !== null;
+  return {
+    formaPagamento: p.formaPagamento,
+    // Método derivado (nunca escolhido pelo usuário) — servidor deriva de
+    // novo; mandamos para o cliente bater com o que será persistido.
+    metodoPagamento: derivarMetodoPagamento(
+      p.formaPagamento,
+      p.numeroParcelas,
+      p.dataPrimeiraParcela,
+    ),
+    numeroParcelas: temForma ? p.numeroParcelas : null,
+    dataPrimeiraParcela: temForma && p.dataPrimeiraParcela ? p.dataPrimeiraParcela : null,
+  };
+}
+
+/** Assinatura de uma preferência (compara formulário × servidor). */
+function assinaturaPagamento(p: PreferenciaPagamentoFormulario): string {
+  const temForma = p.formaPagamento !== null;
+  return [
+    p.formaPagamento ?? '',
+    temForma ? String(p.numeroParcelas) : '',
+    temForma ? p.dataPrimeiraParcela : '',
+  ].join('|');
+}
+
+function mesmoPagamento(
+  a: PreferenciaPagamentoFormulario,
+  b: PreferenciaPagamentoFormulario,
+): boolean {
+  return assinaturaPagamento(a) === assinaturaPagamento(b);
 }
 
 const SETORES: { valor: SetorCompra; rotulo: string }[] = [
@@ -251,9 +272,14 @@ export function ListaComprasView({
   >([]);
   const [compras, setCompras] = useState<Record<number, EdicaoCompra>>({});
 
-  // Pagamento vale para a compra inteira (não por item).
-  const [pagamentoForma, setPagamentoForma] = useState('');
-  const [pagamentoMetodo, setPagamentoMetodo] = useState('');
+  // Pagamento vale para a compra inteira (não por item): forma + parcelas +
+  // data da 1ª parcela. O método (AVISTA/APRAZO/PARCELADO) é derivado.
+  const [pagamento, setPagamento] = useState<PreferenciaPagamentoFormulario>(
+    PREFERENCIA_VAZIA,
+  );
+  // Assinatura do último pagamento tentado — evita reenvio em loop quando o
+  // servidor rejeita (ex.: lista fora de APROVADA/ENVIADA).
+  const pagamentoTentadoRef = useRef<string | null>(null);
 
   const [selItemId, setSelItemId] = useState<number | ''>('');
   const [selQtd, setSelQtd] = useState('1');
@@ -295,29 +321,6 @@ export function ListaComprasView({
   useEffect(() => {
     setCriandoNova(false);
   }, [chaveRodadas]);
-
-  // Mantém os selects de pagamento em sincronia com a lista carregada.
-  useEffect(() => {
-    setPagamentoForma(lista?.formaPagamento ?? '');
-    setPagamentoMetodo(lista?.metodoPagamento ?? '');
-  }, [lista?.id, lista?.formaPagamento, lista?.metodoPagamento]);
-
-  async function salvarPagamentoLista(patch: {
-    formaPagamento?: string;
-    metodoPagamento?: string;
-  }) {
-    if (!lista) return;
-    const forma = patch.formaPagamento ?? pagamentoForma;
-    const metodo = patch.metodoPagamento ?? pagamentoMetodo;
-    setPagamentoForma(forma);
-    setPagamentoMetodo(metodo);
-    await executar(() =>
-      salvarPagamentoListaCompras(lista.id, {
-        formaPagamento: (forma || null) as FormaPagamento | null,
-        metodoPagamento: (metodo || null) as MetodoPagamento | null,
-      }),
-    );
-  }
 
   function iniciarNovaCompra() {
     setCriandoNova(true);
@@ -438,6 +441,53 @@ export function ListaComprasView({
     [recarregarSilencioso],
   );
 
+  // Preferência como o servidor a enxerga (data vira yyyy-mm-dd).
+  const pagamentoServidor = useMemo<PreferenciaPagamentoFormulario>(
+    () => ({
+      formaPagamento: lista?.formaPagamento ?? null,
+      numeroParcelas: lista?.numeroParcelas ?? 1,
+      dataPrimeiraParcela: lista?.dataPrimeiraParcela
+        ? lista.dataPrimeiraParcela.slice(0, 10)
+        : '',
+    }),
+    [lista?.formaPagamento, lista?.numeroParcelas, lista?.dataPrimeiraParcela],
+  );
+
+  // Mantém o formulário em sincronia com a lista carregada. Um rascunho
+  // parcial (forma sem data ainda) é do usuário e sobrevive a reloads.
+  useEffect(() => {
+    setPagamento((atual) =>
+      estadoPreferencia(atual) === 'parcial' ? atual : pagamentoServidor,
+    );
+  }, [pagamentoServidor]);
+
+  const salvarPagamentoLista = useCallback(
+    async (p: PreferenciaPagamentoFormulario) => {
+      if (!lista) return;
+      await executar(() =>
+        salvarPagamentoListaCompras(lista.id, corpoPagamentoInput(p)),
+      );
+    },
+    [lista, executar],
+  );
+
+  // Pagamento da compra inteira: salva sozinho quando a preferência fica
+  // completa ('valido') ou é limpa ('vazio'); estado parcial fica só no
+  // cliente. Cada valor é enviado no máximo uma vez (uma falha não entra
+  // em loop — o próximo clique reenvia).
+  useEffect(() => {
+    if (!lista || ocupado) return;
+    if (estadoPreferencia(pagamento) === 'parcial') return;
+    if (mesmoPagamento(pagamento, pagamentoServidor)) {
+      pagamentoTentadoRef.current = assinaturaPagamento(pagamento);
+      return;
+    }
+    const assinatura = assinaturaPagamento(pagamento);
+    if (assinatura === pagamentoTentadoRef.current) return;
+    pagamentoTentadoRef.current = assinatura;
+    void salvarPagamentoLista(pagamento);
+  }, [pagamento, pagamentoServidor, ocupado, lista, salvarPagamentoLista]);
+
   const nomesRascunho = useMemo(() => {
     const mapa = new Map<number, string>();
     for (const op of opcoes) mapa.set(op.id, op.nome);
@@ -459,6 +509,9 @@ export function ListaComprasView({
       false,
     [lista],
   );
+  // Base da prévia de parcelas: custo real já lançado; sem nada lançado,
+  // cai no total estimado (valorUnitario × qtd).
+  const valorBasePagamento = gasto > 0 ? gasto : (estimado ?? 0);
   const progresso = useMemo(
     () => progressoCompras(lista?.itens ?? []),
     [lista],
@@ -715,10 +768,10 @@ export function ListaComprasView({
     setErro(null);
     try {
       // Pagamento é da compra inteira: salva uma vez antes dos itens.
-      await salvarPagamentoListaCompras(lista.id, {
-        formaPagamento: (pagamentoForma || null) as FormaPagamento | null,
-        metodoPagamento: (pagamentoMetodo || null) as MetodoPagamento | null,
-      });
+      await salvarPagamentoListaCompras(
+        lista.id,
+        corpoPagamentoInput(pagamento),
+      );
       for (const item of pendentes) {
         const edicao = edicaoCompra(item);
         const valorUnitario = numero(edicao.valorUnitario);
@@ -1327,41 +1380,17 @@ export function ListaComprasView({
         </div>
 
         {acao && lista && (
-          <div className="flex flex-wrap items-end gap-4 rounded-lg border bg-muted/30 p-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="pagamento-forma">Forma de pagamento</Label>
-              <select
-                id="pagamento-forma"
-                aria-label="Forma de pagamento da compra"
-                value={pagamentoForma}
-                onChange={(e) => void salvarPagamentoLista({ formaPagamento: e.target.value })}
-                className={selectClasses}
-                disabled={ocupado}
-              >
-                <option value="">—</option>
-                {FORMAS_PAGAMENTO.map((f) => (
-                  <option key={f.valor} value={f.valor}>{f.rotulo}</option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="pagamento-metodo">Método</Label>
-              <select
-                id="pagamento-metodo"
-                aria-label="Método de pagamento da compra"
-                value={pagamentoMetodo}
-                onChange={(e) => void salvarPagamentoLista({ metodoPagamento: e.target.value })}
-                className={selectClasses}
-                disabled={ocupado}
-              >
-                <option value="">—</option>
-                {METODOS_PAGAMENTO.map((m) => (
-                  <option key={m.valor} value={m.valor}>{m.rotulo}</option>
-                ))}
-              </select>
-            </div>
-            <p className="pb-2 text-xs text-muted-foreground">
-              Vale para todos os itens desta compra.
+          <div className="space-y-3 rounded-lg border bg-muted/30 p-3">
+            <PagamentoOrcamentoForm
+              valorTotal={valorBasePagamento}
+              valor={pagamento}
+              onChange={setPagamento}
+              disabled={ocupado}
+            />
+            <p className="text-xs text-muted-foreground">
+              Vale para todos os itens desta compra. O pagamento é salvo
+              automaticamente quando a preferência fica completa — e também
+              no clique em &quot;Comprar&quot;.
             </p>
           </div>
         )}
@@ -1626,6 +1655,12 @@ export function ListaComprasView({
                     Pagamento:{' '}
                     <strong className="text-foreground">
                       {[lista.formaPagamento && rotuloFormaPagamento(lista.formaPagamento),
+                        lista.numeroParcelas && lista.numeroParcelas > 1
+                          ? `${lista.numeroParcelas}x`
+                          : null,
+                        lista.dataPrimeiraParcela
+                          ? `1ª em ${formatarData(lista.dataPrimeiraParcela.slice(0, 10))}`
+                          : null,
                         lista.metodoPagamento && rotuloMetodoPagamento(lista.metodoPagamento),
                       ]
                         .filter(Boolean)
