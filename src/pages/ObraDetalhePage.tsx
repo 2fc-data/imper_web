@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { GanttCronograma } from "../components/obras/GanttCronograma";
+import { NovoAditivoModal } from "../components/obras/NovoAditivoModal";
 import { PlanejamentoObra } from "../components/obras/PlanejamentoObra";
 import {
   Card,
@@ -11,8 +12,7 @@ import {
 } from "../components/ui/card";
 import { StatusBadge } from "../components/ui/StatusBadge";
 import { Button } from "../components/ui/button";
-import { ConfirmDialog, Dialog } from "../components/ui/dialog";
-import { InputMoeda } from "../components/ui/input-moeda";
+import { ConfirmDialog } from "../components/ui/dialog";
 import { Lightbox, type ImagemLightbox } from "../components/ui/lightbox";
 import { api, rotuloAreaUnidade, urlDaApi, type AreaUnidade } from "../lib/api";
 import { listarExecucoes, type ExecucaoAtividadeItem } from "../lib/api";
@@ -737,117 +737,6 @@ function AbaAditivos({
         </CardContent>
       </Card>
     </div>
-  );
-}
-
-// ── Modal Criar Aditivo ────────────────────────────────────────────────────
-function ModalCriarAditivo({
-  obra,
-  onClose,
-  onSuccess,
-}: {
-  obra: Obra;
-  onClose: () => void;
-  onSuccess: () => void;
-}) {
-  const [descricao, setDescricao] = useState("");
-  const [valor, setValor] = useState<number | undefined>(undefined);
-  const [submitting, setSubmitting] = useState(false);
-  const [erro, setErro] = useState<string | null>(null);
-
-  async function handleSubmit(ev: React.FormEvent) {
-    ev.preventDefault();
-    try {
-      setSubmitting(true);
-      setErro(null);
-      await api.post(`/obras/${obra.id}/aditivos`, {
-        descricao,
-        valor: valor ?? 0,
-        itens: [{ acrescimo: "novaEtapa", nome: descricao }],
-      });
-      onSuccess();
-      onClose();
-    } catch (e) {
-      setErro(e instanceof Error ? e.message : "Erro ao criar aditivo");
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  return (
-    <Dialog
-      open
-      onClose={() => {
-        if (!submitting) onClose();
-      }}
-      title="Novo Aditivo"
-      description="Registra uma alteração contratual formal"
-      size="md"
-      footer={
-        <>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onClose}
-            disabled={submitting}
-          >
-            Cancelar
-          </Button>
-          <Button
-            type="submit"
-            form="form-aditivo"
-            disabled={submitting || !descricao || !valor}
-          >
-            {submitting ? "Registrando..." : "Registrar Aditivo"}
-          </Button>
-        </>
-      }
-    >
-      <form
-        id="form-aditivo"
-        onSubmit={handleSubmit}
-        className="space-y-4"
-      >
-        <div>
-          <label
-            htmlFor="aditivo-descricao"
-            className="block text-sm font-medium mb-1.5"
-          >
-            Descrição *
-          </label>
-          <input
-            id="aditivo-descricao"
-            required
-            value={descricao}
-            onChange={(e) => setDescricao(e.target.value)}
-            placeholder="Ex.: Inclusão de calha galvanizada"
-            className="w-full border border-border/60 rounded-xl px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary/30"
-          />
-        </div>
-        <div>
-          <label
-            htmlFor="aditivo-valor"
-            className="block text-sm font-medium mb-1.5"
-          >
-            Valor Total (R$) *
-          </label>
-          <InputMoeda
-            id="aditivo-valor"
-            value={valor}
-            onChange={(v) => setValor(v)}
-            required
-          />
-        </div>
-        {erro && (
-          <div
-            role="alert"
-            className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
-          >
-            {erro}
-          </div>
-        )}
-      </form>
-    </Dialog>
   );
 }
 
@@ -1632,7 +1521,7 @@ export function ObraDetalhePage() {
 
       {/* Modais */}
       {modalAditivo && (
-        <ModalCriarAditivo
+        <NovoAditivoModal
           obra={obra}
           onClose={() => setModalAditivo(false)}
           onSuccess={carregar}

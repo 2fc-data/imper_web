@@ -398,6 +398,7 @@ export {
   obterListaCompras,
   obterListaComprasPorId,
   listarRodadasListaCompras,
+  listarPreListaEstoqueMinimo,
   listarListasComprasPendentesAprovacao,
   salvarItensListaCompras,
   enviarListaCompras,
@@ -415,6 +416,7 @@ export type {
   ListaCompraItemDto,
   MetodoPagamento,
   OpcaoCatalogo,
+  PreListaEstoqueMinimoItem,
   RodadaResumoDto,
   SalvarPagamentoListaInput,
 } from './listas-compras.js';

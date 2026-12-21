@@ -7,6 +7,7 @@ import {
   listarEquipamentos,
   listarEpis,
   listarMateriais,
+  listarPreListaEstoqueMinimo,
   listarRodadasListaCompras,
   listarTiposDespesas,
   obterListaCompras,
@@ -22,9 +23,11 @@ import {
   type ListaCompraDto,
   type ListaCompraItemDto,
   type OpcaoCatalogo,
+  type PreListaEstoqueMinimoItem,
   type RodadaResumoDto,
   type SalvarPagamentoListaInput,
 } from '../../lib/api';
+import { PreListaEstoqueMinimo } from './PreListaEstoqueMinimo';
 import { PagamentoOrcamentoForm } from '../pagamentos/PagamentoOrcamentoForm';
 import {
   derivarMetodoPagamento,
@@ -309,6 +312,7 @@ export function ListaComprasView({
   const rascunhoVazio = rascunho.length === 0;
 
   const [rodadas, setRodadas] = useState<RodadaResumoDto[]>([]);
+  const [preLista, setPreLista] = useState<PreListaEstoqueMinimoItem[]>([]);
   const chaveRodadas = `${tipo}|${setor}|${mesAtual}|${ano}|${tipoDespesaId}`;
   const [criandoNova, setCriandoNova] = useState(false);
   const [selecaoRodada, setSelecaoRodada] = useState<{
@@ -328,6 +332,43 @@ export function ListaComprasView({
     setRascunho([]);
     setErro(null);
   }
+
+  function incluirDaPreLista(
+    selecionados: Array<{ item: PreListaEstoqueMinimoItem; quantidade: number }>,
+  ) {
+    if (selecionados.length === 0) return;
+    const precisaNovaLista = lista !== null && !podeEditarItens(modo);
+    if (precisaNovaLista) {
+      setCriandoNova(true);
+      setLista(null);
+    }
+    const base = precisaNovaLista ? [] : rascunho;
+    const proximo = [...base];
+    for (const { item, quantidade } of selecionados) {
+      const idx = proximo.findIndex((r) => r.itemId === item.id);
+      if (idx >= 0) {
+        proximo[idx] = {
+          ...proximo[idx],
+          quantidade: proximo[idx].quantidade + quantidade,
+        };
+      } else {
+        proximo.push({
+          itemId: item.id,
+          quantidade,
+          revendedorId: item.fornecedorId,
+          valorUnitario: item.custoUnitario,
+          dataCompra: hoje(),
+        });
+      }
+    }
+    setRascunho(proximo);
+    setErro(null);
+  }
+
+  const idsJaNaLista = useMemo(
+    () => new Set(rascunho.map((r) => r.itemId)),
+    [rascunho],
+  );
 
   const carregamentoRef = useRef(0);
   const carregarLista = useCallback(async () => {
@@ -389,6 +430,17 @@ export function ListaComprasView({
       .catch((e: unknown) => {
         if (!cancelado) setErro(mensagemErro(e));
       });
+    if (tipo === 'MATERIAL' || tipo === 'EPI' || tipo === 'EQUIPAMENTO') {
+      listarPreListaEstoqueMinimo(tipo)
+        .then((itens) => {
+          if (!cancelado) setPreLista(itens);
+        })
+        .catch(() => {
+          if (!cancelado) setPreLista([]);
+        });
+    } else {
+      setPreLista([]);
+    }
     return () => {
       cancelado = true;
     };
@@ -461,14 +513,26 @@ export function ListaComprasView({
     );
   }, [pagamentoServidor]);
 
+  // O servidor só aceita pagamento em lista APROVADA/ENVIADA. Fora disso o
+  // POST é inútil e devolveria 409 "Pagamento só em listas aprovadas (ou
+  // enviadas)" — um banner que apareceria sem o usuário ter feito nada.
+  const podeGravarPagamento =
+    lista?.status === 'APROVADA' || lista?.status === 'ENVIADA';
+
   const salvarPagamentoLista = useCallback(
     async (p: PreferenciaPagamentoFormulario) => {
       if (!lista) return;
-      await executar(() =>
-        salvarPagamentoListaCompras(lista.id, corpoPagamentoInput(p)),
-      );
+      try {
+        await salvarPagamentoListaCompras(lista.id, corpoPagamentoInput(p));
+        await recarregarSilencioso();
+      } catch {
+        // Salvamento automático em background: falha não vira banner na
+        // página (ex.: lista que saiu de APROVADA no meio do caminho). O
+        // valor segue no formulário e o clique em "Comprar" regrava junto
+        // com os itens, quando o erro real fica visível.
+      }
     },
-    [lista, executar],
+    [lista, recarregarSilencioso],
   );
 
   // Pagamento da compra inteira: salva sozinho quando a preferência fica
@@ -477,6 +541,7 @@ export function ListaComprasView({
   // em loop — o próximo clique reenvia).
   useEffect(() => {
     if (!lista || ocupado) return;
+    if (!podeGravarPagamento) return;
     if (estadoPreferencia(pagamento) === 'parcial') return;
     if (mesmoPagamento(pagamento, pagamentoServidor)) {
       pagamentoTentadoRef.current = assinaturaPagamento(pagamento);
@@ -486,7 +551,14 @@ export function ListaComprasView({
     if (assinatura === pagamentoTentadoRef.current) return;
     pagamentoTentadoRef.current = assinatura;
     void salvarPagamentoLista(pagamento);
-  }, [pagamento, pagamentoServidor, ocupado, lista, salvarPagamentoLista]);
+  }, [
+    pagamento,
+    pagamentoServidor,
+    ocupado,
+    lista,
+    podeGravarPagamento,
+    salvarPagamentoLista,
+  ]);
 
   const nomesRascunho = useMemo(() => {
     const mapa = new Map<number, string>();
@@ -1519,6 +1591,17 @@ export function ListaComprasView({
           })}
         </div>
       </div>
+
+      {(tipo === 'MATERIAL' || tipo === 'EPI' || tipo === 'EQUIPAMENTO') &&
+        podeCriar &&
+        preLista.length > 0 && (
+          <PreListaEstoqueMinimo
+            itens={preLista}
+            idsJaNaLista={idsJaNaLista}
+            ocupado={ocupado}
+            onIncluir={incluirDaPreLista}
+          />
+        )}
 
       {(rodadas.length > 0 || (podeCriar && lista !== null)) && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card p-3 shadow-sm">

@@ -205,3 +205,16 @@ export function formatarNomeCompletoObra(
   }
   return cabecalho || endereco || `Obra #${obra.id}`;
 }
+
+/** Converte número/string opcional para número, retornando 0 para null/undefined/NaN. */
+export function toNum(v: number | string | null | undefined): number {
+  if (v === null || v === undefined) return 0;
+  const n = typeof v === 'string' ? Number(v) : v;
+  return Number.isNaN(n) ? 0 : n;
+}
+
+/** Converte input numérico com vírgula/ponto para número ou null se vazio/inválido. */
+export function numOuNull(v: string): number | null {
+  const n = Number(v.trim().replace(',', '.'));
+  return v.trim() === '' || Number.isNaN(n) ? null : n;
+}

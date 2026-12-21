@@ -60,7 +60,7 @@ export const COMPRAS_TIPOS: ComprasTipoDef[] = [
   },
 ];
 
-export const COMPRAS_SLUG_PADRAO = 'equipamentos';
+export const COMPRAS_SLUG_PADRAO = 'despesas-extras';
 
 /** União das permissões de todos os tipos — quem tem qualquer uma vê "Compras" no menu. */
 export const COMPRAS_PERMISSOES: string[] = [

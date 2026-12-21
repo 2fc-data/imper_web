@@ -7,6 +7,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ListaComprasView } from './ListaComprasView';
 import {
+  listarPreListaEstoqueMinimo,
   obterListaCompras,
   salvarItensListaCompras,
   type ListaCompraDto,
@@ -41,6 +42,7 @@ vi.mock('../../lib/api', async (importOriginal) => {
     obterListaCompras: vi.fn(),
     obterListaComprasPorId: vi.fn(),
     listarRodadasListaCompras: vi.fn().mockResolvedValue([]),
+    listarPreListaEstoqueMinimo: vi.fn().mockResolvedValue([]),
     listarTiposDespesas: vi.fn().mockResolvedValue([]),
     listarMateriais: vi.fn().mockResolvedValue([]),
     listarEpis: vi.fn().mockResolvedValue([]),
@@ -177,5 +179,32 @@ describe('ListaComprasView — Salvar/Enviar exigem item do catálogo', () => {
 
     expect(botao('Salvar')).toBeDefined();
     expect(botao('Enviar para aprovação')).toBeDefined();
+  });
+
+  it('exibe a pré-lista de estoque mínimo e permite incluir item no rascunho', async () => {
+    vi.mocked(listarPreListaEstoqueMinimo).mockResolvedValueOnce([
+      {
+        id: 99,
+        nome: 'ALSAN',
+        unidadeNome: 'BD 18L',
+        fornecedorId: 2,
+        fornecedorNome: 'Mercantil',
+        custoUnitario: 80,
+        quantidadeMinima: 6,
+        estoqueAtual: 6,
+        quantidadeSugerida: 1,
+      },
+    ]);
+    await renderizar(null);
+
+    expect(container.textContent).toContain('Pré-lista · Itens no Estoque Mínimo (1)');
+    expect(container.textContent).toContain('ALSAN');
+
+    await act(async () => {
+      botao('+ Incluir')!.click();
+    });
+
+    expect(container.textContent).toContain('Na lista');
+    expect(botao('Salvar')!.disabled).toBe(false);
   });
 });

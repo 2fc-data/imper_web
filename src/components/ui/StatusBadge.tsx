@@ -115,3 +115,25 @@ export function StatusBadge({ status, labelOverride, className = '', size = 'md'
     </span>
   );
 }
+
+export function BadgeAtivo({
+  ativo,
+  ativoLabel = 'Ativo',
+  inativoLabel = 'Inativo',
+}: {
+  ativo: boolean;
+  ativoLabel?: string;
+  inativoLabel?: string;
+}) {
+  return (
+    <span
+      className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+        ativo
+          ? 'bg-primary/10 text-primary'
+          : 'bg-muted text-muted-foreground'
+      }`}
+    >
+      {ativo ? ativoLabel : inativoLabel}
+    </span>
+  );
+}

@@ -226,3 +226,23 @@ export async function desfazerConferenciaItemListaCompras(
     `/listas-compras/${id}/itens/${itemId}/desfazer-conferencia`,
   );
 }
+
+export interface PreListaEstoqueMinimoItem {
+  id: number;
+  nome: string;
+  unidadeNome: string;
+  fornecedorId: number | null;
+  fornecedorNome: string | null;
+  custoUnitario: number | null;
+  quantidadeMinima: number;
+  estoqueAtual: number;
+  quantidadeSugerida: number;
+}
+
+export async function listarPreListaEstoqueMinimo(
+  tipo: TipoListaCompra,
+): Promise<PreListaEstoqueMinimoItem[]> {
+  return api.get<PreListaEstoqueMinimoItem[]>(
+    `/listas-compras/pre-lista?tipo=${tipo}`,
+  );
+}

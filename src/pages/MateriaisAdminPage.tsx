@@ -29,19 +29,11 @@ import { Label } from '../components/ui/label';
 import { InputMoeda } from '../components/ui/input-moeda';
 import { selectClasses } from '../components/ui/form-classes';
 import { formatarData, formatarValor } from '../lib/datetime';
-import { cn, rotuloUnidadeMedida } from '../lib/utils';
+import { numOuNull, toNum } from '../lib/format';
+import { rotuloUnidadeMedida } from '../lib/utils';
+import { BadgeAtivo } from '../components/ui/StatusBadge';
 
 
-
-function toNum(v: number | string | null | undefined): number {
-  if (v === null || v === undefined) return 0;
-  const n = typeof v === 'string' ? Number(v) : v;
-  return Number.isNaN(n) ? 0 : n;
-}
-
-function saldoDe(m: MaterialItem): number {
-  return toNum(m.saldo?.saldo);
-}
 
 function estoqueAtualDe(m: MaterialItem): number {
   return m.estoqueAtual ?? toNum(m.quantidadeMinima) + (m.totalConferido ?? 0);
@@ -67,90 +59,6 @@ const emptyForm = {
 };
 
 type MaterialFormData = typeof emptyForm;
-
-function numOuNull(v: string): number | null {
-  const n = Number(v.trim().replace(',', '.'));
-  return v.trim() === '' || Number.isNaN(n) ? null : n;
-}
-
-function BadgeStatus({ status }: { status: StatusMaterial }) {
-  return (
-    <span
-      className={cn(
-        'rounded-full px-2 py-0.5 text-xs font-medium',
-        status === 'ATIVO'
-          ? 'bg-primary/10 text-primary'
-          : 'bg-muted text-muted-foreground',
-      )}
-    >
-      {status === 'ATIVO' ? 'Ativo' : 'Inativo'}
-    </span>
-  );
-}
-
-interface MateriaisAnalisesProps {
-  materiais: MaterialItem[];
-}
-
-export function MateriaisAnalises({ materiais }: MateriaisAnalisesProps) {
-  const total = materiais.length;
-  const saldoTotal = materiais.reduce((acc, m) => acc + saldoDe(m), 0);
-  const semEstoque = materiais.filter((m) => saldoDe(m) === 0).length;
-  const abaixoMinimo = materiais.filter(abaixoDoMinimo).length;
-  const valorEstoque = materiais.reduce(
-    (acc, m) => acc + toNum(m.custoUnitario) * saldoDe(m),
-    0,
-  );
-
-  return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-xl font-bold tracking-tight">
-          Análises de Materiais
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          Situação do estoque, saldo e valor dos materiais operacionais.
-        </p>
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        <div className="rounded-xl border bg-card p-4 shadow-sm">
-          <p className="text-xs font-medium text-muted-foreground">
-            Total de Itens
-          </p>
-          <p className="mt-2 text-2xl font-bold">{total}</p>
-        </div>
-        <div className="rounded-xl border bg-card p-4 shadow-sm">
-          <p className="text-xs font-medium text-muted-foreground">
-            Saldo em Estoque
-          </p>
-          <p className="mt-2 text-2xl font-bold">{saldoTotal} un.</p>
-        </div>
-        <div className="rounded-xl border bg-card p-4 shadow-sm">
-          <p className="text-xs font-medium text-destructive">
-            Abaixo do Mínimo
-          </p>
-          <p className="mt-2 text-2xl font-bold">{abaixoMinimo}</p>
-        </div>
-        <div className="rounded-xl border bg-card p-4 shadow-sm">
-          <p className="text-xs font-medium text-muted-foreground">
-            Sem Estoque
-          </p>
-          <p className="mt-2 text-2xl font-bold">{semEstoque}</p>
-        </div>
-        <div className="rounded-xl border bg-card p-4 shadow-sm">
-          <p className="text-xs font-medium text-muted-foreground">
-            Valor do Estoque
-          </p>
-          <p className="mt-2 text-2xl font-bold">
-            {formatarValor(valorEstoque)}
-          </p>
-        </div>
-      </div>
-
-    </div>
-  );
-}
 
 interface MaterialFormProps {
   editando: boolean;
@@ -603,7 +511,7 @@ export default function MateriaisAdminPage({
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <CardTitle className="text-base">{m.nome}</CardTitle>
-                    <BadgeStatus status={m.status} />
+                    <BadgeAtivo ativo={m.status === 'ATIVO'} />
                   </div>
                 </div>
                 <CardDescription>
