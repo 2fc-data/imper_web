@@ -17,19 +17,13 @@ const MESES = [
 ];
 
 function formatarDataBR(iso: string): string {
-  const d = new Date(iso);
-  const dia = String(d.getDate()).padStart(2, '0');
-  const mes = String(d.getMonth() + 1).padStart(2, '0');
-  const ano = d.getFullYear();
+  const [ano, mes, dia] = iso.slice(0, 10).split('-');
+  if (!ano || !mes || !dia) return '—';
   return `${dia}/${mes}/${ano}`;
 }
 
 function isoParaInputDate(iso: string): string {
-  const d = new Date(iso);
-  const dia = String(d.getDate()).padStart(2, '0');
-  const mes = String(d.getMonth() + 1).padStart(2, '0');
-  const ano = d.getFullYear();
-  return `${ano}-${mes}-${dia}`;
+  return iso.slice(0, 10);
 }
 
 export function GerenciarDatas({ userId }: GerenciarDatasProps) {

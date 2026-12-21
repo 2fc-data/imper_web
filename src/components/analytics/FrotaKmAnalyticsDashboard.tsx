@@ -114,7 +114,7 @@ export function FrotaKmAnalyticsDashboard({
     const agrupado: Record<string, { data: string; km: number; timestamp: number }> = {};
     registrosFiltrados.forEach((r) => {
       const d = parseData(r.data);
-      const chave = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+      const chave = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
       if (!agrupado[chave]) {
         agrupado[chave] = { data: chave, km: 0, timestamp: d.getTime() };
       }

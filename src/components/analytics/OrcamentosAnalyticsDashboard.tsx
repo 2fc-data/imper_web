@@ -15,6 +15,7 @@ import {
   YAxis,
 } from 'recharts';
 import type { OrcamentoAdminItem } from '../../lib/api';
+import { formatarData } from '../../lib/format';
 import {
   AnalyticsFilterBar,
   type FiltrosAnalyticsState,
@@ -120,7 +121,7 @@ export function OrcamentosAnalyticsDashboard({
     const agrupado: Record<string, { data: string; total: number; aprovado: number }> = {};
     orcamentosFiltrados.forEach((o) => {
       const d = new Date(o.createdAt);
-      const chave = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+      const chave = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
       if (!agrupado[chave]) {
         agrupado[chave] = { data: chave, total: 0, aprovado: 0 };
       }
@@ -205,7 +206,7 @@ export function OrcamentosAnalyticsDashboard({
       o.user?.nome ?? 'Sem nome',
       Number(o.valorTotal || 0).toFixed(2),
       rotulosStatus[o.status] ?? o.status,
-      o.validade ? new Date(o.validade).toLocaleDateString('pt-BR') : '—',
+      o.validade ? formatarData(o.validade) : '—',
       new Date(o.createdAt).toLocaleDateString('pt-BR'),
     ]);
     exportarCsv('relatorio_orcamentos', colunas, linhas);

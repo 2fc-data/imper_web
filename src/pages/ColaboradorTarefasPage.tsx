@@ -6,6 +6,7 @@ import {
   type DadosPortalColaborador,
   type TarefaColaboradorItem,
 } from '../lib/api/planejamento';
+import { formatarData } from '../lib/format';
 import { Button } from '../components/ui/button';
 import { ConfirmDialog, Dialog } from '../components/ui/dialog';
 import {
@@ -331,7 +332,7 @@ export default function ColaboradorTarefasPage() {
                       </p>
                       {tarefa.dataPrevisao && (
                         <p className="text-[11px] text-slate-500 mt-0.5">
-                          Previsão: {new Date(tarefa.dataPrevisao).toLocaleDateString('pt-BR')}
+                          Previsão: {formatarData(tarefa.dataPrevisao)}
                         </p>
                       )}
                     </div>

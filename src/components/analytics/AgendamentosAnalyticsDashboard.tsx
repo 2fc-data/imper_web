@@ -120,7 +120,7 @@ export function AgendamentosAnalyticsDashboard({
     const agrupado: Record<string, { data: string; total: number; realizados: number }> = {};
     agendamentosFiltrados.forEach((a) => {
       const d = new Date(a.dataPrevista || a.createdAt);
-      const chave = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+      const chave = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
       if (!agrupado[chave]) {
         agrupado[chave] = { data: chave, total: 0, realizados: 0 };
       }

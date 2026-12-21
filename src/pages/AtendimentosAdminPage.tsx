@@ -48,6 +48,8 @@ import {
   type Urgencia,
 } from "../lib/api";
 
+import { formatarData } from "../lib/format";
+
 import { AtendimentosAnalyticsDashboard } from "../components/analytics/AtendimentosAnalyticsDashboard";
 
 interface AtendimentosAnalisesProps {
@@ -273,7 +275,7 @@ export function AtendimentoList({
                       </span>
                     </td>
                     <td className="px-4 py-3 text-xs text-muted-foreground">
-                      {new Date(item.createdAt).toLocaleDateString("pt-BR")}
+                      {formatarData(item.createdAt)}
                     </td>
                     <td className="px-4 py-3 text-right">
                       <div className="flex flex-wrap items-center justify-end gap-1.5">

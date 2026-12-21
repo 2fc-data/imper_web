@@ -12,6 +12,7 @@ import {
   type SalvarPlanejamentoPayload,
 } from '../../lib/api/planejamento';
 import { api, rotuloAreaUnidade, urlDaApi } from '../../lib/api';
+import { formatarData } from '../../lib/format';
 import {
   veiculoIndisponivelNaData,
   veiculosDisponiveis,
@@ -1011,7 +1012,7 @@ export function PlanejamentoObra({ obraId, onObraAtualizada }: PlanejamentoObraP
                             <p className="font-semibold text-foreground">Cronograma</p>
                             {formState.dataPrevista && (
                               <span className="text-[10px] text-muted-foreground">
-                                Prevista: {formState.dataPrevista}
+                                Prevista: {formatarData(formState.dataPrevista)}
                               </span>
                             )}
                           </div>

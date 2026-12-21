@@ -19,6 +19,7 @@ import {
   type ServicoMarketingInput,
 } from '../lib/api';
 import { cn } from '../lib/utils';
+import { formatarData } from '../lib/format';
 import {
   selectClasses,
   textareaClasses,
@@ -80,7 +81,7 @@ function BadgeAtivo({ ativo }: { ativo: boolean }) {
 function FormatoData({ value }: { value: string }) {
   return (
     <span className="text-xs text-muted-foreground">
-      {new Date(value).toLocaleDateString('pt-BR')}
+      {formatarData(value)}
     </span>
   );
 }

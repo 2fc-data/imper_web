@@ -99,16 +99,42 @@ export function telefoneWhatsApp(
   return digits.startsWith('55') ? digits : `55${digits}`;
 }
 
+/**
+ * Padrões de data sem hora (yyyy-mm-dd) e de data à meia-noite UTC.
+ * `new Date('2026-12-18')` interpreta UTC e, em fuso negativo (America/
+ * Sao_Paulo), exibiria 17/12 — por isso são tratados como calendário local.
+ */
+const CALENDARIO =
+  /^(\d{4}-\d{2}-\d{2})(?:T00:00:00(?:\.000)?(?:Z|[+-]\d{2}:\d{2}))?$/;
+
+/** Converte um ISO para Date local; date-only (ou à meia-noite UTC) vira
+ * meia-noite local — evita o deslocamento de um dia em fuso negativo. */
+export function paraDataLocal(iso: string): Date | null {
+  const calendario = CALENDARIO.exec(iso);
+  if (calendario) {
+    const [ano, mes, dia] = calendario[1].split('-').map(Number);
+    return new Date(ano, mes - 1, dia);
+  }
+  const data = new Date(iso);
+  return Number.isNaN(data.getTime()) ? null : data;
+}
+
 /** Formata data ISO como dd/mm/aaaa. Retorna '—' se null/undefined. */
 export function formatarData(iso: string | null | undefined): string {
   if (!iso) return '—';
-  return new Date(iso).toLocaleDateString('pt-BR');
+  const data = paraDataLocal(iso);
+  return data ? data.toLocaleDateString('pt-BR') : '—';
 }
 
-/** Formata data ISO como dd/mm/aaaa hh:mm. Retorna '—' se null/undefined. */
+/**
+ * Formata data ISO como dd/mm/aaaa hh:mm. Retorna '—' se null/undefined.
+ * Valores sem hora (date-only) são exibidos apenas como dd/mm/aaaa.
+ */
 export function formatarDataHora(iso: string | null | undefined): string {
   if (!iso) return '—';
-  return new Date(iso).toLocaleString('pt-BR');
+  if (CALENDARIO.test(iso)) return formatarData(iso);
+  const data = paraDataLocal(iso);
+  return data ? data.toLocaleString('pt-BR') : '—';
 }
 
 /** Endereço estrutural mínimo (cobre EnderecoPortal e endereços de atendimento). */

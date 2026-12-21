@@ -139,6 +139,13 @@ export function formatarPercentual(
 
 export function formatarData(iso: string | null | undefined): string {
   if (!iso) return '—';
+  // Date-only (yyyy-mm-dd ou à meia-noite UTC) é calendário: sem correção de
+  // fuso, exibiria o dia anterior em America/Sao_Paulo.
+  const calendario = /^(\d{4}-\d{2}-\d{2})(?:T00:00:00(?:\.000)?Z)?$/.exec(iso);
+  if (calendario) {
+    const [ano, mes, dia] = calendario[1].split('-').map(Number);
+    return new Date(ano, mes - 1, dia).toLocaleDateString('pt-BR');
+  }
   const data = new Date(iso);
   if (Number.isNaN(data.getTime())) return '—';
   return data.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });

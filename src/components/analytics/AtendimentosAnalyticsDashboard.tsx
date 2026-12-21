@@ -114,7 +114,7 @@ export function AtendimentosAnalyticsDashboard({
     const agrupado: Record<string, { data: string; total: number; concluidos: number }> = {};
     atendimentosFiltrados.forEach((c) => {
       const d = new Date(c.createdAt);
-      const chave = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+      const chave = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
       if (!agrupado[chave]) {
         agrupado[chave] = { data: chave, total: 0, concluidos: 0 };
       }

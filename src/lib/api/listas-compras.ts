@@ -36,8 +36,6 @@ export interface ListaCompraItemDto {
   dataCompra: string | null;
   revendedorId?: number | null;
   revendedor?: RevendedorResumoDto | null;
-  formaPagamento?: FormaPagamento | null;
-  metodoPagamento?: MetodoPagamento | null;
   automatico?: boolean;
   saldoNoDisparo?: number | string | null;
   quantidadeMinimaNoDisparo?: number | string | null;
@@ -89,6 +87,8 @@ export interface ListaCompraDto {
   enviadoEm: string | null;
   aprovadoPor?: { id: number; nome: string } | null;
   aprovadoEm: string | null;
+  formaPagamento?: FormaPagamento | null;
+  metodoPagamento?: MetodoPagamento | null;
   createdAt: string;
   itens: ListaCompraItemDto[];
 }
@@ -132,6 +132,9 @@ export interface ComprarItemInput {
   revendedorId?: number | null;
   valorUnitario?: number | null;
   dataCompra?: string | null;
+}
+
+export interface SalvarPagamentoListaInput {
   formaPagamento?: FormaPagamento | null;
   metodoPagamento?: MetodoPagamento | null;
 }
@@ -193,6 +196,13 @@ export async function comprarItemListaCompras(
     `/listas-compras/${id}/itens/${itemId}/comprar`,
     input,
   );
+}
+
+export async function salvarPagamentoListaCompras(
+  id: number,
+  input: SalvarPagamentoListaInput,
+): Promise<ListaCompraDto> {
+  return api.post<ListaCompraDto>(`/listas-compras/${id}/pagamento`, input);
 }
 
 export async function conferirItemListaCompras(

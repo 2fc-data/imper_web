@@ -24,7 +24,7 @@ import {
   obterOrcamentoAdminDetalhe,
   type OrcamentoAdminDetalhe,
 } from "../lib/api/orcamentos-admin";
-import { brl } from "../lib/format";
+import { brl, formatarData } from "../lib/format";
 import { atividadesDePlanejamento } from "../lib/gantt";
 import { custosPorAtividade } from "../lib/curva-s";
 import { CurvaSFinanceira } from "../components/obras/CurvaSFinanceira";
@@ -1318,7 +1318,7 @@ export function ObraDetalhePage() {
                   </p>
                   <p>
                     <span className="text-muted-foreground">Validade: </span>
-                    {orcamentoDetalhe.validade}
+                    {formatarData(orcamentoDetalhe.validade)}
                   </p>
                   <p>
                     <span className="text-muted-foreground">Urgência: </span>

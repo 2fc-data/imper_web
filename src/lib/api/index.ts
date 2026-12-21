@@ -408,6 +408,7 @@ export {
   comprarItemListaCompras,
   conferirItemListaCompras,
   desfazerConferenciaItemListaCompras,
+  salvarPagamentoListaCompras,
 } from './listas-compras.js';
 export type {
   ListaCompraDto,
@@ -415,6 +416,7 @@ export type {
   MetodoPagamento,
   OpcaoCatalogo,
   RodadaResumoDto,
+  SalvarPagamentoListaInput,
 } from './listas-compras.js';
 
 // RBAC

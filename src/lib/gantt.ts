@@ -162,7 +162,7 @@ export function calcularMarcos(escala: EscalaGantt): MarcoGantt[] {
     if (left < MARGEM_MINIMA_MARCO || left > 100) return;
     const rotulo =
       escala.dias <= 60
-        ? `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`
+        ? `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`
         : `${MESES[d.getMonth()]}/${String(d.getFullYear()).slice(2)}`;
     marcos.push({ data: new Date(d), rotulo, left });
   };

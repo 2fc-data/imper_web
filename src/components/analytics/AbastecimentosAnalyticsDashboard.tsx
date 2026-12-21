@@ -125,7 +125,7 @@ export function AbastecimentosAnalyticsDashboard({
     const agrupado: Record<string, { data: string; valor: number; litros: number; timestamp: number }> = {};
     abastecimentosFiltrados.forEach((a) => {
       const d = parseData(a.data);
-      const chave = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+      const chave = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
       if (!agrupado[chave]) {
         agrupado[chave] = { data: chave, valor: 0, litros: 0, timestamp: d.getTime() };
       }

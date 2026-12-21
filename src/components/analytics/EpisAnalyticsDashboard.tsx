@@ -12,6 +12,7 @@ import {
   YAxis,
 } from 'recharts';
 import type { EpiItem, EpiLookups } from '../../lib/api';
+import { formatarData } from '../../lib/format';
 import {
   AnalyticsFilterBar,
   type FiltrosAnalyticsState,
@@ -229,7 +230,7 @@ export function EpisAnalyticsDashboard({
         e.nome,
         e.categoria?.nome ?? '—',
         e.numeroCa ?? '—',
-        e.dataValidade ? new Date(e.dataValidade).toLocaleDateString('pt-BR') : 'Indeterminada',
+        e.dataValidade ? formatarData(e.dataValidade) : 'Indeterminada',
         e.quantidadeMinima ?? '—',
         custoDe(e).toFixed(2),
         valorTotalDe(e).toFixed(2),
@@ -246,7 +247,7 @@ export function EpisAnalyticsDashboard({
       e.nome,
       e.categoria?.nome ?? '—',
       e.numeroCa ?? '—',
-      e.dataValidade ? new Date(e.dataValidade).toLocaleDateString('pt-BR') : '—',
+      e.dataValidade ? formatarData(e.dataValidade) : '—',
       `${e.quantidadeMinima ?? 0} un`,
       `R$ ${valorTotalDe(e).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
     ]);

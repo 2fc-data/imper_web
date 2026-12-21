@@ -14,6 +14,7 @@ import {
   YAxis,
 } from 'recharts';
 import type { ManutencaoItem } from '../../lib/api';
+import { formatarData, paraDataLocal } from '../../lib/format';
 import {
   AnalyticsFilterBar,
   type FiltrosAnalyticsState,
@@ -51,7 +52,7 @@ export function ManutencoesEquipamentosAnalyticsDashboard({
     const agora = new Date();
     return manutencoes.filter((m) => {
       // Período
-      const dataItem = new Date(m.data);
+      const dataItem = paraDataLocal(m.data) ?? new Date(m.data);
       if (filtros.periodo === '7d') {
         const limite = new Date(agora);
         limite.setDate(limite.getDate() - 7);
@@ -147,8 +148,7 @@ export function ManutencoesEquipamentosAnalyticsDashboard({
   const dadosEvolucaoCustos = useMemo(() => {
     const agrupado: Record<string, { data: string; custo: number; ordens: number }> = {};
     manutencoesFiltradas.forEach((m) => {
-      const d = new Date(m.data);
-      const chave = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+      const chave = formatarData(m.data);
       if (!agrupado[chave]) {
         agrupado[chave] = { data: chave, custo: 0, ordens: 0 };
       }
@@ -258,7 +258,7 @@ export function ManutencoesEquipamentosAnalyticsDashboard({
     ];
     const linhas = manutencoesFiltradas.map((m) => [
       m.id,
-      new Date(m.data).toLocaleDateString('pt-BR'),
+      formatarData(m.data),
       m.equipamento?.descricao ?? `#${m.equipamentoId}`,
       m.tipo?.nome ?? '—',
       STATUS_LABEL[m.status] ?? m.status,
@@ -287,7 +287,7 @@ export function ManutencoesEquipamentosAnalyticsDashboard({
       'Total (R$)',
     ];
     const linhas = manutencoesFiltradas.map((m) => [
-      new Date(m.data).toLocaleDateString('pt-BR'),
+      formatarData(m.data),
       m.equipamento?.descricao ?? `#${m.equipamentoId}`,
       m.descricao || '—',
       detalharPecas(m.pecas, 100),

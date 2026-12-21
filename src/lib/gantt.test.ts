@@ -240,7 +240,7 @@ describe('posicionarBarra', () => {
 });
 
 describe('calcularMarcos', () => {
-  it('usa rótulos semanais em dd/mm para janelas até 60 dias', () => {
+  it('usa rótulos semanais em dd/mm/aaaa para janelas até 60 dias', () => {
     const marcos = calcularMarcos({
       inicio: new Date(2026, 11, 1),
       fim: new Date(2026, 11, 31),
@@ -248,12 +248,12 @@ describe('calcularMarcos', () => {
     });
     expect(marcos.length).toBeGreaterThan(0);
     for (const m of marcos) {
-      expect(m.rotulo).toMatch(/^\d{2}\/\d{2}$/);
+      expect(m.rotulo).toMatch(/^\d{2}\/\d{2}\/\d{4}$/);
       expect(m.left).toBeGreaterThanOrEqual(4);
       expect(m.left).toBeLessThanOrEqual(100);
     }
     // Verify labels exist and have proper format - actual values depend on scale
-    const labelPattern = /^\d{2}\/\d{2}$/;
+    const labelPattern = /^\d{2}\/\d{2}\/\d{4}$/;
     expect(marcos.every((m) => labelPattern.test(m.rotulo))).toBe(true);
     // Check that there are labels at reasonable intervals
     const labels = marcos.map((m) => m.rotulo);

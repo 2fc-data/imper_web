@@ -23,6 +23,7 @@ import {
   obterProximoCodigoEpi,
 } from '../lib/api';
 import { fromLocalDateTime, toLocalDateTime } from '../lib/datetime';
+import { formatarData } from '../lib/format';
 import { cn } from '../lib/utils';
 
 function BadgeAtivo({ ativo }: { ativo: boolean }) {
@@ -42,7 +43,7 @@ function FormatoValidade({ value }: { value: string | null }) {
   if (!value) return <span className="text-xs text-muted-foreground">—</span>;
   return (
     <span className="text-xs text-muted-foreground">
-      Validade: {new Date(value).toLocaleDateString('pt-BR')}
+      Validade: {formatarData(value)}
     </span>
   );
 }

@@ -18,6 +18,7 @@ import {
   conferirItemListaCompras,
   desfazerConferenciaItemListaCompras,
   salvarItensListaCompras,
+  salvarPagamentoListaCompras,
   type FormaPagamento,
   type ListaCompraDto,
   type ListaCompraItemDto,
@@ -69,8 +70,6 @@ type EdicaoCompra = {
   revendedorId: string;
   valorUnitario: string;
   dataCompra: string;
-  formaPagamento: string;
-  metodoPagamento: string;
 };
 
 const FORMAS_PAGAMENTO: { valor: FormaPagamento; rotulo: string }[] = [
@@ -252,6 +251,10 @@ export function ListaComprasView({
   >([]);
   const [compras, setCompras] = useState<Record<number, EdicaoCompra>>({});
 
+  // Pagamento vale para a compra inteira (não por item).
+  const [pagamentoForma, setPagamentoForma] = useState('');
+  const [pagamentoMetodo, setPagamentoMetodo] = useState('');
+
   const [selItemId, setSelItemId] = useState<number | ''>('');
   const [selQtd, setSelQtd] = useState('1');
   const [selRevendedorId, setSelRevendedorId] = useState<number | ''>('');
@@ -292,6 +295,29 @@ export function ListaComprasView({
   useEffect(() => {
     setCriandoNova(false);
   }, [chaveRodadas]);
+
+  // Mantém os selects de pagamento em sincronia com a lista carregada.
+  useEffect(() => {
+    setPagamentoForma(lista?.formaPagamento ?? '');
+    setPagamentoMetodo(lista?.metodoPagamento ?? '');
+  }, [lista?.id, lista?.formaPagamento, lista?.metodoPagamento]);
+
+  async function salvarPagamentoLista(patch: {
+    formaPagamento?: string;
+    metodoPagamento?: string;
+  }) {
+    if (!lista) return;
+    const forma = patch.formaPagamento ?? pagamentoForma;
+    const metodo = patch.metodoPagamento ?? pagamentoMetodo;
+    setPagamentoForma(forma);
+    setPagamentoMetodo(metodo);
+    await executar(() =>
+      salvarPagamentoListaCompras(lista.id, {
+        formaPagamento: (forma || null) as FormaPagamento | null,
+        metodoPagamento: (metodo || null) as MetodoPagamento | null,
+      }),
+    );
+  }
 
   function iniciarNovaCompra() {
     setCriandoNova(true);
@@ -512,8 +538,6 @@ export function ListaComprasView({
               ? String(valorUnitarioItem(item))
               : '',
         dataCompra: (item.dataCompra ?? hoje()).slice(0, 10),
-        formaPagamento: item.formaPagamento ?? '',
-        metodoPagamento: item.metodoPagamento ?? '',
       }
     );
   }
@@ -532,8 +556,6 @@ export function ListaComprasView({
         revendedorId: '',
         valorUnitario: '',
         dataCompra: hoje(),
-        formaPagamento: '',
-        metodoPagamento: '',
       };
     return edicaoCompra(item);
   }
@@ -692,6 +714,11 @@ export function ListaComprasView({
     setOcupado(true);
     setErro(null);
     try {
+      // Pagamento é da compra inteira: salva uma vez antes dos itens.
+      await salvarPagamentoListaCompras(lista.id, {
+        formaPagamento: (pagamentoForma || null) as FormaPagamento | null,
+        metodoPagamento: (pagamentoMetodo || null) as MetodoPagamento | null,
+      });
       for (const item of pendentes) {
         const edicao = edicaoCompra(item);
         const valorUnitario = numero(edicao.valorUnitario);
@@ -702,8 +729,6 @@ export function ListaComprasView({
           valorUnitario: valorUnitario ?? undefined,
           revendedorId,
           dataCompra,
-          formaPagamento: (edicao.formaPagamento || null) as FormaPagamento | null,
-          metodoPagamento: (edicao.metodoPagamento || null) as MetodoPagamento | null,
         });
       }
     } catch (e) {
@@ -741,8 +766,6 @@ export function ListaComprasView({
               <th className="px-3 py-2 text-right">Valor unit.</th>
               <th className="px-3 py-2 text-right">Valor total</th>
               <th className="px-3 py-2">Data</th>
-              <th className="px-3 py-2">Forma pagto.</th>
-              <th className="px-3 py-2">Método</th>
               <th className="px-3 py-2">Status</th>
               {mostrarAcoes && <th className="px-3 py-2 text-right">Ações</th>}
             </tr>
@@ -846,46 +869,6 @@ export function ListaComprasView({
                       />
                     ) : (
                       formatarData(dataCompraItem(item))
-                    )}
-                  </td>
-                  <td className="px-3 py-2">
-                    {editavel ? (
-                      <select
-                        aria-label="Forma de pagamento"
-                        value={edicao.formaPagamento}
-                        onChange={(e) =>
-                          atualizarCompra(item.id, { formaPagamento: e.target.value })
-                        }
-                        className={selectClasses}
-                        disabled={ocupado || !acaoCompra}
-                      >
-                        <option value="">—</option>
-                        {FORMAS_PAGAMENTO.map((f) => (
-                          <option key={f.valor} value={f.valor}>{f.rotulo}</option>
-                        ))}
-                      </select>
-                    ) : (
-                      rotuloFormaPagamento(item.formaPagamento)
-                    )}
-                  </td>
-                  <td className="px-3 py-2">
-                    {editavel ? (
-                      <select
-                        aria-label="Método de pagamento"
-                        value={edicao.metodoPagamento}
-                        onChange={(e) =>
-                          atualizarCompra(item.id, { metodoPagamento: e.target.value })
-                        }
-                        className={selectClasses}
-                        disabled={ocupado || !acaoCompra}
-                      >
-                        <option value="">—</option>
-                        {METODOS_PAGAMENTO.map((m) => (
-                          <option key={m.valor} value={m.valor}>{m.rotulo}</option>
-                        ))}
-                      </select>
-                    ) : (
-                      rotuloMetodoPagamento(item.metodoPagamento)
                     )}
                   </td>
                   <td className="px-3 py-2">
@@ -1343,6 +1326,46 @@ export function ListaComprasView({
           )}
         </div>
 
+        {acao && lista && (
+          <div className="flex flex-wrap items-end gap-4 rounded-lg border bg-muted/30 p-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="pagamento-forma">Forma de pagamento</Label>
+              <select
+                id="pagamento-forma"
+                aria-label="Forma de pagamento da compra"
+                value={pagamentoForma}
+                onChange={(e) => void salvarPagamentoLista({ formaPagamento: e.target.value })}
+                className={selectClasses}
+                disabled={ocupado}
+              >
+                <option value="">—</option>
+                {FORMAS_PAGAMENTO.map((f) => (
+                  <option key={f.valor} value={f.valor}>{f.rotulo}</option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="pagamento-metodo">Método</Label>
+              <select
+                id="pagamento-metodo"
+                aria-label="Método de pagamento da compra"
+                value={pagamentoMetodo}
+                onChange={(e) => void salvarPagamentoLista({ metodoPagamento: e.target.value })}
+                className={selectClasses}
+                disabled={ocupado}
+              >
+                <option value="">—</option>
+                {METODOS_PAGAMENTO.map((m) => (
+                  <option key={m.valor} value={m.valor}>{m.rotulo}</option>
+                ))}
+              </select>
+            </div>
+            <p className="pb-2 text-xs text-muted-foreground">
+              Vale para todos os itens desta compra.
+            </p>
+          </div>
+        )}
+
         {tabelaItens()}
       </div>
     );
@@ -1595,6 +1618,18 @@ export function ListaComprasView({
                     Progresso:{' '}
                     <strong className="text-foreground">
                       {progresso.comprados}/{progresso.total}
+                    </strong>
+                  </span>
+                )}
+                {(lista.formaPagamento || lista.metodoPagamento) && (
+                  <span>
+                    Pagamento:{' '}
+                    <strong className="text-foreground">
+                      {[lista.formaPagamento && rotuloFormaPagamento(lista.formaPagamento),
+                        lista.metodoPagamento && rotuloMetodoPagamento(lista.metodoPagamento),
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
                     </strong>
                   </span>
                 )}

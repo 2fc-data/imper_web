@@ -243,7 +243,7 @@ export function OrcamentoList({
                       ) : null}
                     </td>
                     <td className="px-4 py-3 text-xs text-muted-foreground">
-                      {new Date(item.validade).toLocaleDateString("pt-BR")}
+                      {dataBr(item.validade)}
                     </td>
                     <td className="px-4 py-3 text-right">
                       <div className="flex flex-wrap items-center justify-end gap-2">
@@ -738,9 +738,7 @@ export function OrcamentosAdminPage({
             ) : null}
             <p>
               <strong className="text-foreground">Validade:</strong>{" "}
-              {new Date(orcamentoSelecionado.validade).toLocaleDateString(
-                "pt-BR",
-              )}
+              {dataBr(orcamentoSelecionado.validade)}
             </p>
             <p>
               <strong className="text-foreground">Atividades:</strong>{" "}
