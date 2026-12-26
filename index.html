@@ -9,10 +9,165 @@
     <meta name="theme-color" content="#f5f7fa" />
     <meta
       name="description"
-      content="Imperpoços — impermeabilização de piscinas, lajes e paredes em Poços de Caldas/MG. Há 33 anos protegendo sua construção contra infiltração."
+      content="Impermeabilização de piscinas, lajes, coberturas e paredes em Poços de Caldas/MG. Mais de 30 anos de experiência e orçamento pelo WhatsApp (35) 99673-0651."
     />
     <link rel="icon" href="/favicon_imper.webp" type="image/webp" />
     <title>Imperpoços | Impermeabilização em Poços de Caldas/MG</title>
+
+    <!--
+      SEO / GEO — camada estática.
+      Estas tags valem para crawlers que NÃO executam JavaScript (a maioria
+      dos bots de IA: GPTBot, ClaudeBot, PerplexityBot, CCBot). A partir daqui
+      o React assume: ver src/lib/seo.ts (PageSeo), que sobrescreve title,
+      description, canonical, Open Graph, robots e o JSON-LD da rota.
+      Padrão dinâmico é noindex para qualquer rota fora de PUBLIC_ROUTES.
+    -->
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <link rel="canonical" href="https://www.imperpocos.com.br/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Imperpoços" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:title" content="Imperpoços | Impermeabilização em Poços de Caldas/MG" />
+    <meta
+      property="og:description"
+      content="Impermeabilização de piscinas, lajes, coberturas e paredes em Poços de Caldas/MG. Mais de 30 anos de experiência e orçamento pelo WhatsApp (35) 99673-0651."
+    />
+    <meta property="og:url" content="https://www.imperpocos.com.br/" />
+    <meta property="og:image" content="https://www.imperpocos.com.br/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Imperpoços — impermeabilização em Poços de Caldas/MG"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Imperpoços | Impermeabilização em Poços de Caldas/MG" />
+    <meta
+      name="twitter:description"
+      content="Impermeabilização de piscinas, lajes, coberturas e paredes em Poços de Caldas/MG. Mais de 30 anos de experiência e orçamento pelo WhatsApp (35) 99673-0651."
+    />
+    <meta name="twitter:image" content="https://www.imperpocos.com.br/og-image.jpg" />
+
+    <script type="application/ld+json" id="ld-static">
+      [
+        {
+          "@context": "https://schema.org",
+          "@type": ["LocalBusiness", "HomeAndConstructionBusiness"],
+          "@id": "https://www.imperpocos.com.br/#organizacao",
+          "name": "Imperpoços",
+          "legalName": "Imperpoços",
+          "taxID": "71.189.955/0001-87",
+          "url": "https://www.imperpocos.com.br/",
+          "logo": "https://www.imperpocos.com.br/favicon_imper.webp",
+          "image": "https://www.imperpocos.com.br/og-image.jpg",
+          "description": "Impermeabilização de piscinas, lajes, coberturas, paredes e subsolos em Poços de Caldas/MG, com mais de 30 anos de experiência e atendimento na região Sul de Minas.",
+          "telephone": "+553537211674",
+          "email": "impershop@imperpocos.com.br",
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "Rua São Paulo, 511",
+            "addressLocality": "Poços de Caldas",
+            "addressRegion": "MG",
+            "addressCountry": "BR"
+          },
+          "areaServed": [
+            { "@type": "City", "name": "Poços de Caldas" },
+            { "@type": "City", "name": "Região Sul de Minas" },
+            { "@type": "City", "name": "Minas Gerais" }
+          ],
+          "openingHoursSpecification": [
+            {
+              "@type": "OpeningHoursSpecification",
+              "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+              "opens": "07:15",
+              "closes": "12:00"
+            },
+            {
+              "@type": "OpeningHoursSpecification",
+              "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+              "opens": "13:00",
+              "closes": "17:00"
+            }
+          ],
+          "sameAs": [
+            "https://www.instagram.com/imperpocos",
+            "https://www.facebook.com/Imperpocos/"
+          ],
+          "contactPoint": {
+            "@type": "ContactPoint",
+            "contactType": "atendimento e orçamentos",
+            "telephone": "+5535996730651",
+            "email": "impershop@imperpocos.com.br",
+            "areaServed": "BR",
+            "availableLanguage": "Portuguese"
+          }
+        },
+        {
+          "@context": "https://schema.org",
+          "@type": "WebSite",
+          "@id": "https://www.imperpocos.com.br/#website",
+          "url": "https://www.imperpocos.com.br/",
+          "name": "Imperpoços",
+          "inLanguage": "pt-br",
+          "description": "Imperpoços — engenharia de impermeabilização em Poços de Caldas/MG.",
+          "publisher": { "@id": "https://www.imperpocos.com.br/#organizacao" }
+        },
+        {
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "O que é impermeabilização e por que ela é necessária?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Impermeabilização é a aplicação de um sistema impermeável sobre lajes, piscinas, coberturas, paredes e subsolos para impedir a passagem de água. Sem ela, a infiltração mancha a pintura, corrói o concreto e compromete a estrutura. A Imperpoços atua há mais de 30 anos em Poços de Caldas/MG e identifica a causa do problema antes de indicar o produto e a técnica adequados."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Quanto custa uma impermeabilização?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "O valor depende da área a ser impermeabilizada, do tipo de superfície — piscina, laje, subsolo ou parede — e do sistema indicado no diagnóstico técnico. Por isso o orçamento é montado por serviço: informe o tipo de superfície, a cidade e uma descrição do problema pelo WhatsApp (35) 99673-0651 ou pelo formulário de contato para receber a avaliação."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Qual a diferença entre impermeabilizar piscina, laje e parede?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Cada superfície exige um sistema distinto. Piscinas, decks e reservatórios precisam de revestimentos flexíveis que resistam à pressão da água; lajes, coberturas e beirais pedem proteção contra sol e chuva; paredes, subsolos e fundações exigem produtos de alta aderência e resistência a pressão hidrostática. As especialidades atendidas pela Imperpoços estão listadas na seção Nossas especialidades."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Como funciona o processo de trabalho da Imperpoços?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "O processo tem quatro etapas: diagnóstico técnico do ponto de infiltração, preparação e regularização da superfície, aplicação com produtos de linha profissional e teste de estanqueidade com entrega e orientações de uso e manutenção. O cliente acompanha cada etapa e recebe os encaminhamentos pelos canais de atendimento."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Onde a Imperpoços atende e qual é o horário de funcionamento?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "A sede fica na Rua São Paulo, 511 — Centro, Poços de Caldas/MG, com atendimento em toda a região Sul de Minas. Os telefones são (35) 3721-1674 e (35) 3722-2514, o WhatsApp é (35) 99673-0651 e o e-mail é impershop@imperpocos.com.br, de segunda a sexta-feira, das 07h15 às 12h e das 13h às 17h."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Como solicitar um orçamento de impermeabilização?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Solicite pelo formulário de contato, pelo WhatsApp ou pelos telefones fixos. Informe o tipo de superfície, a cidade e uma descrição do problema, de preferência com fotos, para receber uma avaliação inicial. A Imperpoços é regularizada sob o CNPJ 71.189.955/0001-87 e trabalha com diagnóstico antes da aplicação."
+              }
+            }
+          ]
+        }
+      ]
+    </script>
     <!--
       ╔══════════════════════════════════════════════════════════════╗
       ║  DIRECTION: INDUSTRIAL BLUE                                 ║
@@ -73,6 +228,17 @@
     <link rel="manifest" href="/manifest.webmanifest" />
   </head>
   <body>
+    <!-- Resumo do negócio para quem não executa JS (crawl sem JavaScript). -->
+    <noscript>
+      <p>
+        <strong>Imperpoços</strong> — impermeabilização de piscinas, lajes,
+        coberturas, paredes, subsolos e fundações em Poços de Caldas/MG, com
+        mais de 30 anos de experiência e atendimento em toda a região Sul de
+        Minas. Rua São Paulo, 511 — Centro, Poços de Caldas/MG. Telefones (35)
+        3721-1674 e (35) 3722-2514 · WhatsApp (35) 99673-0651 ·
+        impershop@imperpocos.com.br · Segunda a sexta, 07h15–12h e 13h–17h.
+      </p>
+    </noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

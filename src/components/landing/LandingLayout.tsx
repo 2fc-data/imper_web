@@ -13,12 +13,14 @@ import {
   WhatsAppIconButton,
 } from './SocialIconButtons';
 
+/** Rótulos de uma palavra: mantêm a pílula do menu compacta e centralizada. */
 const NAV_LINKS = [
   { to: '/', label: 'Início' },
   { to: '/servicos', label: 'Especialidades' },
-  { to: '/como-trabalhamos', label: 'Como trabalhamos' },
-  { to: '/#contato', label: 'Canais de Atendimento' },
-  { to: '/contato', label: 'Envie sua mensagem' },
+  { to: '/como-trabalhamos', label: 'Processo' },
+  { to: '/#faq', label: 'FAQs' },
+  { to: '/#contato', label: 'Contato' },
+  { to: '/contato', label: 'Orçamento' },
 ];
 
 const isHashLink = (to: string) => to.includes('#');
@@ -108,6 +110,24 @@ function LandingShell({ children }: { children: ReactNode }) {
     return () => cancelAnimationFrame(raf);
   }, [pathname, hash]);
 
+  /**
+   * Topo: header transparente sobre a foto do hero (texto claro).
+   * Ao rolar: vidro claro (`bg-background/85` + blur) com texto escuro —
+   * sem faixa preta e com contraste garantido sobre as seções claras.
+   */
+  const fgText = isScrolled ? 'text-foreground/85' : 'text-white/85';
+  const fgHover = isScrolled
+    ? 'hover:bg-foreground/10 hover:text-foreground'
+    : 'hover:bg-white/15 hover:text-white';
+  const fgRing = isScrolled
+    ? 'focus-visible:ring-foreground/40'
+    : 'focus-visible:ring-white/70';
+  const fgActive = isScrolled
+    ? 'bg-foreground/10 font-semibold text-foreground'
+    : 'bg-white/20 font-semibold text-white shadow-xs';
+  const fgBorder = isScrolled ? 'border-border/70' : 'border-white/10';
+  const fgIcon = isScrolled ? 'text-foreground' : 'text-white';
+
   return (
     <div className="flex min-h-full flex-col bg-background">
       <m.header
@@ -117,15 +137,16 @@ function LandingShell({ children }: { children: ReactNode }) {
         className={cn(
           'fixed top-0 left-0 right-0 z-50 isolate transition-all duration-300',
           isScrolled
-            ? 'bg-black/90 shadow-2xl backdrop-blur-md border-b border-white/10'
+            ? 'bg-background/85 shadow-xl backdrop-blur-md border-b border-border/60'
             : 'bg-transparent',
         )}
       >
-        <div className="relative z-10 mx-auto flex w-full max-w-[1400px] items-center justify-between gap-x-4 px-4 py-2.5 sm:px-6 lg:px-8">
+        <div className="relative z-10 mx-auto flex w-full max-w-[1400px] items-center justify-between gap-x-4 px-4 py-2.5 sm:px-6 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:px-8">
           <Link
             to="/"
             aria-label="Imperpoços - Página inicial"
-            className="rounded-xl bg-white/95 p-1.5 shadow-sm ring-1 ring-black/5 transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+            className="rounded-xl bg-white/95 p-1.5 shadow-sm ring-1 ring-black/5 transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70 lg:justify-self-start"
+            onClick={() => setMenuOpen(false)}
           >
             <img
               src={logoImper}
@@ -133,8 +154,14 @@ function LandingShell({ children }: { children: ReactNode }) {
               className="h-12 w-auto object-contain sm:h-14 lg:h-16"
             />
           </Link>
-          <nav className="hidden lg:block">
-            <ul className="flex items-center gap-x-1 rounded-full border border-white/10 bg-black/55 px-3 py-1.5 shadow-lg backdrop-blur-md">
+          <nav aria-label="Menu principal" className="hidden lg:block">
+            <ul
+              className={cn(
+                'flex h-12 items-center gap-x-1 rounded-full border bg-transparent px-3',
+                fgBorder,
+                isScrolled ? 'shadow-sm' : 'shadow-lg',
+              )}
+            >
               {NAV_LINKS.map((link) => (
                 <li key={link.to}>
                   <NavLink
@@ -142,10 +169,11 @@ function LandingShell({ children }: { children: ReactNode }) {
                     end={link.to === '/'}
                     className={({ isActive }) =>
                       cn(
-                        'rounded-full px-3.5 py-1.5 text-sm font-medium text-white/85 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70',
-                        isActive &&
-                        !isHashLink(link.to) &&
-                        'bg-white/20 font-semibold text-white shadow-xs',
+                        'rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2',
+                        fgText,
+                        fgHover,
+                        fgRing,
+                        isActive && !isHashLink(link.to) && fgActive,
                       )
                     }
                   >
@@ -155,15 +183,50 @@ function LandingShell({ children }: { children: ReactNode }) {
               ))}
             </ul>
           </nav>
-          <div className="flex items-center gap-1.5 rounded-full border border-white/10 bg-black/45 px-2.5 py-1 backdrop-blur-md sm:gap-2">
-            <ThemeToggle className="h-10 w-10 border-white/20 text-white hover:bg-white/20 hover:text-white" />
-            <WhatsAppIconButton className="h-10 w-10 text-white hover:bg-white/20 hover:text-white" />
-            <InstagramIconButton className="hidden h-10 w-10 text-white hover:bg-white/20 hover:text-white sm:inline-flex" />
-            <FacebookIconButton className="hidden h-10 w-10 text-white hover:bg-white/20 hover:text-white sm:inline-flex" />
+          <div
+            className={cn(
+              'flex h-12 items-center gap-1.5 rounded-full border px-2.5 sm:gap-2 lg:justify-self-end',
+              fgBorder,
+              isScrolled ? 'bg-background/60' : 'bg-black/45 backdrop-blur-md',
+            )}
+          >
+            <ThemeToggle
+              className={cn(
+                'h-10 w-10 transition-colors',
+                fgRing,
+                isScrolled
+                  ? 'text-foreground hover:bg-foreground/10 hover:text-foreground'
+                  : 'text-white hover:bg-white/20 hover:text-white',
+              )}
+            />
+            <WhatsAppIconButton
+              className={cn('h-10 w-10 transition-colors', fgIcon, fgHover, fgRing)}
+            />
+            <InstagramIconButton
+              className={cn(
+                'hidden h-10 w-10 transition-colors sm:inline-flex',
+                fgIcon,
+                fgHover,
+                fgRing,
+              )}
+            />
+            <FacebookIconButton
+              className={cn(
+                'hidden h-10 w-10 transition-colors sm:inline-flex',
+                fgIcon,
+                fgHover,
+                fgRing,
+              )}
+            />
             <Link
               to="/login"
               aria-label="Fazer login"
-              className="hidden h-10 w-10 items-center justify-center rounded-lg bg-transparent text-white/85 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 lg:inline-flex"
+              className={cn(
+                'hidden h-10 w-10 items-center justify-center rounded-lg bg-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 lg:inline-flex',
+                fgText,
+                fgHover,
+                fgRing,
+              )}
             >
               <svg
                 viewBox="0 0 24 24"
@@ -185,7 +248,12 @@ function LandingShell({ children }: { children: ReactNode }) {
               aria-label="Abrir menu"
               aria-expanded={menuOpen}
               onClick={() => setMenuOpen((open) => !open)}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-white transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 lg:hidden"
+              className={cn(
+                'inline-flex h-11 w-11 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 lg:hidden',
+                fgText,
+                fgHover,
+                fgRing,
+              )}
             >
               {menuOpen ? (
                 <svg
@@ -224,7 +292,7 @@ function LandingShell({ children }: { children: ReactNode }) {
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.2 }}
                 onClick={() => setMenuOpen(false)}
-                className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden"
+                className="fixed inset-0 z-0 bg-black/60 backdrop-blur-sm lg:hidden"
               />
 
               <m.nav
@@ -233,7 +301,7 @@ function LandingShell({ children }: { children: ReactNode }) {
                 animate={{ y: 0, opacity: 1 }}
                 exit={{ y: '-100%', opacity: 0 }}
                 transition={{ type: 'spring', damping: 26, stiffness: 280 }}
-                className="absolute top-full left-0 right-0 z-50 border-b border-white/10 bg-black/95 shadow-2xl backdrop-blur-xl lg:hidden"
+                className="absolute top-full left-0 right-0 z-50 border-b border-border/60 bg-background shadow-2xl lg:hidden"
               >
                 <ul className="mx-auto flex w-full max-w-[1400px] flex-col gap-y-1 px-4 py-5 sm:px-6">
                   {NAV_LINKS.map((link) => (
@@ -244,10 +312,10 @@ function LandingShell({ children }: { children: ReactNode }) {
                         onClick={() => setMenuOpen(false)}
                         className={({ isActive }) =>
                           cn(
-                            'block rounded-md px-4 py-3 text-base font-medium text-white/80 transition-all hover:bg-white/10 hover:text-white',
+                            'block rounded-md px-4 py-3 text-base font-medium text-foreground/80 transition-all hover:bg-foreground/10 hover:text-foreground focus-gold',
                             isActive &&
                             !isHashLink(link.to) &&
-                            'bg-white/15 font-semibold text-white',
+                            'bg-foreground/10 font-semibold text-foreground',
                           )
                         }
                       >
@@ -255,25 +323,25 @@ function LandingShell({ children }: { children: ReactNode }) {
                       </NavLink>
                     </li>
                   ))}
-                  <li className="pt-3 border-t border-white/15 flex flex-col gap-2.5 mt-2">
+                  <li className="pt-3 border-t border-border/60 flex flex-col gap-2.5 mt-2">
                     <Link
                       to="/contato"
                       onClick={() => setMenuOpen(false)}
-                      className="block text-center rounded-md bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 transition-all"
+                      className="block text-center rounded-md bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 transition-all focus-gold"
                     >
                       Contato
                     </Link>
                     <Link
                       to="/login"
                       onClick={() => setMenuOpen(false)}
-                      className="block text-center rounded-md border border-white/30 px-4 py-3 text-sm font-medium text-white/90 transition-colors hover:bg-white/10 hover:text-white"
+                      className="block text-center rounded-md border border-border px-4 py-3 text-sm font-medium text-foreground/90 transition-colors hover:bg-foreground/10 hover:text-foreground focus-gold"
                     >
                       Office
                     </Link>
                   </li>
                   <li className="flex items-center justify-center gap-3 pt-2">
-                    <InstagramIconButton className="h-11 w-11 text-white hover:bg-white/20 hover:text-white" />
-                    <FacebookIconButton className="h-11 w-11 text-white hover:bg-white/20 hover:text-white" />
+                    <InstagramIconButton className="h-11 w-11 text-foreground hover:bg-foreground/10 hover:text-foreground" />
+                    <FacebookIconButton className="h-11 w-11 text-foreground hover:bg-foreground/10 hover:text-foreground" />
                   </li>
                 </ul>
               </m.nav>

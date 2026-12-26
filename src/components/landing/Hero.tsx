@@ -19,6 +19,10 @@ export function Hero() {
         >
           <h1 className="font-display w-fit max-w-3xl rounded-lg bg-black/25 px-4 py-2 text-2xl font-semibold leading-[1.05] tracking-[-0.02em] text-white drop-shadow-sm backdrop-blur-sm sm:text-3xl lg:text-4xl">
             Imperpoços
+            <span className="sr-only">
+              {' '}
+              — impermeabilização em Poços de Caldas/MG
+            </span>
           </h1>
         </m.div>
 
