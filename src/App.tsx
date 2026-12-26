@@ -28,6 +28,7 @@ import {
   UsuariosSidebar,
 } from './components/layout/sidebarContent';
 import { homeFor } from './lib/nav';
+import { PageSeo } from './lib/seo';
 import {
   COMPRAS_SLUG_PADRAO,
   comprasTipoPorSlug,
@@ -685,6 +686,7 @@ export default function App() {
   return (
     <ErrorBoundary>
       <Suspense fallback={<PageFallback />}>
+        <PageSeo />
         <Routes>
           <Route
             path="/login"
@@ -733,7 +735,7 @@ export default function App() {
           <Route
             element={
               <LandingLayout>
-                <LandingContent />
+                <LandingContent variant="servicos" />
               </LandingLayout>
             }
             path="/servicos"
@@ -741,7 +743,7 @@ export default function App() {
           <Route
             element={
               <LandingLayout>
-                <LandingContent />
+                <LandingContent variant="como-trabalhamos" />
               </LandingLayout>
             }
             path="/como-trabalhamos"

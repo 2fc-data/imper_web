@@ -1,0 +1,78 @@
+# robots.txt — Imperpoços (https://www.imperpocos.com.br)
+# Gerido em imper_web/public/robots.txt. Mantenha em sincronia com
+# PUBLIC_ROUTES em src/lib/seo.ts (fonte da verdade do que é indexável).
+
+# ---------------------------------------------------------------------
+# Padrão: indexável apenas o site institucional.
+# Rotas de backoffice/portal são renderizadas por JS e exigem login.
+# ---------------------------------------------------------------------
+User-agent: *
+Allow: /
+Disallow: /painel
+Disallow: /portal
+Disallow: /login
+Disallow: /cadastro
+Disallow: /recuperar-senha
+Disallow: /redefinir-senha
+Disallow: /minha-conta
+Disallow: /colaborador
+Disallow: /usuarios
+Disallow: /servicos-admin
+Disallow: /rbac
+Disallow: /atendimentos
+Disallow: /agendamentos
+Disallow: /calendario
+Disallow: /orcamentos
+Disallow: /obras
+Disallow: /catalogos
+Disallow: /compras
+Disallow: /equipamentos
+Disallow: /manutencoes
+Disallow: /manutencoes-veiculos
+Disallow: /veiculos
+Disallow: /frota-km
+Disallow: /abastecimentos
+Disallow: /epis
+Disallow: /materiais
+Disallow: /despesas-extras
+Disallow: /etapas-de-obra
+Disallow: /retirada-de-itens
+Disallow: /execucao
+
+# ---------------------------------------------------------------------
+# Crawlers de IA / buscadores generativos — acesso liberado de forma
+# explícita. Otimização GEO: sem estes bots o conteúdo não é citado por
+# ChatGPT, Perplexity, Claude, Gemini ou Copilot.
+# ---------------------------------------------------------------------
+User-agent: GPTBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: anthropic-ai
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Perplexity-User
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: CCBot
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+# ---------------------------------------------------------------------
+Sitemap: https://www.imperpocos.com.br/sitemap.xml

@@ -29,7 +29,12 @@ function getServiceImage(titulo: string) {
   return serviceImages.get(normalize(titulo));
 }
 
-export default function ServicosPage() {
+export default function ServicosPage({
+  titleAs: Title = 'h2',
+}: {
+  /** `h1` quando esta seção é a página principal (`/servicos`). */
+  titleAs?: 'h1' | 'h2';
+}) {
   const { servicos, loading, error, retry } = useServicos();
   const gridRef = useRef<HTMLDivElement>(null);
   const inView = useInView(gridRef, VIEWPORT);
@@ -42,12 +47,12 @@ export default function ServicosPage() {
   return (
     <section id="servicos" className="py-12 my-16 sm:py-16 sm:my-24">
       <div className="mx-auto w-full max-w-[1400px] px-4">
-        <h2 className="text-2xl font-bold tracking-tight sm:text-3xl font-serif text-foreground">
+        <Title className="text-2xl font-bold tracking-tight sm:text-3xl font-serif text-foreground">
           Nossas especialidades
-        </h2>
-        <h4 className="mt-2 text-muted-foreground">
+        </Title>
+        <p className="mt-2 text-muted-foreground">
           Soluções profissionais para proteger seu patrimônio
-        </h4>
+        </p>
 
         <m.div
           ref={gridRef}

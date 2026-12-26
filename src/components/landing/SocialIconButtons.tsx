@@ -24,7 +24,7 @@ export function WhatsAppIconButton({
       aria-label="Falar no WhatsApp"
       title="Contato por WhatsApp"
       className={cn(
-        'inline-flex h-8 w-8 items-center justify-center rounded-lg bg-transparent text-whatsapp transition-colors hover:bg-whatsapp-hover hover:text-white',
+        'inline-flex h-8 w-8 items-center justify-center rounded-lg bg-transparent text-whatsapp transition-colors hover:bg-whatsapp-hover hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
         className,
       )}
     >
@@ -49,7 +49,7 @@ export function InstagramIconButton({ className }: { className?: string }) {
       aria-label="Seguir no Instagram"
       title="Instagram"
       className={cn(
-        'inline-flex h-8 w-8 items-center justify-center rounded-lg bg-transparent text-instagram transition-colors hover:bg-instagram-hover hover:text-white',
+        'inline-flex h-8 w-8 items-center justify-center rounded-lg bg-transparent text-instagram transition-colors hover:bg-instagram-hover hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
         className,
       )}
     >
@@ -80,7 +80,7 @@ export function FacebookIconButton({ className }: { className?: string }) {
       aria-label="Seguir no Facebook"
       title="Facebook"
       className={cn(
-        'inline-flex h-8 w-8 items-center justify-center rounded-lg bg-transparent text-facebook transition-colors hover:bg-facebook-hover hover:text-white',
+        'inline-flex h-8 w-8 items-center justify-center rounded-lg bg-transparent text-facebook transition-colors hover:bg-facebook-hover hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
         className,
       )}
     >
