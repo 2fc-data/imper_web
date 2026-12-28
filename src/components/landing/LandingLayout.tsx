@@ -157,7 +157,7 @@ function LandingShell({ children }: { children: ReactNode }) {
           <nav aria-label="Menu principal" className="hidden lg:block">
             <ul
               className={cn(
-                'flex h-12 items-center gap-x-1 rounded-full border px-3',
+                'flex h-12 items-center gap-x-1 rounded-xl border px-3',
                 fgBorder,
                 isScrolled
                   ? 'bg-background/60 shadow-sm'
@@ -187,7 +187,7 @@ function LandingShell({ children }: { children: ReactNode }) {
           </nav>
           <div
             className={cn(
-              'flex h-12 items-center gap-1.5 rounded-full border px-2.5 sm:gap-2 lg:justify-self-end',
+              'flex h-12 items-center gap-1.5 rounded-xl border px-2.5 sm:gap-2 lg:justify-self-end',
               fgBorder,
               isScrolled ? 'bg-background/60' : 'bg-black/45 backdrop-blur-md',
             )}

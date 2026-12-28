@@ -32,6 +32,7 @@ export interface ItemFormData {
   statusId?: number;
   estadoConservacaoId?: number;
   dataGarantia?: string;
+  podeComporKit?: boolean;
   observacoes?: string;
 }
 
@@ -453,6 +454,30 @@ export function ItemForm({
                 onChange={(e) => setForm({ ...form, dataGarantia: e.target.value })}
               />
             </div>
+
+            {isEquipamento && (
+              <div className="sm:col-span-2 lg:col-span-3 rounded-lg border bg-muted/30 p-3">
+                <label className="flex items-start gap-2.5 cursor-pointer select-none">
+                  <input
+                    id="podeComporKit"
+                    type="checkbox"
+                    checked={Boolean(form.podeComporKit)}
+                    onChange={(e) =>
+                      setForm({ ...form, podeComporKit: e.target.checked })
+                    }
+                    className="mt-0.5 h-4 w-4 rounded border-input accent-primary"
+                  />
+                  <span className="space-y-0.5">
+                    <span className="block text-sm font-medium text-foreground">
+                      Pode compor Kit de Trabalho do colaborador
+                    </span>
+                    <span className="block text-xs text-muted-foreground">
+                      Marque para ferramentas manuais ou consumíveis (ex.: riscador, colher, espátula, trena, estilete, tesoura, nível, esquadro). Desmarque para equipamentos elétricos ou de uso exclusivo em obra.
+                    </span>
+                  </span>
+                </label>
+              </div>
+            )}
 
             {/* Observações: largura total */}
             <div className="space-y-1.5 sm:col-span-2 lg:col-span-3">

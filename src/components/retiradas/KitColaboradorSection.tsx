@@ -112,10 +112,10 @@ export function KitColaboradorSection({
     setCarregandoCatalogo(true);
     try {
       const [eqs, listaEpis] = await Promise.all([
-        listarEquipamentos({ ativo: true }),
+        listarEquipamentos({ ativo: true, podeComporKit: true }),
         listarEpis({ ativo: true }),
       ]);
-      setEquipamentos(eqs);
+      setEquipamentos(eqs.filter((e) => e.podeComporKit));
       setEpis(listaEpis);
     } catch (e) {
       console.error(e);

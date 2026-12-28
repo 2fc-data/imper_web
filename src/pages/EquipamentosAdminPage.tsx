@@ -65,6 +65,7 @@ const emptyForm: ItemFormData = {
   statusId: 0,
   estadoConservacaoId: undefined,
   dataGarantia: undefined,
+  podeComporKit: false,
   observacoes: undefined,
 };
 
@@ -146,6 +147,7 @@ export default function EquipamentosAdminPage({
         e.estoqueAtual ??
         (Number(e.quantidadeMinima) || 0) + (e.totalConferido ?? 0),
       dataGarantia: toLocalDateTime(e.dataGarantia),
+      podeComporKit: e.podeComporKit,
       observacoes: e.observacoes ?? undefined,
     });
     setError(null);
@@ -179,6 +181,7 @@ export default function EquipamentosAdminPage({
         custoUnitario: form.custoUnitario ?? null,
         quantidadeMinima: form.quantidadeMinima ?? null,
         dataGarantia: fromLocalDateTime(form.dataGarantia ?? ''),
+        podeComporKit: Boolean(form.podeComporKit),
         observacoes: form.observacoes || undefined,
       };
       if (editando) {
@@ -336,6 +339,11 @@ export default function EquipamentosAdminPage({
                                 {e.descricao}
                               </CardTitle>
                               <BadgeAtivoEquipamento ativo={e.ativo} />
+                              {e.podeComporKit && (
+                                <span className="inline-flex items-center rounded-full bg-sky-500/10 px-2 py-0.5 text-xs font-medium text-sky-700">
+                                  Elegível p/ Kit
+                                </span>
+                              )}
                             </div>
                             <span className="text-xs text-muted-foreground">
                               {e.status?.nome}

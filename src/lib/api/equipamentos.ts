@@ -42,6 +42,7 @@ export interface EquipamentoItem {
   totalConferido?: number;
   estoqueAtual?: number;
   ativo: boolean;
+  podeComporKit: boolean;
   createdAt: string;
   updatedAt: string;
   retiradas?: RetiradaEquipamentoItem[];
@@ -64,6 +65,7 @@ export interface EquipamentoInput {
   observacoes?: string;
   custoUnitario?: number | null;
   quantidadeMinima?: number | null;
+  podeComporKit?: boolean;
 }
 
 export async function listarEquipamentos(params?: {
@@ -71,6 +73,7 @@ export async function listarEquipamentos(params?: {
   statusId?: number;
   categoriaId?: number;
   ativo?: boolean;
+  podeComporKit?: boolean;
 }): Promise<EquipamentoItem[]> {
   const searchParams = new URLSearchParams();
   if (params?.q) searchParams.set('q', params.q);
@@ -79,6 +82,8 @@ export async function listarEquipamentos(params?: {
     searchParams.set('categoriaId', String(params.categoriaId));
   if (params?.ativo !== undefined)
     searchParams.set('ativo', String(params.ativo));
+  if (params?.podeComporKit !== undefined)
+    searchParams.set('podeComporKit', String(params.podeComporKit));
   const queryStr = searchParams.toString();
   return api.get<EquipamentoItem[]>(
     `/equipamentos${queryStr ? `?${queryStr}` : ''}`,
