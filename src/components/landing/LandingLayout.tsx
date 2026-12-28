@@ -157,9 +157,11 @@ function LandingShell({ children }: { children: ReactNode }) {
           <nav aria-label="Menu principal" className="hidden lg:block">
             <ul
               className={cn(
-                'flex h-12 items-center gap-x-1 rounded-full border bg-transparent px-3',
+                'flex h-12 items-center gap-x-1 rounded-full border px-3',
                 fgBorder,
-                isScrolled ? 'shadow-sm' : 'shadow-lg',
+                isScrolled
+                  ? 'bg-background/60 shadow-sm'
+                  : 'bg-black/45 shadow-lg backdrop-blur-md',
               )}
             >
               {NAV_LINKS.map((link) => (
