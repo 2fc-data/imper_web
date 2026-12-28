@@ -11,7 +11,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import type { SeparacaoItem } from '../../lib/api';
+import type { RegistroKitUnificado, SeparacaoItem } from '../../lib/api';
 import { obraIdDaSeparacao } from '../../lib/api';
 import {
   AnalyticsFilterBar,
@@ -42,54 +42,107 @@ const STATUS_COLORS: Record<string, string> = {
 
 interface RetiradaDeItensAnalyticsDashboardProps {
   separacoes: SeparacaoItem[];
+  retiradasKit?: RegistroKitUnificado[];
 }
 
 export function RetiradaDeItensAnalyticsDashboard({
   separacoes,
+  retiradasKit = [],
 }: RetiradaDeItensAnalyticsDashboardProps) {
   const [filtros, setFiltros] = useState<FiltrosAnalyticsState>({
     periodo: '30d',
   });
 
+  const dentroDoPeriodo = (dataRef: string | undefined | null) => {
+    const agora = new Date();
+    const dataItem = new Date(dataRef || Date.now());
+    if (filtros.periodo === '7d') {
+      const limite = new Date(agora);
+      limite.setDate(limite.getDate() - 7);
+      if (dataItem < limite) return false;
+    } else if (filtros.periodo === '30d') {
+      const limite = new Date(agora);
+      limite.setDate(limite.getDate() - 30);
+      if (dataItem < limite) return false;
+    } else if (filtros.periodo === 'mes') {
+      if (
+        dataItem.getMonth() !== agora.getMonth() ||
+        dataItem.getFullYear() !== agora.getFullYear()
+      ) {
+        return false;
+      }
+    } else if (filtros.periodo === 'ano') {
+      if (dataItem.getFullYear() !== agora.getFullYear()) return false;
+    } else if (filtros.periodo === 'custom') {
+      if (filtros.dataInicio) {
+        const inicio = new Date(`${filtros.dataInicio}T00:00:00`);
+        if (dataItem < inicio) return false;
+      }
+      if (filtros.dataFim) {
+        const fim = new Date(`${filtros.dataFim}T23:59:59`);
+        if (dataItem > fim) return false;
+      }
+    }
+    return true;
+  };
+
   // Filtragem
   const separacoesFiltradas = useMemo(() => {
-    const agora = new Date();
     return separacoes.filter((s) => {
-      const dataItem = new Date(s.criadoEm || s.dataPrevista || Date.now());
-
-      if (filtros.periodo === '7d') {
-        const limite = new Date(agora);
-        limite.setDate(limite.getDate() - 7);
-        if (dataItem < limite) return false;
-      } else if (filtros.periodo === '30d') {
-        const limite = new Date(agora);
-        limite.setDate(limite.getDate() - 30);
-        if (dataItem < limite) return false;
-      } else if (filtros.periodo === 'mes') {
-        if (
-          dataItem.getMonth() !== agora.getMonth() ||
-          dataItem.getFullYear() !== agora.getFullYear()
-        ) {
-          return false;
-        }
-      } else if (filtros.periodo === 'ano') {
-        if (dataItem.getFullYear() !== agora.getFullYear()) return false;
-      } else if (filtros.periodo === 'custom') {
-        if (filtros.dataInicio) {
-          const inicio = new Date(`${filtros.dataInicio}T00:00:00`);
-          if (dataItem < inicio) return false;
-        }
-        if (filtros.dataFim) {
-          const fim = new Date(`${filtros.dataFim}T23:59:59`);
-          if (dataItem > fim) return false;
-        }
-      }
-
+      if (!dentroDoPeriodo(s.criadoEm || s.dataPrevista)) return false;
       if (filtros.status && s.status !== filtros.status) return false;
-
       return true;
     });
   }, [separacoes, filtros]);
+
+  const kitsFiltrados = useMemo(
+    () => retiradasKit.filter((k) => dentroDoPeriodo(k.dataRetirada)),
+    [retiradasKit, filtros],
+  );
+
+  const kitResumo = useMemo(() => {
+    const emUso = kitsFiltrados.filter((k) => k.status === 'EM_USO');
+    const colabsAtivos = new Set(emUso.map((k) => k.colaborador.id)).size;
+    const equipamentosEmUso = emUso.filter(
+      (k) => k.tipo === 'EQUIPAMENTO',
+    ).length;
+    const episEmUsoQtd = emUso
+      .filter((k) => k.tipo === 'EPI')
+      .reduce((acc, k) => acc + k.quantidade, 0);
+    const devolvidos = kitsFiltrados.filter(
+      (k) => k.status === 'DEVOLVIDO',
+    ).length;
+    const perdidos = kitsFiltrados.filter((k) => k.status === 'PERDIDO').length;
+
+    const porColab = new Map<
+      number,
+      { nome: string; equipamentos: number; epis: number }
+    >();
+    for (const k of kitsFiltrados) {
+      const atual = porColab.get(k.colaborador.id) ?? {
+        nome: k.colaborador.nome,
+        equipamentos: 0,
+        epis: 0,
+      };
+      if (k.tipo === 'EQUIPAMENTO') atual.equipamentos += 1;
+      else atual.epis += k.quantidade;
+      porColab.set(k.colaborador.id, atual);
+    }
+
+    const rankingColaboradores = Array.from(porColab.values())
+      .sort((a, b) => b.equipamentos + b.epis - (a.equipamentos + a.epis))
+      .slice(0, 10);
+
+    return {
+      totalRegistros: kitsFiltrados.length,
+      colabsAtivos,
+      equipamentosEmUso,
+      episEmUsoQtd,
+      devolvidos,
+      perdidos,
+      rankingColaboradores,
+    };
+  }, [kitsFiltrados]);
 
   // Contadores e KPIs
   const totalSeparacoes = separacoesFiltradas.length;
@@ -194,6 +247,32 @@ export function RetiradaDeItensAnalyticsDashboard({
 
     return { statusGeral, cenario, diagnostico, recomendacoes, resumoExecutivo };
   }, [dadosPorCategoria, totalSeparacoes, totalItens, totalRetirados, totalDevolvidos, totalPendentes, taxaEfetivacao, taxaRetiradaItens, qtdEquipamentos]);
+
+  const handleExportarCsvKits = () => {
+    const colunas = [
+      'Colaborador',
+      'Tipo',
+      'Código',
+      'Item',
+      'Quantidade',
+      'Status',
+      'Data Retirada',
+      'Data Devolução',
+      'Observação',
+    ];
+    const linhas = kitsFiltrados.map((k) => [
+      k.colaborador.nome,
+      k.tipo === 'EQUIPAMENTO' ? 'Equipamento' : 'EPI',
+      k.item.codigo,
+      k.item.nome,
+      k.quantidade,
+      k.status,
+      new Date(k.dataRetirada).toLocaleString('pt-BR'),
+      k.dataDevolucao ? new Date(k.dataDevolucao).toLocaleString('pt-BR') : '—',
+      k.observacao ?? '—',
+    ]);
+    exportarCsv('relatorio_kits_colaboradores', colunas, linhas);
+  };
 
   // Exportações
   const handleExportarCsv = () => {
@@ -445,6 +524,93 @@ export function RetiradaDeItensAnalyticsDashboard({
             acaoRecomendada="Efetuar a separação física no final do dia anterior para agilizar a liberação das equipes às 07h00."
             destaque="info"
           />
+        </div>
+      </div>
+
+      {/* Seção: Kits de Trabalho dos Colaboradores */}
+      <div className="rounded-2xl border bg-card p-5 shadow-xs space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="font-semibold text-lg text-foreground">
+              Kits de Trabalho dos Colaboradores (Equipamentos & EPIs)
+            </h3>
+            <p className="text-xs text-muted-foreground">
+              Movimentações de retiradas individuais por colaborador com quantidades e datas no período selecionado.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleExportarCsvKits}
+            className="rounded-lg border px-3 py-1.5 text-xs font-medium hover:bg-muted transition-colors"
+          >
+            Exportar CSV dos Kits
+          </button>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <KpiCard
+            titulo="Colaboradores com Kit"
+            valor={kitResumo.colabsAtivos}
+            subtitulo="Com itens em uso atualmente"
+            destaque="primary"
+          />
+          <KpiCard
+            titulo="Equipamentos em Kits"
+            valor={kitResumo.equipamentosEmUso}
+            subtitulo="Patrimônios em posse ativa"
+            destaque="warning"
+          />
+          <KpiCard
+            titulo="EPIs em Kits (unid.)"
+            valor={kitResumo.episEmUsoQtd}
+            subtitulo="Unidades entregues e em uso"
+            destaque="success"
+          />
+          <KpiCard
+            titulo="Devoluções / Perdas"
+            valor={`${kitResumo.devolvidos} / ${kitResumo.perdidos}`}
+            subtitulo={`${kitResumo.totalRegistros} retiradas no período`}
+            destaque="default"
+          />
+        </div>
+
+        <div className="h-72 w-full">
+          {kitResumo.rankingColaboradores.length === 0 ? (
+            <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
+              Nenhuma retirada para kit de colaborador registrada no período.
+            </div>
+          ) : (
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={kitResumo.rankingColaboradores}
+                margin={{ top: 10, right: 10, left: -15, bottom: 0 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
+                <XAxis dataKey="nome" tick={{ fontSize: 11 }} />
+                <YAxis tick={{ fontSize: 11 }} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: 'var(--color-card, #fff)',
+                    borderRadius: '12px',
+                    border: '1px solid #e2e8f0',
+                    fontSize: '12px',
+                  }}
+                />
+                <Bar
+                  dataKey="equipamentos"
+                  name="Equipamentos"
+                  fill="#f59e0b"
+                  radius={[4, 4, 0, 0]}
+                />
+                <Bar
+                  dataKey="epis"
+                  name="EPIs (unid.)"
+                  fill="#10b981"
+                  radius={[4, 4, 0, 0]}
+                />
+              </BarChart>
+            </ResponsiveContainer>
+          )}
         </div>
       </div>
     </div>

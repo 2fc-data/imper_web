@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { RetiradaDeItensAnalyticsDashboard } from '../components/analytics/RetiradaDeItensAnalyticsDashboard';
+import { KitColaboradorSection } from '../components/retiradas/KitColaboradorSection';
 import { Button } from '../components/ui/button';
 import { ConfirmDialog, Dialog } from '../components/ui/dialog';
 import {
@@ -18,11 +19,13 @@ import {
   listarEpis,
   listarLookupsEpis,
   listarMateriais,
+  listarRetiradasKit,
   listarSeparacoes,
   registrarDevolucaoItemSeparacao,
   registrarRetiradaItemSeparacao,
   removerItemSeparacao,
   type ObraSeparacao,
+  type RegistroKitUnificado,
   type SeparacaoItem,
   type SeparacaoItemDetalhe,
 } from '../lib/api';
@@ -246,6 +249,8 @@ export function RetiradaDeItensPage({
   onNavegar?: (view: 'analises' | 'lista') => void;
 } = {}) {
   const [separacoes, setSeparacoes] = useState<SeparacaoItem[]>([]);
+  const [retiradasKit, setRetiradasKit] = useState<RegistroKitUnificado[]>([]);
+  const [modoLista, setModoLista] = useState<'kit' | 'obra'>('kit');
   const [loading, setLoading] = useState(true);
   const [filtroObra, setFiltroObra] = useState('');
   const [filtroColaborador, setFiltroColaborador] = useState('');
@@ -289,7 +294,12 @@ export function RetiradaDeItensPage({
     if (viewAtiva === 'analises') {
       setLoading(true);
       try {
-        setSeparacoes(await listarSeparacoes());
+        const [seps, kits] = await Promise.all([
+          listarSeparacoes(),
+          listarRetiradasKit({ origem: 'KIT' }),
+        ]);
+        setSeparacoes(seps);
+        setRetiradasKit(kits);
       } catch (e) {
         console.error(e);
       } finally {
@@ -461,7 +471,10 @@ export function RetiradaDeItensPage({
   if (viewAtiva === 'analises') {
     return (
       <div className="p-6 space-y-6">
-        <RetiradaDeItensAnalyticsDashboard separacoes={separacoes} />
+        <RetiradaDeItensAnalyticsDashboard
+          separacoes={separacoes}
+          retiradasKit={retiradasKit}
+        />
         <div>
           <Button
             type="button"
@@ -498,13 +511,52 @@ export function RetiradaDeItensPage({
 
   return (
     <div className="flex flex-col h-full overflow-auto p-4 sm:p-6 space-y-6">
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-lg">Retirada de Itens</CardTitle>
-          <CardDescription>
-            Selecione a obra e o colaborador para gerenciar as retiradas e conferências.
-          </CardDescription>
-        </CardHeader>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-bold tracking-tight">Retirada de Itens</h2>
+          <p className="text-xs text-muted-foreground">
+            Gerencie os kits individuais de colaboradores (Equipamentos e EPIs) e as separações por obra.
+          </p>
+        </div>
+        <div className="inline-flex rounded-lg border bg-muted p-1">
+          <button
+            type="button"
+            onClick={() => setModoLista('kit')}
+            className={cn(
+              'rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+              modoLista === 'kit'
+                ? 'bg-background text-foreground shadow-xs'
+                : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            Kit do Colaborador
+          </button>
+          <button
+            type="button"
+            onClick={() => setModoLista('obra')}
+            className={cn(
+              'rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+              modoLista === 'obra'
+                ? 'bg-background text-foreground shadow-xs'
+                : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            Por Obra (Separações)
+          </button>
+        </div>
+      </div>
+
+      {modoLista === 'kit' ? (
+        <KitColaboradorSection colaboradores={colaboradores} />
+      ) : (
+        <>
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-lg">Retiradas por Obra</CardTitle>
+              <CardDescription>
+                Selecione a obra e o colaborador para gerenciar as retiradas e conferências.
+              </CardDescription>
+            </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
@@ -661,6 +713,8 @@ export function RetiradaDeItensPage({
           </>
         )}
       </main>
+        </>
+      )}
 
       <Dialog
         open={retiradaPendente !== null}
