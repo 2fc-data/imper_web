@@ -519,6 +519,7 @@ export {
   recusarManutencaoVeiculo,
 } from './veiculos.js';
 export * from './notificacoes.js';
+export * from './retiradas-kit.js';
 export type {
   VeiculoItem,
   VeiculoInput,
