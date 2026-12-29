@@ -431,17 +431,25 @@ function VeiculosRoute() {
 
 function FrotaKmRoute() {
   const [viewAtiva, setViewAtiva] = useState<'analises' | 'lista'>('lista');
+  const [listaResetKey, setListaResetKey] = useState(0);
   return (
     <ProtectedLayout
       requiredPermissions={['visualizar_frota', 'registrar_km_frota']}
       sidebar={
         <FrotaKmSidebar
           viewAtiva={viewAtiva}
-          onNavegar={setViewAtiva}
+          onNavegar={(view) => {
+            setViewAtiva(view);
+            if (view === 'lista') setListaResetKey((k) => k + 1);
+          }}
         />
       }
     >
-      <FrotaKmPage viewAtiva={viewAtiva} onNavegar={setViewAtiva} />
+      <FrotaKmPage
+        viewAtiva={viewAtiva}
+        onNavegar={setViewAtiva}
+        listaResetKey={listaResetKey}
+      />
     </ProtectedLayout>
   );
 }

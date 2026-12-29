@@ -5,12 +5,16 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Legend,
+  Line,
+  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
 import type { RegistroKmItem, VeiculoItem } from '../../lib/api';
+import { serieKmDiarioPorVeiculo } from '../../lib/km';
 import {
   AnalyticsFilterBar,
   type FiltrosAnalyticsState,
@@ -108,6 +112,29 @@ export function FrotaKmAnalyticsDashboard({
     0,
   );
   const mediaKmPorDia = totalApontamentos > 0 ? kmRodadosTotal / totalApontamentos : 0;
+
+  const veiculosParaLinhas = useMemo(() => {
+    if (filtros.categoria) {
+      return veiculos.filter((v) => String(v.id) === filtros.categoria);
+    }
+    return veiculos;
+  }, [veiculos, filtros.categoria]);
+
+  const serieLinhasPorVeiculo = useMemo(
+    () => serieKmDiarioPorVeiculo(veiculosParaLinhas, registrosFiltrados),
+    [veiculosParaLinhas, registrosFiltrados],
+  );
+
+  const CORES_LINHAS = [
+    '#3b82f6',
+    '#10b981',
+    '#f59e0b',
+    '#8b5cf6',
+    '#ef4444',
+    '#06b6d4',
+    '#ec4899',
+    '#84cc16',
+  ];
 
   // Gráfico 1: Evolução de Km Rodados por Dia (ordenado cronologicamente)
   const dadosEvolucao = useMemo(() => {
@@ -421,22 +448,36 @@ export function FrotaKmAnalyticsDashboard({
             <h3 className="font-semibold text-base text-foreground">Quilometragem por Veículo (km)</h3>
             <p className="text-xs text-muted-foreground">Distribuição da rodagem entre os veículos da frota</p>
           </div>
-          <div className="h-72 w-full">
+          <div
+            className="w-full"
+            style={{
+              height: Math.max(288, dadosPorVeiculo.length * 44),
+            }}
+          >
             {dadosPorVeiculo.length === 0 ? (
               <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
                 Nenhum dado registrado.
               </div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={dadosPorVeiculo} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                <BarChart
+                  data={dadosPorVeiculo}
+                  layout="vertical"
+                  margin={{ top: 10, right: 20, left: 10, bottom: 0 }}
+                >
                   <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
-                  <XAxis dataKey="rotulo" tick={{ fontSize: 11 }} />
-                  <YAxis tick={{ fontSize: 11 }} />
+                  <XAxis type="number" tick={{ fontSize: 11 }} />
+                  <YAxis
+                    type="category"
+                    dataKey="rotulo"
+                    width={170}
+                    tick={{ fontSize: 11 }}
+                  />
                   <Tooltip
                     formatter={(val) => [`${val} km`, 'Deslocamento']}
                     contentStyle={{ backgroundColor: 'var(--color-card, #fff)', borderRadius: '12px', border: '1px solid #e2e8f0', fontSize: '12px' }}
                   />
-                  <Bar dataKey="km" name="Km Rodado" fill="#6366f1" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="km" name="Km Rodado" fill="#6366f1" radius={[0, 6, 6, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             )}
@@ -450,6 +491,72 @@ export function FrotaKmAnalyticsDashboard({
             impacto="Veículos com maior quilometragem aproximam-se mais rapidamente dos prazos de revisão e substituição de consumíveis."
             acaoRecomendada="Verificar alinhamento, balanceamento e cronograma de revisões periódicas do ativo mais exigido."
             destaque={dadosPorVeiculo.length > 0 ? 'info' : 'neutro'}
+          />
+        </div>
+
+        {/* Gráfico 4: Linhas Temporais de Km Diário por Veículo */}
+        <div className="rounded-2xl border bg-card p-5 shadow-xs space-y-4 lg:col-span-2">
+          <div>
+            <h3 className="font-semibold text-base text-foreground">
+              Evolução Diária por Veículo (Linhas Temporais)
+            </h3>
+            <p className="text-xs text-muted-foreground">
+              Comparativo diário de quilometragem percorrida por cada carro ao longo do período (dias sem lançamento exibem 0 km)
+            </p>
+          </div>
+          <div className="h-80 w-full">
+            {serieLinhasPorVeiculo.pontos.length === 0 ||
+            serieLinhasPorVeiculo.veiculosSeries.length === 0 ? (
+              <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
+                Nenhum registro diário disponível para o período e filtros selecionados.
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart
+                  data={serieLinhasPorVeiculo.pontos}
+                  margin={{ top: 10, right: 16, left: 0, bottom: 0 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
+                  <XAxis dataKey="data" tick={{ fontSize: 11 }} />
+                  <YAxis tick={{ fontSize: 11 }} />
+                  <Tooltip
+                    formatter={(val, name) => [
+                      `${Number(val || 0).toLocaleString('pt-BR')} km`,
+                      String(name),
+                    ]}
+                    contentStyle={{
+                      backgroundColor: 'var(--color-card, #fff)',
+                      borderRadius: '12px',
+                      border: '1px solid #e2e8f0',
+                      fontSize: '12px',
+                    }}
+                  />
+                  <Legend wrapperStyle={{ fontSize: '12px' }} />
+                  {serieLinhasPorVeiculo.veiculosSeries.map((vs, idx) => (
+                    <Line
+                      key={vs.key}
+                      type="monotone"
+                      dataKey={vs.key}
+                      name={vs.rotulo}
+                      stroke={CORES_LINHAS[idx % CORES_LINHAS.length]}
+                      strokeWidth={2}
+                      dot={{ r: 3 }}
+                      activeDot={{ r: 5 }}
+                    />
+                  ))}
+                </LineChart>
+              </ResponsiveContainer>
+            )}
+          </div>
+          <ChartStorytellingNote
+            oQueAconteceu={
+              serieLinhasPorVeiculo.picoDiario
+                ? `Pico diário registrado por '${serieLinhasPorVeiculo.picoDiario.rotulo}' com ${serieLinhasPorVeiculo.picoDiario.km.toLocaleString('pt-BR')} km em ${serieLinhasPorVeiculo.picoDiario.dataLabel}, entre ${serieLinhasPorVeiculo.veiculosSeries.length} veículo(s) monitorado(s) em ${serieLinhasPorVeiculo.pontos.length} dia(s) com apontamento.`
+                : 'Sem picos diários de rodagem registrados no período selecionado.'
+            }
+            impacto="Quedas a 0 km evidenciam dias de veículo parado (manutenção, fim de semana ou ociosidade), enquanto picos isolados sinalizam rotas longas concentradas em um único carro."
+            acaoRecomendada="Balancear a escala entre os veículos com linhas mais baixas e validar se os dias zerados correspondem a folgas programadas ou falta de apontamento."
+            destaque={serieLinhasPorVeiculo.picoDiario ? 'info' : 'neutro'}
           />
         </div>
       </div>

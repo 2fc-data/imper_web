@@ -22,7 +22,7 @@ import {
 } from '../lib/api';
 import { listarColaboradores } from '../lib/api/lookups';
 import { dataLocalHoje, formatarData, toLocalDate } from '../lib/datetime';
-import { formatarKm, parseKm } from '../lib/km';
+import { formatarKm, parseKm, resumoKmRecentePorVeiculo } from '../lib/km';
 import { gerarPdfKmMensal } from '../lib/export/km-mensal-pdf';
 import { selectClasses } from '../components/ui/form-classes';
 
@@ -34,9 +34,11 @@ const MESES_CURTOS = [
 export default function FrotaKmPage({
   viewAtiva: propViewAtiva,
   onNavegar: propOnNavegar,
+  listaResetKey = 0,
 }: {
   viewAtiva?: 'analises' | 'lista';
   onNavegar?: (view: 'analises' | 'lista') => void;
+  listaResetKey?: number;
 } = {}) {
   const [internalView, setInternalView] = useState<'analises' | 'lista'>('lista');
   const viewAtiva = propViewAtiva ?? internalView;
@@ -100,6 +102,12 @@ export default function FrotaKmPage({
   }, [carregarVeiculos, carregarColaboradores, carregarTodosRegistros]);
 
   useEffect(() => {
+    if (listaResetKey > 0) {
+      setVeiculoId('');
+    }
+  }, [listaResetKey]);
+
+  useEffect(() => {
     if (viewAtiva === 'analises') {
       carregarTodosRegistros();
     }
@@ -157,6 +165,7 @@ export default function FrotaKmPage({
       });
       const veiculo = await listarVeiculos();
       setVeiculos(veiculo.filter((v) => v.ativo));
+      void carregarTodosRegistros();
       setViewAtiva('lista');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Falha ao registrar km');
@@ -188,6 +197,7 @@ export default function FrotaKmPage({
       }
       const veiculo = await listarVeiculos();
       setVeiculos(veiculo.filter((v) => v.ativo));
+      void carregarTodosRegistros();
       setEditandoId(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Falha ao editar registro');
@@ -204,6 +214,11 @@ export default function FrotaKmPage({
   }
 
   const veiculoSelecionado = veiculoId === '' ? null : veiculos.find((v) => v.id === veiculoId) ?? null;
+
+  const resumoGridVeiculos = useMemo(
+    () => resumoKmRecentePorVeiculo(veiculos, todosRegistros),
+    [veiculos, todosRegistros],
+  );
 
   const registrosOrdenados = useMemo(
     () => [...registros].sort((a, b) => new Date(a.data).getTime() - new Date(b.data).getTime()),
@@ -285,6 +300,51 @@ export default function FrotaKmPage({
               </div>
             )}
           </div>
+
+          {veiculoId === '' && (
+            <div className="space-y-2">
+              <p className="text-xs text-muted-foreground">
+                Km percorrido (ontem − 2 dias atrás, ou duas últimas leituras registradas):
+              </p>
+              {resumoGridVeiculos.length === 0 ? (
+                <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+                  Nenhum veículo ativo cadastrado.
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {resumoGridVeiculos.map((item) => (
+                    <button
+                      key={item.veiculoId}
+                      type="button"
+                      onClick={() => setVeiculoId(item.veiculoId)}
+                      className="flex flex-col justify-between gap-2 rounded-xl border bg-card p-4 text-left shadow-xs transition-colors hover:border-primary/40 hover:bg-muted/40"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <div className="font-semibold text-sm text-foreground">
+                            {item.nome}
+                          </div>
+                          <div className="text-xs font-mono text-muted-foreground">
+                            {item.placa}
+                          </div>
+                        </div>
+                        <span className="rounded-md bg-primary/10 px-2.5 py-1 text-sm font-bold text-primary">
+                          {item.kmPercorrido === null
+                            ? '—'
+                            : `${formatarKm(item.kmPercorrido)} km`}
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-muted-foreground">
+                        {item.dataAnterior && item.dataRecente
+                          ? `${formatarData(item.dataAnterior)} → ${formatarData(item.dataRecente)}${item.usouFallback ? ' (últimas leituras)' : ''}`
+                          : 'Menos de 2 leituras registradas'}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
           {veiculoId !== '' && veiculoSelecionado && (
             <Card>
