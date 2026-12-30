@@ -57,12 +57,31 @@ interface ObraEtapa {
   inativo: boolean;
   atividades: ObraAtividade[];
 }
+interface AditivoItemDetalhe {
+  id: number;
+  nome: string;
+  tipo: string;
+  quantidade: number | string;
+  valorUnitario: number | string;
+  valorTotal: number | string;
+  detalhesJson?: {
+    prestadorNome?: string | null;
+    prestadorFone?: string | null;
+    prestadorCep?: string | null;
+    dataLocacao?: string | null;
+    dataDevolucao?: string | null;
+    quantidadeDias?: number | null;
+    valorDiaria?: number | null;
+  } | null;
+}
+
 interface Aditivo {
   id: number;
   descricao: string;
   valor: number;
   status: "PENDENTE" | "APROVADO" | "RECUSADO";
   createdAt: string;
+  itens?: AditivoItemDetalhe[];
 }
 interface Obra {
   id: number;
@@ -324,27 +343,13 @@ const STATUS_EXECUCAO_LABEL: Record<string, string> = {
   CANCELADA: "Cancelada",
 };
 
-function AbaExecucao({ obraId }: { obraId: number }) {
-  const [execucoes, setExecucoes] = useState<ExecucaoAtividadeItem[]>([]);
-  const [carregando, setCarregando] = useState(true);
-
-  useEffect(() => {
-    let ativo = true;
-    listarExecucoes(obraId)
-      .then((lista) => {
-        if (ativo) setExecucoes(lista);
-      })
-      .catch(() => {
-        if (ativo) setExecucoes([]);
-      })
-      .finally(() => {
-        if (ativo) setCarregando(false);
-      });
-    return () => {
-      ativo = false;
-    };
-  }, [obraId]);
-
+function AbaExecucao({
+  execucoes,
+  carregando,
+}: {
+  execucoes: ExecucaoAtividadeItem[];
+  carregando: boolean;
+}) {
   if (carregando)
     return (
       <p className="py-12 text-center text-muted-foreground">
@@ -697,39 +702,76 @@ function AbaAditivos({
               {obra.aditivos.map((aditivo) => (
                 <div
                   key={aditivo.id}
-                  className="py-3 flex items-center justify-between gap-3"
+                  className="py-3 space-y-2"
                 >
-                  <div className="min-w-0">
-                    <p className="font-medium text-sm truncate">
-                      {aditivo.descricao}
-                    </p>
-                    <p className="text-xs text-muted-foreground font-mono">
-                      {brl(aditivo.valor)}
-                    </p>
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-medium text-sm truncate">
+                        {aditivo.descricao}
+                      </p>
+                      <p className="text-xs text-muted-foreground font-mono">
+                        {brl(aditivo.valor)}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <StatusBadge status={aditivo.status} size="sm" />
+                      {aditivo.status === "PENDENTE" && (
+                        <>
+                          <Button
+                            size="sm"
+                            className="h-7 px-2 text-xs bg-success/10 text-success hover:bg-success/20 border border-success/30"
+                            variant="ghost"
+                            onClick={() => onAprovar(aditivo.id)}
+                          >
+                            Aprovar
+                          </Button>
+                          <Button
+                            size="sm"
+                            className="h-7 px-2 text-xs bg-destructive/10 text-destructive hover:bg-destructive/20 border border-destructive/30"
+                            variant="ghost"
+                            onClick={() => onRecusar(aditivo.id)}
+                          >
+                            Recusar
+                          </Button>
+                        </>
+                      )}
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <StatusBadge status={aditivo.status} size="sm" />
-                    {aditivo.status === "PENDENTE" && (
-                      <>
-                        <Button
-                          size="sm"
-                          className="h-7 px-2 text-xs bg-success/10 text-success hover:bg-success/20 border border-success/30"
-                          variant="ghost"
-                          onClick={() => onAprovar(aditivo.id)}
-                        >
-                          Aprovar
-                        </Button>
-                        <Button
-                          size="sm"
-                          className="h-7 px-2 text-xs bg-destructive/10 text-destructive hover:bg-destructive/20 border border-destructive/30"
-                          variant="ghost"
-                          onClick={() => onRecusar(aditivo.id)}
-                        >
-                          Recusar
-                        </Button>
-                      </>
-                    )}
-                  </div>
+                  {aditivo.itens && aditivo.itens.length > 0 && (
+                    <div className="space-y-1 pl-2 border-l-2 border-border/60">
+                      {aditivo.itens.map((it) => {
+                        const dj = it.detalhesJson;
+                        return (
+                          <div
+                            key={it.id}
+                            className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"
+                          >
+                            <div className="min-w-0">
+                              <span className="font-medium text-foreground">
+                                {it.nome}
+                              </span>
+                              {dj?.prestadorNome && (
+                                <span className="ml-1.5">
+                                  · {dj.prestadorNome}
+                                  {dj.prestadorFone ? ` · ${dj.prestadorFone}` : ''}
+                                  {dj.prestadorCep ? ` · CEP ${dj.prestadorCep}` : ''}
+                                  {dj.dataLocacao || dj.dataDevolucao
+                                    ? ` · ${dj.dataLocacao ? dj.dataLocacao.split('-').reverse().join('/') : '—'} a ${dj.dataDevolucao ? dj.dataDevolucao.split('-').reverse().join('/') : '—'}`
+                                    : ''}
+                                  {dj.quantidadeDias
+                                    ? ` (${dj.quantidadeDias} dia(s) × ${brl(dj.valorDiaria ?? it.valorUnitario)})`
+                                    : ''}
+                                </span>
+                              )}
+                            </div>
+                            <span className="font-mono text-foreground shrink-0">
+                              {brl(it.valorTotal)}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
@@ -747,6 +789,7 @@ export function ObraDetalhePage() {
   const { user } = useAuth();
   const [obra, setObra] = useState<Obra | null>(null);
   const [comparacao, setComparacao] = useState<Comparacao | null>(null);
+  const [execucoes, setExecucoes] = useState<ExecucaoAtividadeItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
   const [aba, setAba] = useState<
@@ -784,12 +827,14 @@ export function ObraDetalhePage() {
     if (!id) return;
     try {
       setLoading(true);
-      const [obraRes, compRes] = await Promise.all([
+      const [obraRes, compRes, execRes] = await Promise.all([
         api.get<{ obra: Obra }>(`/obras/${id}`),
         api.get<Comparacao>(`/obras/${id}/comparacao`).catch(() => null),
+        listarExecucoes(Number(id)).catch(() => [] as ExecucaoAtividadeItem[]),
       ]);
       setObra(obraRes.obra);
       setComparacao(compRes);
+      setExecucoes(execRes);
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Erro ao carregar obra");
     } finally {
@@ -913,6 +958,7 @@ export function ObraDetalhePage() {
 
   const totalEtapas = obra.etapas?.length ?? 0;
   const totalAtividades = obra.etapas?.flatMap((e) => e.atividades).length ?? 0;
+  const totalExecucoes = execucoes.length;
   const totalAditivos = obra.aditivos?.length ?? 0;
 
   // Custo por atividade (payload da obra) — alimenta a curva S financeira
@@ -1145,9 +1191,9 @@ export function ObraDetalhePage() {
         </AbaBtn>
         <AbaBtn ativa={aba === "execucao"} onClick={() => setAba("execucao")}>
           Execução{" "}
-          {totalAtividades > 0 && (
+          {totalExecucoes > 0 && (
             <span className="ml-1 text-xs text-muted-foreground">
-              ({totalAtividades})
+              ({totalExecucoes})
             </span>
           )}
         </AbaBtn>
@@ -1500,7 +1546,9 @@ export function ObraDetalhePage() {
         <AbaCronograma obraId={obra.id} custos={custosAtividades} />
       )}
       {aba === "escopo" && <AbaEscopo etapas={obra.etapas} />}
-      {aba === "execucao" && <AbaExecucao obraId={obra.id} />}
+      {aba === "execucao" && (
+        <AbaExecucao execucoes={execucoes} carregando={loading} />
+      )}
       {aba === "aditivos" && (
         <AbaAditivos
           obra={obra}

@@ -32,15 +32,24 @@ interface NovoAditivoModalProps {
   onSuccess: () => void;
 }
 
-type ModoAdicao = 'atividade' | 'material' | 'epi';
+type ModoAdicao = 'atividade' | 'material' | 'epi' | 'prestador';
 
 interface ItemAditivoRascunho {
   uid: string;
-  acrescimo: 'novaAtividade' | 'novoMaterial' | 'novoEpi';
+  acrescimo: 'novaAtividade' | 'novoMaterial' | 'novoEpi' | 'prestadorTerceirizado';
   titulo: string;
   resumo: string;
   valorTotal: number;
   payload: Record<string, unknown>;
+}
+
+function calcularDiasLocacao(inicio: string, fim: string): number {
+  if (!inicio || !fim) return 0;
+  const d1 = new Date(`${inicio}T00:00:00`);
+  const d2 = new Date(`${fim}T00:00:00`);
+  if (Number.isNaN(d1.getTime()) || Number.isNaN(d2.getTime())) return 0;
+  const diff = Math.round((d2.getTime() - d1.getTime()) / 86400000);
+  return diff >= 0 ? Math.max(1, diff) : 0;
 }
 
 function numVal(v: string): number {
@@ -79,6 +88,16 @@ export function NovoAditivoModal({
   const [matsAvulsos, setMatsAvulsos] = useState<MaterialLinhaForm[]>([]);
   const [episAvulsos, setEpisAvulsos] = useState<EpiLinhaForm[]>([]);
 
+  // Estado de Empresa Prestadora / Locação de Equipamentos
+  const [prestadorNome, setPrestadorNome] = useState('');
+  const [prestadorFone, setPrestadorFone] = useState('');
+  const [prestadorCep, setPrestadorCep] = useState('');
+  const [prestadorItemNome, setPrestadorItemNome] = useState('');
+  const [dataLocacao, setDataLocacao] = useState('');
+  const [dataDevolucao, setDataDevolucao] = useState('');
+  const [quantidadeDias, setQuantidadeDias] = useState('');
+  const [valorDiaria, setValorDiaria] = useState<number | undefined>(undefined);
+
   const atividadesExistentes = useMemo(
     () =>
       obra.etapas.flatMap((et) =>
@@ -112,6 +131,11 @@ export function NovoAditivoModal({
     );
     return { mo, mats, epis, total: arred(mo + mats + epis) };
   }, [moValorHora, moPessoas, moHoras, ativMateriais, ativEpis]);
+
+  const valorTotalPrestador = useMemo(() => {
+    const dias = Math.max(0, Math.trunc(numVal(quantidadeDias)));
+    return arred(dias * (valorDiaria ?? 0));
+  }, [quantidadeDias, valorDiaria]);
 
   const valorTotalAditivo = useMemo(
     () => arred(itens.reduce((s, item) => s + item.valorTotal, 0)),
@@ -264,6 +288,91 @@ export function NovoAditivoModal({
     setEpisAvulsos([]);
   }
 
+  function atualizarDatasLocacao(novoInicio: string, novoFim: string) {
+    setDataLocacao(novoInicio);
+    setDataDevolucao(novoFim);
+    const diasCalc = calcularDiasLocacao(novoInicio, novoFim);
+    if (diasCalc > 0) {
+      setQuantidadeDias(String(diasCalc));
+    }
+  }
+
+  function adicionarPrestador() {
+    setErro(null);
+    if (!prestadorNome.trim()) {
+      setErro('Informe o nome da empresa prestadora / locadora.');
+      return;
+    }
+    const dias = Math.trunc(numVal(quantidadeDias));
+    if (dias <= 0) {
+      setErro('Informe a quantidade de dias (maior que zero).');
+      return;
+    }
+    const diaria = valorDiaria ?? 0;
+    if (diaria <= 0) {
+      setErro('Informe o valor por dia.');
+      return;
+    }
+    const total = arred(dias * diaria);
+    const titulo = prestadorItemNome.trim()
+      ? `${prestadorItemNome.trim()} — ${prestadorNome.trim()}`
+      : prestadorNome.trim();
+    const periodo =
+      dataLocacao && dataDevolucao
+        ? `${dataLocacao.split('-').reverse().join('/')} a ${dataDevolucao.split('-').reverse().join('/')}`
+        : dataLocacao
+          ? `A partir de ${dataLocacao.split('-').reverse().join('/')}`
+          : '';
+    const contato = [
+      prestadorFone.trim() ? `Fone: ${prestadorFone.trim()}` : '',
+      prestadorCep.trim() ? `CEP: ${prestadorCep.trim()}` : '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    const resumo = [
+      `${dias} dia(s) × ${brl(diaria)}`,
+      periodo,
+      contato,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+
+    setItens((prev) => [
+      ...prev,
+      {
+        uid: `prest-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+        acrescimo: 'prestadorTerceirizado',
+        titulo,
+        resumo,
+        valorTotal: total,
+        payload: {
+          acrescimo: 'prestadorTerceirizado',
+          tipo: 'EQUIPAMENTO',
+          nome: titulo.slice(0, 150),
+          prestadorNome: prestadorNome.trim(),
+          prestadorFone: prestadorFone.trim() || null,
+          prestadorCep: prestadorCep.trim() || null,
+          dataLocacao: dataLocacao || null,
+          dataDevolucao: dataDevolucao || null,
+          quantidadeDias: dias,
+          valorDiaria: arred(diaria),
+          quantidade: dias,
+          valorUnitario: arred(diaria),
+          valorTotal: total,
+        },
+      },
+    ]);
+
+    setPrestadorNome('');
+    setPrestadorFone('');
+    setPrestadorCep('');
+    setPrestadorItemNome('');
+    setDataLocacao('');
+    setDataDevolucao('');
+    setQuantidadeDias('');
+    setValorDiaria(undefined);
+  }
+
   async function handleSubmit(ev: React.FormEvent) {
     ev.preventDefault();
     if (!descricao.trim()) {
@@ -271,7 +380,7 @@ export function NovoAditivoModal({
       return;
     }
     if (itens.length === 0) {
-      setErro('Adicione ao menos uma atividade, material ou EPI ao aditivo.');
+      setErro('Adicione ao menos uma atividade, material, EPI ou locação ao aditivo.');
       return;
     }
     try {
@@ -298,7 +407,7 @@ export function NovoAditivoModal({
         if (!submitting) onClose();
       }}
       title="Novo Aditivo"
-      description="Adicione atividades, materiais ou EPIs com cálculo automático de custos (igual à etapa 2. Cobertura)."
+      description="Adicione atividades, materiais, EPIs ou empresas prestadoras/locadoras com cálculo automático de custos."
       size="xl"
       footer={
         <div className="flex w-full flex-wrap items-center justify-between gap-3">
@@ -354,6 +463,7 @@ export function NovoAditivoModal({
               { id: 'atividade', rotulo: '+ Atividade Completa' },
               { id: 'material', rotulo: '+ Material Avulso' },
               { id: 'epi', rotulo: '+ EPI Avulso' },
+              { id: 'prestador', rotulo: '+ Prestador / Locação' },
             ] as const
           ).map((tab) => (
             <button
@@ -540,6 +650,107 @@ export function NovoAditivoModal({
             <div className="flex justify-end">
               <Button type="button" size="sm" onClick={adicionarEpisAvulsos}>
                 Incluir EPI(s) no Aditivo
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {modo === 'prestador' && (
+          <div className="space-y-4 rounded-xl border border-border/70 bg-muted/20 p-4">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="sm:col-span-2 lg:col-span-1">
+                <label className={labelClasses}>Empresa Prestadora / Locadora *</label>
+                <input
+                  type="text"
+                  value={prestadorNome}
+                  onChange={(e) => setPrestadorNome(e.target.value)}
+                  placeholder="Ex.: Locadora de Equipamentos Silva"
+                  className={`${inputClasses} mt-1`}
+                />
+              </div>
+              <div>
+                <label className={labelClasses}>Fone</label>
+                <input
+                  type="tel"
+                  value={prestadorFone}
+                  onChange={(e) => setPrestadorFone(e.target.value)}
+                  placeholder="(00) 00000-0000"
+                  className={`${inputClasses} mt-1`}
+                />
+              </div>
+              <div>
+                <label className={labelClasses}>CEP</label>
+                <input
+                  type="text"
+                  value={prestadorCep}
+                  onChange={(e) => setPrestadorCep(e.target.value)}
+                  placeholder="00000-000"
+                  className={`${inputClasses} mt-1`}
+                />
+              </div>
+              <div className="sm:col-span-2 lg:col-span-3">
+                <label className={labelClasses}>Equipamento / Serviço Contratado</label>
+                <input
+                  type="text"
+                  value={prestadorItemNome}
+                  onChange={(e) => setPrestadorItemNome(e.target.value)}
+                  placeholder="Ex.: Locação de andaime fachadeiro / Lavadora alta pressão"
+                  className={`${inputClasses} mt-1`}
+                />
+              </div>
+              <div>
+                <label className={labelClasses}>Data da Locação</label>
+                <input
+                  type="date"
+                  value={dataLocacao}
+                  onChange={(e) => atualizarDatasLocacao(e.target.value, dataDevolucao)}
+                  className={`${inputClasses} mt-1`}
+                />
+              </div>
+              <div>
+                <label className={labelClasses}>Data da Devolução</label>
+                <input
+                  type="date"
+                  value={dataDevolucao}
+                  onChange={(e) => atualizarDatasLocacao(dataLocacao, e.target.value)}
+                  className={`${inputClasses} mt-1`}
+                />
+              </div>
+              <div>
+                <label className={labelClasses}>Quantidade de Dias *</label>
+                <input
+                  type="number"
+                  min="1"
+                  step="1"
+                  value={quantidadeDias}
+                  onChange={(e) => setQuantidadeDias(e.target.value)}
+                  placeholder="0"
+                  className={`${inputClasses} mt-1`}
+                />
+              </div>
+              <div>
+                <label htmlFor="prestador-valor-diaria" className={labelClasses}>
+                  Valor por Dia *
+                </label>
+                <div className="mt-1">
+                  <InputMoeda
+                    id="prestador-valor-diaria"
+                    value={valorDiaria}
+                    onChange={setValorDiaria}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3">
+              <span className="text-xs text-muted-foreground">
+                Total da Locação / Serviço:{' '}
+                <strong className="text-foreground">
+                  {brl(valorTotalPrestador)}
+                </strong>
+              </span>
+              <Button type="button" size="sm" onClick={adicionarPrestador}>
+                Incluir Locação / Serviço no Aditivo
               </Button>
             </div>
           </div>
