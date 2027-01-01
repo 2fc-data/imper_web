@@ -78,17 +78,6 @@ export function OrcamentoList({
   const navigate = useNavigate();
   const podeAprovar = user?.permissoes.includes("aprovar_orcamento") ?? false;
   const podePlanejar = Boolean(
-    user?.papeis?.some((p) => {
-      const nome =
-        typeof p === "string"
-          ? p.toLowerCase()
-          : (p as { nome?: string })?.nome?.toLowerCase();
-      return (
-        nome?.includes("admin") ||
-        nome?.includes("supervisor") ||
-        nome?.includes("obras")
-      );
-    }) ||
     user?.permissoes?.includes("editar_obra") ||
     user?.permissoes?.includes("ver_obras"),
   );

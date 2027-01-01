@@ -46,6 +46,16 @@ export function listarExecucoes(obraId?: number) {
   );
 }
 
+export function listarColaboradoresExecucao() {
+  return api.get<
+    Array<{
+      id: number;
+      nome: string;
+      papeis: Array<{ papel: { id: number; nome: string } }>;
+    }>
+  >('/execucao/colaboradores');
+}
+
 export function detalharExecucao(id: string) {
   return api.get<
     ExecucaoAtividadeItem & {

@@ -1,4 +1,4 @@
-import { api, setToken } from './core.js';
+import { api } from './core.js';
 import type { LoginResponse } from './core.js';
 
 export async function login(
@@ -6,7 +6,6 @@ export async function login(
   senha: string,
 ): Promise<LoginResponse> {
   const data = await api.post<LoginResponse>('/auth/login', { email, senha });
-  setToken(data.token);
   return data;
 }
 
@@ -15,7 +14,7 @@ export async function fetchMe(): Promise<LoginResponse['user']> {
 }
 
 export function logout(): void {
-  setToken(null);
+  void api.post('/auth/logout', {});
 }
 
 export interface CadastroInput {
@@ -37,7 +36,6 @@ export async function cadastrar(
   input: CadastroInput,
 ): Promise<CadastroResponse> {
   const data = await api.post<CadastroResponse>('/auth/cadastro', input);
-  if (data.token) setToken(data.token);
   return data;
 }
 

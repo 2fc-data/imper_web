@@ -1,5 +1,5 @@
 export interface LoginResponse {
-  token: string;
+  token?: string;
   user: {
     id: number;
     nome: string;
@@ -9,8 +9,6 @@ export interface LoginResponse {
     permissoes: string[];
   };
 }
-
-const TOKEN_KEY = 'imper_token';
 
 const API_BASE =
   (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') ??
@@ -30,16 +28,19 @@ export function urlDaApi(caminho: string): string {
   return caminho;
 }
 
-export function getToken(): string | null {
-  return localStorage.getItem(TOKEN_KEY);
+export function getCsrfToken(): string | null {
+  return (
+    document.cookie
+      .split('; ')
+      .find((cookie) => cookie.startsWith('imper_csrf='))
+      ?.split('=')[1] ?? null
+  );
 }
 
-export function setToken(token: string | null): void {
-  if (token) {
-    localStorage.setItem(TOKEN_KEY, token);
-  } else {
-    localStorage.removeItem(TOKEN_KEY);
-  }
+export async function initializeCsrf(): Promise<void> {
+  await fetch(`${API_BASE}/auth/csrf`, {
+    credentials: 'include',
+  });
 }
 
 interface RequestOptions extends RequestInit {
@@ -53,9 +54,9 @@ async function request<T>(
 ): Promise<T> {
   const { timeoutMs = 10_000, ...init } = options;
   const headers = new Headers(init.headers);
-  const token = getToken();
-  if (token) {
-    headers.set('Authorization', `Bearer ${token}`);
+  if (init.method && init.method !== 'GET') {
+    const csrf = getCsrfToken();
+    if (csrf) headers.set('X-CSRF-Token', csrf);
   }
   if (init.body && !(init.body instanceof FormData)) {
     headers.set('Content-Type', 'application/json');
@@ -68,6 +69,7 @@ async function request<T>(
       ...init,
       headers,
       signal: controller.signal,
+      credentials: 'include',
     });
 
     if (!res.ok) {

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useAuth } from '../auth/AuthContext';
 import {
   Bar,
   BarChart,
@@ -28,9 +29,9 @@ import {
 } from '../components/ui/form-classes';
 import {
   delegarAtividadeExecucao,
+  listarColaboradoresExecucao,
   listarExecucoes,
   listarSeparacoes,
-  listarUsuarios,
   type ExecucaoAtividadeItem,
   type ObraSeparacao,
   type SeparacaoItem,
@@ -194,6 +195,8 @@ const PRAZO_COLUNAS: Array<{
 ];
 
 export function ExecucaoDashboardPage({ viewAtiva: _viewAtiva }: Props) {
+  const { user } = useAuth();
+  const podeEditar = user?.permissoes.includes('editar_execucao') ?? false;
   const [execucoes, setExecucoes] = useState<ExecucaoAtividadeItem[]>([]);
   const [separacoes, setSeparacoes] = useState<SeparacaoItem[]>([]);
   const [colaboradores, setColaboradores] = useState<ColaboradorOption[]>([]);
@@ -209,21 +212,13 @@ export function ExecucaoDashboardPage({ viewAtiva: _viewAtiva }: Props) {
     Promise.all([
       listarExecucoes().catch(() => []),
       listarSeparacoes({ status: 'PENDENTE' }).catch(() => []),
-      listarUsuarios()
+      (podeEditar ? listarColaboradoresExecucao() : Promise.resolve([]))
         .then((users) =>
           users
-            .filter(
-              (u) =>
-                u.ativo &&
-                u.papeis.some((p) => {
-                  const n = p.nome.trim().toUpperCase();
-                  return n === 'COLABORADOR' || n === 'COLABORADORES';
-                }),
-            )
             .map((u) => ({
               id: u.id,
               nome: u.nome,
-              papeis: u.papeis.map((p) => ({ papel: { id: p.id, nome: p.nome } })),
+              papeis: u.papeis,
             })),
         )
         .catch(() => [] as ColaboradorOption[]),
@@ -234,7 +229,7 @@ export function ExecucaoDashboardPage({ viewAtiva: _viewAtiva }: Props) {
         setColaboradores(colabs);
       })
       .finally(() => setLoading(false));
-  }, []);
+  }, [podeEditar]);
 
   // Agrupa por atividadeId para não duplicar a mesma atividade quando há vários colaboradores
   const atividadesSemana = useMemo<AtividadeAgrupada[]>(() => {
@@ -380,6 +375,7 @@ export function ExecucaoDashboardPage({ viewAtiva: _viewAtiva }: Props) {
     atividadeId: string,
     novosIds: number[],
   ) => {
+    if (!podeEditar) return;
     setSalvandoAtividadeId(atividadeId);
     setErroDelegacao(null);
     try {
@@ -619,9 +615,14 @@ export function ExecucaoDashboardPage({ viewAtiva: _viewAtiva }: Props) {
                             <MultiSelectColaboradores
                               colaboradores={colaboradores}
                               value={at.colaboradores.map((c) => c.id)}
-                              disabled={salvandoAtividadeId === at.atividadeId}
-                              placeholder={
+                              disabled={
+                                !podeEditar ||
                                 salvandoAtividadeId === at.atividadeId
+                              }
+                              placeholder={
+                                !podeEditar
+                                  ? 'Sem permissão para editar execução'
+                                  : salvandoAtividadeId === at.atividadeId
                                   ? 'Salvando equipe...'
                                   : '+ Delegar colaboradores...'
                               }

@@ -7,24 +7,10 @@ export const ROTULO_PAPEL: Record<string, string> = {
   ALMOXARIFE: 'Almoxarife',
   COLABORADOR: 'Colaborador',
   CLIENTE: 'Cliente',
+  SUPERVISOR: 'Supervisor de Obras',
   'SUPERVISOR OBRAS': 'Supervisor de Obras',
   SUPERVISOR_OBRAS: 'Supervisor de Obras',
 };
-
-/**
- * Admin = papel `ADMINISTRATIVO` (legado `ADMIN`), em `papeis[]` ou no
- * `papel` principal. Espelha `usuarioEhAdmin` da API (listas-compras/atendimentos).
- */
-export function usuarioEhAdmin(
-  user?: { papel?: string | null; papeis?: string[] | null } | null,
-): boolean {
-  if (!user) return false;
-  const lista = [...(user.papeis ?? []), ...(user.papel ? [user.papel] : [])];
-  return lista.some((p) => {
-    const n = p.trim().toUpperCase();
-    return n === 'ADMIN' || n === 'ADMINISTRATIVO';
-  });
-}
 
 export function badgetColor(nomePapel: string) {
   switch (nomePapel) {
@@ -42,6 +28,7 @@ export function badgetColor(nomePapel: string) {
       return 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-900';
     case 'COLABORADOR':
       return 'bg-cyan-50 text-cyan-700 border-cyan-200 dark:bg-cyan-950/40 dark:text-cyan-400 dark:border-cyan-900';
+    case 'SUPERVISOR':
     case 'SUPERVISOR OBRAS':
     case 'SUPERVISOR_OBRAS':
       return 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/40 dark:text-purple-400 dark:border-purple-900';

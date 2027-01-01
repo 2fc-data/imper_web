@@ -248,6 +248,9 @@ function UsuariosRoute() {
         'criar_usuario',
         'editar_usuario',
         'definir_perfil',
+        'excluir_usuario',
+        'ativar_usuario',
+        'resetar_senha_usuario',
       ]}
       sidebar={
         <UsuariosSidebar viewAtiva={viewAtiva} onNavegar={setViewAtiva} />
@@ -347,7 +350,7 @@ function OrcamentosRoute() {
 
   return (
     <ProtectedLayout
-      requiredPermissions={['aprovar_compra', 'ver_financeiro']}
+      requiredPermissions={['ver_financeiro']}
       sidebar={
         <OrcamentosSidebar viewAtiva={viewAtiva} onNavegar={setViewAtiva} />
       }
@@ -421,7 +424,11 @@ function VeiculosRoute() {
   const [view, setView] = useState<'analises' | 'lista' | 'novo'>('lista');
   return (
     <ProtectedLayout
-      requiredPermissions={['visualizar_frota']}
+      requiredPermissions={[
+        'visualizar_frota',
+        'registrar_km_frota',
+        'gerenciar_frota',
+      ]}
       sidebar={<FrotaSidebar viewAtiva={view} onNavegar={setView} />}
     >
       <VeiculosAdminPage view={view} onViewChange={setView} />
@@ -434,7 +441,11 @@ function FrotaKmRoute() {
   const [listaResetKey, setListaResetKey] = useState(0);
   return (
     <ProtectedLayout
-      requiredPermissions={['visualizar_frota', 'registrar_km_frota']}
+      requiredPermissions={[
+        'visualizar_frota',
+        'registrar_km_frota',
+        'gerenciar_frota',
+      ]}
       sidebar={
         <FrotaKmSidebar
           viewAtiva={viewAtiva}
@@ -540,7 +551,11 @@ function DespesasExtrasRoute() {
 
   return (
     <ProtectedLayout
-      requiredPermissions={['gerenciar_estoque', 'criar_lista_compras']}
+      requiredPermissions={[
+        'gerenciar_estoque',
+        'criar_lista_compras',
+        'criar_material',
+      ]}
       sidebar={
         <DespesasExtrasSidebar viewAtiva={viewAtiva} onNavegar={setViewAtiva} />
       }
@@ -645,7 +660,12 @@ function RetiradaDeItensRoute() {
 function ExecucaoDashboardRoute() {
   return (
     <ProtectedLayout
-      requiredPermissions={['gerenciar_execucao', 'criar_execucao', 'iniciar_execucao']}
+      requiredPermissions={[
+        'gerenciar_execucao',
+        'criar_execucao',
+        'iniciar_execucao',
+        'editar_execucao',
+      ]}
       sidebar={<DashboardSidebar />}
     >
       <ExecucaoDashboardPage viewAtiva="dashboard" />
@@ -771,7 +791,10 @@ export default function App() {
           <Route
             path="/painel"
             element={
-              <ProtectedLayout sidebar={<DashboardSidebar />}>
+              <ProtectedLayout
+                requiredPermissions={['ver_obras']}
+                sidebar={<DashboardSidebar />}
+              >
                 <DashboardPage />
               </ProtectedLayout>
             }

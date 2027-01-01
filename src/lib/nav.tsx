@@ -39,6 +39,7 @@ export const NAV_ITEMS: NavItem[] = [
     to: '/painel',
     label: 'Início',
     icon: <Icon d="M3 12l9-9 9 9M5 10v10h5v-6h4v6h5V10" />,
+    requiredPermissions: ['ver_obras'],
   },
   {
     label: 'Atendimento',
@@ -64,7 +65,7 @@ export const NAV_ITEMS: NavItem[] = [
         icon: (
           <Icon d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 012-2h2a2 2 0 012-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
         ),
-        requiredPermissions: ['aprovar_compra', 'ver_financeiro'],
+        requiredPermissions: ['ver_financeiro'],
       },
       {
         to: '/obras',
@@ -210,6 +211,9 @@ export const NAV_ITEMS: NavItem[] = [
           'criar_usuario',
           'editar_usuario',
           'definir_perfil',
+          'excluir_usuario',
+          'ativar_usuario',
+          'resetar_senha_usuario',
         ],
       },
     ],
@@ -218,7 +222,12 @@ export const NAV_ITEMS: NavItem[] = [
     to: '/execucao',
     label: 'Dashboard Execução',
     icon: <Icon d="M3 3v18h18M18 17V9M13 17V5M8 17v-3" />,
-    requiredPermissions: ['gerenciar_execucao', 'criar_execucao', 'iniciar_execucao'],
+    requiredPermissions: [
+      'gerenciar_execucao',
+      'criar_execucao',
+      'iniciar_execucao',
+      'editar_execucao',
+    ],
   },
   {
     label: 'Frota',
@@ -359,9 +368,14 @@ export function itensPara(permissoes: string[]): NavItem[] {
   }).filter(Boolean) as NavItem[];
 }
 
-export function homeFor(user: { papeis: string[] }): string {
-  const temPainel = user.papeis.some((nome) => nome !== 'CLIENTE');
-  return temPainel ? '/painel' : '/portal';
+export function homeFor(user: {
+  papeis: string[];
+  permissoes?: string[];
+}): string {
+  const temPerfilInterno = user.papeis.some((nome) => nome !== 'CLIENTE');
+  return temPerfilInterno && user.permissoes?.includes('ver_obras')
+    ? '/painel'
+    : '/portal';
 }
 
 export function iniciais(nome: string | undefined): string {

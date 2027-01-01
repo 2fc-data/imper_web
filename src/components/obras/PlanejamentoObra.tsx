@@ -87,10 +87,8 @@ function paraDateTimeLocal(valor?: string | null): string {
 
 export function PlanejamentoObra({ obraId, onObraAtualizada }: PlanejamentoObraProps) {
   const { user } = useAuth();
-  const papeis = user?.papeis ?? [];
-  const ehAdmin = papeis.some((p) => p === 'ADMIN' || p === 'ADMINISTRATIVO');
-  const ehSupervisor = papeis.some((p) => p === 'SUPERVISOR OBRAS');
-  const somenteLeitura = ehSupervisor && !ehAdmin;
+  const podeEditar = user?.permissoes.includes('editar_obra') ?? false;
+  const somenteLeitura = !podeEditar;
   const [dados, setDados] = useState<DadosPlanejamentoObra | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [salvando, setSalvando] = useState(false);
@@ -499,8 +497,8 @@ export function PlanejamentoObra({ obraId, onObraAtualizada }: PlanejamentoObraP
   };
 
   const salvarCronograma = async () => {
-    if (!ehAdmin) {
-      setErro('Apenas administradores podem definir o cronograma');
+    if (!podeEditar) {
+      setErro('Permissão para editar obra necessária');
       return;
     }
     setSalvandoCronograma(true);
@@ -622,7 +620,7 @@ export function PlanejamentoObra({ obraId, onObraAtualizada }: PlanejamentoObraP
   const todasAtividadesConcluidas =
     totalAtividades > 0 && atividadesConcluidasCount === totalAtividades;
   const podeConcluirObra =
-    ehAdmin &&
+    podeEditar &&
     obra.status !== 'CONCLUIDA' &&
     obra.status !== 'CANCELADA' &&
     todasAtividadesConcluidas;
@@ -683,7 +681,7 @@ export function PlanejamentoObra({ obraId, onObraAtualizada }: PlanejamentoObraP
               <p className="mt-1 text-xs text-muted-foreground">
                 Confirmação oficial do início das frentes de trabalho.
               </p>
-              {ehAdmin && (
+              {podeEditar && (
                 <Button
                   type="button"
                   variant="outline"
@@ -698,7 +696,7 @@ export function PlanejamentoObra({ obraId, onObraAtualizada }: PlanejamentoObraP
             </div>
 
             {/* Regra 1: O botão 'Disparar WhatsApp Agora' só deve aparecer após as atividades serem distribuídas */}
-            {todasAtividadesDistribuidas && ehAdmin && (
+            {todasAtividadesDistribuidas && podeEditar && (
               <div className="flex flex-col justify-end gap-2">
                 <Button
                   type="button"
@@ -1565,7 +1563,7 @@ export function PlanejamentoObra({ obraId, onObraAtualizada }: PlanejamentoObraP
         <div className="flex items-center gap-3">
           {somenteLeitura ? (
             <p className="text-xs text-muted-foreground italic">
-              Visualização somente leitura — apenas administradores podem editar
+              Visualização somente leitura — sem permissão para editar obra
             </p>
           ) : (
             <>

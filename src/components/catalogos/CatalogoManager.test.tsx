@@ -10,8 +10,17 @@ import { CatalogoManager } from './CatalogoManager';
 // @ts-expect-error React 19 test flag
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
-const { listarCategorias } = vi.hoisted(() => ({
+const { listarCategorias, authState } = vi.hoisted(() => ({
   listarCategorias: vi.fn(),
+  authState: {
+    user: { permissoes: ['gerenciar_catalogo'] } as {
+      permissoes: string[];
+    } | null,
+  },
+}));
+
+vi.mock('../../auth/AuthContext', () => ({
+  useAuth: () => ({ user: authState.user }),
 }));
 
 vi.mock('../../lib/api', async (importOriginal) => {
@@ -41,6 +50,7 @@ describe('CatalogoManager — barra de filtro por tipo de insumo', () => {
   let root: Root;
 
   beforeEach(() => {
+    authState.user = { permissoes: ['gerenciar_catalogo'] };
     listarCategorias.mockResolvedValue([]);
     container = document.createElement('div');
     document.body.appendChild(container);
@@ -107,5 +117,42 @@ describe('CatalogoManager — barra de filtro por tipo de insumo', () => {
     const t = texto(container);
     expect(t).toContain('BARRICA');
     expect(t).not.toContain('BARRICA -');
+  });
+
+  it('sem gerenciar_catalogo esconde cadastro, edição, remoção e ações da lista vazia', async () => {
+    authState.user = { permissoes: [] };
+
+    await act(async () => {
+      root.render(
+        <CatalogoManager recurso="categorias" viewAtiva="novo" />,
+      );
+    });
+    expect(texto(container)).not.toContain('Cadastrar');
+
+    await act(async () => {
+      root.render(
+        <CatalogoManager recurso="categorias" viewAtiva="lista" />,
+      );
+    });
+    const t = texto(container);
+    expect(t).not.toContain('Cadastrar Agora');
+  });
+
+  it('sem gerenciar_catalogo esconde edição e remoção dos registros', async () => {
+    authState.user = { permissoes: [] };
+    listarCategorias.mockResolvedValue([
+      { id: 1, nome: 'BD 12L', descricao: 'Balde 12 Litros', ativo: true, ordem: 0 },
+    ]);
+
+    await act(async () => {
+      root.render(
+        <CatalogoManager recurso="categorias" viewAtiva="lista" />,
+      );
+    });
+
+    const t = texto(container);
+    expect(t).toContain('BD 12L - Balde 12 Litros');
+    expect(t).not.toContain('Editar');
+    expect(t).not.toContain('Remover');
   });
 });

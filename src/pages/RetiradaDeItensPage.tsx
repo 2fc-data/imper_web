@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useAuth } from '../auth/AuthContext';
 import { RetiradaDeItensAnalyticsDashboard } from '../components/analytics/RetiradaDeItensAnalyticsDashboard';
 import { KitColaboradorSection } from '../components/retiradas/KitColaboradorSection';
 import { Button } from '../components/ui/button';
@@ -248,6 +249,8 @@ export function RetiradaDeItensPage({
   viewAtiva?: 'analises' | 'lista';
   onNavegar?: (view: 'analises' | 'lista') => void;
 } = {}) {
+  const { user } = useAuth();
+  const podeSeparar = user?.permissoes.includes('separar_item') ?? false;
   const [separacoes, setSeparacoes] = useState<SeparacaoItem[]>([]);
   const [retiradasKit, setRetiradasKit] = useState<RegistroKitUnificado[]>([]);
   const [modoLista, setModoLista] = useState<'kit' | 'obra'>('kit');
@@ -672,6 +675,7 @@ export function RetiradaDeItensPage({
                       colaborador={grupo.colaborador}
                       itens={grupo.itens}
                       processando={processando}
+                      podeSeparar={podeSeparar}
                       onDevolver={handleDevolverItem}
                     />
                   ))}
@@ -695,6 +699,7 @@ export function RetiradaDeItensPage({
                       separacao={separacao}
                       itens={itens}
                       processando={processando}
+                      podeSeparar={podeSeparar}
                       onRetirar={(itemId) =>
                         setRetiradaPendente({
                           separacaoId: separacao.id,
@@ -949,11 +954,13 @@ function ColaboradorCard({
   colaborador,
   itens,
   processando,
+  podeSeparar,
   onDevolver,
 }: {
   colaborador: { id: number; nome: string };
   itens: RegistroItem[];
   processando: boolean;
+  podeSeparar: boolean;
   onDevolver: (separacaoId: number, itemId: number) => void;
 }) {
   return (
@@ -997,7 +1004,7 @@ function ColaboradorCard({
                       </div>
                     </div>
                     <ItemStatusBadge status={registro.item.status} />
-                    {registro.item.status === 'RETIRADO' && (
+                    {podeSeparar && registro.item.status === 'RETIRADO' && (
                       <Button
                         size="sm"
                         variant="outline"
@@ -1024,6 +1031,7 @@ function SeparacaoPendenteCard({
   separacao,
   itens,
   processando,
+  podeSeparar,
   onRetirar,
   onConfirmar,
   onExcluir,
@@ -1033,6 +1041,7 @@ function SeparacaoPendenteCard({
   separacao: SeparacaoItem;
   itens: SeparacaoItemDetalhe[];
   processando: boolean;
+  podeSeparar: boolean;
   onRetirar: (itemId: number) => void;
   onConfirmar: (separacaoId: number) => void;
   onExcluir: (separacaoId: number) => void;
@@ -1063,15 +1072,15 @@ function SeparacaoPendenteCard({
             >
               {STATUS_LABELS[status] ?? status}
             </span>
-            <Button
+            {podeSeparar && <Button
               size="sm"
               variant="outline"
               disabled={processando}
               onClick={() => onAdicionar(separacao)}
             >
               Adicionar item
-            </Button>
-            {status === 'SEPARACAO_PENDENTE' && (
+            </Button>}
+            {podeSeparar && status === 'SEPARACAO_PENDENTE' && (
               <>
                 <Button
                   size="sm"
@@ -1112,7 +1121,7 @@ function SeparacaoPendenteCard({
                 </div>
               </div>
               <ItemStatusBadge status={item.status} />
-              {item.status === 'PENDENTE' && (
+              {podeSeparar && item.status === 'PENDENTE' && (
                 <Button
                   size="sm"
                   variant="outline"
@@ -1122,14 +1131,14 @@ function SeparacaoPendenteCard({
                   Retirar
                 </Button>
               )}
-              <Button
+              {podeSeparar && <Button
                 size="sm"
                 variant="destructive"
                 disabled={processando}
                 onClick={() => onRemoverItem(separacao.id, item.id)}
               >
                 Excluir
-              </Button>
+              </Button>}
             </div>
           );
         })}

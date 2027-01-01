@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../auth/AuthContext';
 import { SearchInput } from '../components/ui/search-input';
 import { inputClasses as campoInput, labelClasses as campoLabel } from '../components/ui/form-classes';
 import {
@@ -86,6 +87,7 @@ interface AgendamentoListProps {
   onTipoFiltroChange: (v: string) => void;
   onStatusChange: (id: number, status: StatusAgendamento) => void;
   onRecarregar: () => Promise<void>;
+  podeEditar?: boolean;
 }
 
 export function AgendamentoList({
@@ -97,6 +99,7 @@ export function AgendamentoList({
   onTipoFiltroChange,
   onStatusChange,
   onRecarregar,
+  podeEditar = false,
 }: AgendamentoListProps) {
   const [expandidoId, setExpandidoId] = useState<number | null>(null);
   const [busca, setBusca] = useState('');
@@ -170,6 +173,7 @@ export function AgendamentoList({
   };
 
   const handleSalvarObs = async (id: number) => {
+    if (!podeEditar) return;
     setObsSaving(true);
     setObsError(null);
     setObsSalvo(false);
@@ -185,7 +189,7 @@ export function AgendamentoList({
   };
 
   const handlePlanejarOrcamento = async (item: AgendamentoItem) => {
-    if (planejando) return;
+    if (!podeEditar || planejando) return;
     if (!item.atendimentoId) {
       setPlanejarError('Agendamento sem atendimento vinculado');
       return;
@@ -216,6 +220,7 @@ export function AgendamentoList({
   };
 
   const abrirVisita = async (item: AgendamentoItem) => {
+    if (!podeEditar) return;
     const visita = item.visita;
     setVisitaErro(null);
     setVisitaStatus('REALIZADA');
@@ -244,7 +249,7 @@ export function AgendamentoList({
   const handleAdicionarItemVisita = async (
     novo: import('../components/atendimento-flow/GestorItensVocabulario.js').NovoItemVocabularioInput,
   ) => {
-    if (!visitaEdit) return;
+    if (!podeEditar || !visitaEdit) return;
     let vId = visitaEdit.visitaId;
     if (vId == null) {
       const vCriada = await criarVisita({ agendamentoId: visitaEdit.agendamentoId });
@@ -257,14 +262,14 @@ export function AgendamentoList({
   };
 
   const handleRemoverItemVisita = async (itemId: number) => {
-    if (!visitaEdit?.visitaId) return;
+    if (!podeEditar || !visitaEdit?.visitaId) return;
     const detAtualizado = await removerItemVisita(visitaEdit.visitaId, itemId);
     setVisitaDetalhe(detAtualizado);
     await onRecarregar();
   };
 
   const confirmarVisita = async () => {
-    if (!visitaEdit || visitaSaving) return;
+    if (!podeEditar || !visitaEdit || visitaSaving) return;
     setVisitaSaving(true);
     setVisitaErro(null);
     try {
@@ -406,24 +411,36 @@ export function AgendamentoList({
                               {formatarDataHora(item.dataPrevista)}
                     </td>
                     <td className="px-4 py-3">
-                      <select
-                        value={item.status}
-                        onChange={(e) =>
-                          onStatusChange(
-                            item.id,
-                            e.target.value as StatusAgendamento,
-                          )
-                        }
-                        className={`cursor-pointer rounded-md border bg-background px-2 py-1 text-xs font-medium focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors ${corStatus[item.status] ??
-                          'border-input text-muted-foreground'
-                          }`}
-                      >
-                        <option value="PENDENTE">PENDENTE</option>
-                        <option value="CONFIRMADO">CONFIRMADO</option>
-                        <option value="REALIZADO">REALIZADO</option>
-                        <option value="CANCELADO">CANCELADO</option>
-                        <option value="NAO_COMPARECEU">NÃO COMPARECEU</option>
-                      </select>
+                      {podeEditar ? (
+                        <select
+                          value={item.status}
+                          onChange={(e) =>
+                            onStatusChange(
+                              item.id,
+                              e.target.value as StatusAgendamento,
+                            )
+                          }
+                          className={`cursor-pointer rounded-md border bg-background px-2 py-1 text-xs font-medium focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors ${corStatus[item.status] ??
+                            'border-input text-muted-foreground'
+                            }`}
+                        >
+                          <option value="PENDENTE">PENDENTE</option>
+                          <option value="CONFIRMADO">CONFIRMADO</option>
+                          <option value="REALIZADO">REALIZADO</option>
+                          <option value="CANCELADO">CANCELADO</option>
+                          <option value="NAO_COMPARECEU">
+                            NÃO COMPARECEU
+                          </option>
+                        </select>
+                      ) : (
+                        <span
+                          className={`inline-block rounded-md border px-2 py-1 text-xs font-medium ${corStatus[item.status] ??
+                            'border-input text-muted-foreground'
+                            }`}
+                        >
+                          {item.status}
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-right">
                       <button
@@ -478,18 +495,24 @@ export function AgendamentoList({
                                 rows={4}
                                 className="w-full rounded-md border bg-background px-2 py-1.5 text-xs text-foreground"
                                 placeholder="Registrar observações deste atendimento..."
-                                readOnly={item.status === 'REALIZADO'}
+                                readOnly={
+                                  !podeEditar || item.status === 'REALIZADO'
+                                }
                                 disabled={obsSaving}
                               />
                               <div className="flex items-center gap-2">
-                                <button
-                                  type="button"
-                                  disabled={obsSaving || item.status === 'REALIZADO'}
-                                  onClick={() => handleSalvarObs(item.id)}
-                                  className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground disabled:opacity-50"
-                                >
-                                  {obsSaving ? 'Salvando…' : 'Salvar'}
-                                </button>
+                                {podeEditar && (
+                                  <button
+                                    type="button"
+                                    disabled={
+                                      obsSaving || item.status === 'REALIZADO'
+                                    }
+                                    onClick={() => handleSalvarObs(item.id)}
+                                    className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground disabled:opacity-50"
+                                  >
+                                    {obsSaving ? 'Salvando…' : 'Salvar'}
+                                  </button>
+                                )}
                                 {obsSalvo && (
                                   <span className="text-xs text-success">
                                     Salvo.
@@ -568,7 +591,7 @@ export function AgendamentoList({
                                 </p>
                               )}
                             </div>
-                            {item.status !== 'CANCELADO' && (
+                            {podeEditar && item.status !== 'CANCELADO' && (
                               <div className="space-y-1">
                                 <div className="flex items-center gap-2">
                                   <input
@@ -643,7 +666,8 @@ export function AgendamentoList({
                                       <p>{item.visita.constatacao}</p>
                                     )}
                                   </div>
-                                ) : visitaEdit?.agendamentoId === item.id ? (
+                                ) : podeEditar &&
+                                  visitaEdit?.agendamentoId === item.id ? (
                                   <div className="space-y-1.5 rounded border border-border/60 bg-background/60 p-2">
                                     <div className="flex flex-wrap items-center gap-2">
                                       <label className="text-[11px] font-medium text-foreground">
@@ -784,7 +808,7 @@ export function AgendamentoList({
                                       )}
                                     </div>
                                   </div>
-                                ) : (
+                                ) : podeEditar ? (
                                   <div className="space-y-1">
                                     <button
                                       type="button"
@@ -801,7 +825,7 @@ export function AgendamentoList({
                                         : 'Cria a visita e registra o resultado.'}
                                     </p>
                                   </div>
-                                )}
+                                ) : null}
                               </div>
                             )}
                           </div>
@@ -1175,6 +1199,9 @@ export function AgendamentosAdminPage({
   initialView = 'lista',
   onNavegar,
 }: AgendamentosAdminPageProps) {
+  const { user } = useAuth();
+  const podeCriar = user?.permissoes.includes('criar_atendimento') ?? false;
+  const podeEditar = user?.permissoes.includes('editar_atendimento') ?? false;
   const [agendamentos, setAgendamentos] = useState<AgendamentoItem[]>([]);
   const [agendamentosTodos, setAgendamentosTodos] = useState<AgendamentoItem[]>(
     [],
@@ -1223,6 +1250,7 @@ export function AgendamentosAdminPage({
   }, [carregarTodosAgendamentos]);
 
   const handleStatusInline = async (id: number, status: StatusAgendamento) => {
+    if (!podeEditar) return;
     try {
       const alvo = agendamentos.find((a) => a.id === id);
       const dataRealizada =
@@ -1250,6 +1278,7 @@ export function AgendamentosAdminPage({
           tipoFiltro={tipoFiltro}
           onTipoFiltroChange={setTipoFiltro}
           onStatusChange={handleStatusInline}
+          podeEditar={podeEditar}
           onRecarregar={async () => {
             await Promise.all([
               carregarAgendamentos(),
@@ -1258,7 +1287,7 @@ export function AgendamentosAdminPage({
           }}
         />
       )}
-      {initialView === 'novo' && (
+      {initialView === 'novo' && podeCriar && (
         <NovoAgendamentoForm
           onSuccess={() => {
             mudarView('lista');

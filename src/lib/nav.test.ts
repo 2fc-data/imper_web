@@ -14,11 +14,11 @@ describe('homeFor', () => {
   });
 
   it('somente staff → /painel', () => {
-    expect(homeFor(staff)).toBe('/painel');
+    expect(homeFor({ ...staff, permissoes: ['ver_obras'] })).toBe('/painel');
   });
 
   it('CLIENTE + outro perfil → /painel', () => {
-    expect(homeFor(misto)).toBe('/painel');
+    expect(homeFor({ ...misto, permissoes: ['ver_obras'] })).toBe('/painel');
   });
 
   it('sem papéis → /portal', () => {
@@ -27,7 +27,7 @@ describe('homeFor', () => {
 
   it('chave antiga de preferência no localStorage é ignorada', () => {
     localStorage.setItem('imper_v02:perfil-ultimo', '/portal');
-    expect(homeFor(misto)).toBe('/painel');
+    expect(homeFor({ ...misto, permissoes: ['ver_obras'] })).toBe('/painel');
     expect(homeFor(cliente)).toBe('/portal');
   });
 });

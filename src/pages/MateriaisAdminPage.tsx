@@ -1,4 +1,5 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
+import { useAuth } from '../auth/AuthContext';
 import { MateriaisAnalyticsDashboard } from '../components/analytics/MateriaisAnalyticsDashboard';
 import { RecordsFilter } from '../components/RecordsFilter';
 import { Button } from '../components/ui/button';
@@ -259,6 +260,9 @@ export default function MateriaisAdminPage({
   viewAtiva?: 'analises' | 'lista' | 'novo';
   onNavegar?: (v: 'analises' | 'lista' | 'novo') => void;
 }) {
+  const { user } = useAuth();
+  const podeCriar = user?.permissoes.includes('criar_material') ?? false;
+  const podeGerenciar = user?.permissoes.includes('gerenciar_estoque') ?? false;
   const [materiais, setMateriais] = useState<MaterialItem[]>([]);
   const [lookups, setLookups] = useState<MaterialLookups | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -419,7 +423,10 @@ export default function MateriaisAdminPage({
     );
   }
 
-  if (viewAtiva === 'novo') {
+  if (
+    viewAtiva === 'novo' &&
+    (editando ? podeGerenciar : podeCriar)
+  ) {
     return (
       <div className="space-y-6">
         <header>
@@ -509,10 +516,10 @@ export default function MateriaisAdminPage({
             <Card key={m.id}>
               <CardHeader className="pb-2">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
+                  {podeGerenciar && <div className="flex flex-wrap items-center gap-2">
                     <CardTitle className="text-base">{m.nome}</CardTitle>
                     <BadgeAtivo ativo={m.status === 'ATIVO'} />
-                  </div>
+                  </div>}
                 </div>
                 <CardDescription>
                   {m.unidade?.nome || '—'}

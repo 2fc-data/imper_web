@@ -1,4 +1,5 @@
 import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import { useAuth } from '../auth/AuthContext';
 import { FrotaKmAnalyticsDashboard } from '../components/analytics/FrotaKmAnalyticsDashboard';
 import { Button } from '../components/ui/button';
 import {
@@ -40,6 +41,15 @@ export default function FrotaKmPage({
   onNavegar?: (view: 'analises' | 'lista') => void;
   listaResetKey?: number;
 } = {}) {
+  const { user } = useAuth();
+  const podeRegistrar =
+    user?.permissoes.some((p) =>
+      ['registrar_km_frota', 'gerenciar_frota'].includes(p),
+    ) ?? false;
+  const podeEditar =
+    user?.permissoes.some((p) =>
+      ['registrar_km_frota', 'gerenciar_frota'].includes(p),
+    ) ?? false;
   const [internalView, setInternalView] = useState<'analises' | 'lista'>('lista');
   const viewAtiva = propViewAtiva ?? internalView;
   const setViewAtiva = propOnNavegar ?? setInternalView;
@@ -346,7 +356,7 @@ export default function FrotaKmPage({
             </div>
           )}
 
-          {veiculoId !== '' && veiculoSelecionado && (
+          {podeRegistrar && veiculoId !== '' && veiculoSelecionado && (
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="text-base">
@@ -501,7 +511,7 @@ export default function FrotaKmPage({
                 <tbody>
                   {registrosOrdenados.map((r) => {
                     const kmAnterior = Number(r.odometro) - Number(r.kmPercorrido);
-                    const emEdicao = editandoId === r.id;
+                    const emEdicao = podeEditar && editandoId === r.id;
                     const odometroEditado = parseKm(editandoOdometro);
                     const kmDoDiaPreview =
                       emEdicao && odometroEditado !== undefined && odometroEditado > kmAnterior
@@ -610,7 +620,7 @@ export default function FrotaKmPage({
                                 Cancelar
                               </Button>
                             </form>
-                          ) : (
+                          ) : podeEditar ? (
                             <Button
                               type="button"
                               variant="ghost"
@@ -619,7 +629,7 @@ export default function FrotaKmPage({
                             >
                               Editar
                             </Button>
-                          )}
+                          ) : null}
                         </td>
                       </tr>
                     );

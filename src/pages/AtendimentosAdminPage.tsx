@@ -14,7 +14,6 @@ import {
   type TipoAtendimento,
 } from "../components/agendamento/AgendarVisita";
 import { useAuth } from "../auth/AuthContext";
-import { usuarioEhAdmin } from "../lib/papeis-ui";
 import { CORES_STATUS, ROTULOS_STATUS } from "../lib/atendimento-status";
 import {
   acaoPresente,
@@ -952,7 +951,8 @@ export function AtendimentosAdminPage({
 }: AtendimentosAdminPageProps) {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const ehAdmin = usuarioEhAdmin(user);
+  const ehAdmin =
+    user?.permissoes.includes('editar_atendimento') ?? false;
   const [atendimentos, setAtendimentos] = useState<AtendimentoItem[]>([]);
   const [atendimentosTodos, setAtendimentosTodos] = useState<AtendimentoItem[]>(
     [],

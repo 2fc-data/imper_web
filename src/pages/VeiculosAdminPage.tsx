@@ -1,4 +1,5 @@
 import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import { useAuth } from '../auth/AuthContext';
 import {
   Bar,
   BarChart,
@@ -275,6 +276,8 @@ function AnalisesFrota({
 }
 
 export default function VeiculosAdminPage({ view, onViewChange }: Props) {
+  const { user } = useAuth();
+  const podeGerenciar = user?.permissoes.includes('gerenciar_frota') ?? false;
   const [veiculos, setVeiculos] = useState<VeiculoItem[]>([]);
   const [lookups, setLookups] = useState<VeiculoLookups | null>(null);
   const [analises, setAnalises] = useState<AnalisesFrota | null>(null);
@@ -535,7 +538,7 @@ export default function VeiculosAdminPage({ view, onViewChange }: Props) {
           onMudarMes={handleMudarMesAnalise}
         />
       )}
-      {(view === 'novo' || editando) && formulario}
+      {podeGerenciar && (view === 'novo' || editando) && formulario}
 
       {view === 'lista' && !editando && (
         <>
@@ -606,19 +609,23 @@ export default function VeiculosAdminPage({ view, onViewChange }: Props) {
                         <span> · Odômetro: {formatarKm(v.odometroAtual)} km</span>
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <Button type="button" variant="outline" size="sm" onClick={() => comecarEdicao(v)}>Editar</Button>
-                        <Button type="button" variant="outline" size="sm" disabled={excluindo === v.id} onClick={() => handleToggleAtivo(v)}>
-                          {v.ativo ? 'Desativar' : 'Ativar'}
-                        </Button>
-                        {confirmandoExclusao === v.id ? (
+                        {podeGerenciar && (
                           <>
-                            <Button type="button" variant="destructive" size="sm" disabled={excluindo === v.id} onClick={() => handleExcluir(v.id)}>
-                              {excluindo === v.id ? 'Excluindo...' : 'Confirmar exclusão'}
+                            <Button type="button" variant="outline" size="sm" onClick={() => comecarEdicao(v)}>Editar</Button>
+                            <Button type="button" variant="outline" size="sm" disabled={excluindo === v.id} onClick={() => handleToggleAtivo(v)}>
+                              {v.ativo ? 'Desativar' : 'Ativar'}
                             </Button>
-                            <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmandoExclusao(null)}>Cancelar</Button>
+                            {confirmandoExclusao === v.id ? (
+                              <>
+                                <Button type="button" variant="destructive" size="sm" disabled={excluindo === v.id} onClick={() => handleExcluir(v.id)}>
+                                  {excluindo === v.id ? 'Excluindo...' : 'Confirmar exclusão'}
+                                </Button>
+                                <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmandoExclusao(null)}>Cancelar</Button>
+                              </>
+                            ) : (
+                              <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmandoExclusao(v.id)}>Excluir</Button>
+                            )}
                           </>
-                        ) : (
-                          <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmandoExclusao(v.id)}>Excluir</Button>
                         )}
                       </div>
                     </CardContent>

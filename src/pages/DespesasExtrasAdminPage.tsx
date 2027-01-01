@@ -1,4 +1,5 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
+import { useAuth } from '../auth/AuthContext';
 import { DespesasExtrasAnalyticsDashboard } from '../components/analytics/DespesasExtrasAnalyticsDashboard';
 import { RecordsFilter } from '../components/RecordsFilter';
 import { Button } from '../components/ui/button';
@@ -201,6 +202,9 @@ export default function DespesasExtrasAdminPage({
   viewAtiva?: 'analises' | 'lista' | 'novo';
   onNavegar?: (v: 'analises' | 'lista' | 'novo') => void;
 }) {
+  const { user } = useAuth();
+  const podeCriar = user?.permissoes.includes('criar_material') ?? false;
+  const podeGerenciar = user?.permissoes.includes('gerenciar_estoque') ?? false;
   const [itens, setItens] = useState<MaterialItem[]>([]);
   const [lookups, setLookups] = useState<MaterialLookups | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -352,7 +356,10 @@ export default function DespesasExtrasAdminPage({
     );
   }
 
-  if (viewAtiva === 'novo') {
+  if (
+    viewAtiva === 'novo' &&
+    (editando ? podeGerenciar : podeCriar)
+  ) {
     return (
       <div className="space-y-6">
         <header>
@@ -452,7 +459,7 @@ export default function DespesasExtrasAdminPage({
                       ? 'Estoque abaixo do mínimo recomendado. Programe a reposição.'
                       : `Cadastrado em ${formatarData(m.createdAt)}`}
                   </span>
-                  <div className="flex flex-wrap items-center gap-2">
+                  {podeGerenciar && <div className="flex flex-wrap items-center gap-2">
                     <Button
                       type="button"
                       variant="outline"
@@ -506,7 +513,7 @@ export default function DespesasExtrasAdminPage({
                         Excluir
                       </Button>
                     )}
-                  </div>
+                  </div>}
                 </div>
               </CardContent>
             </Card>

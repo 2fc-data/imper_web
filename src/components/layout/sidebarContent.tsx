@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { useAuth } from "../../auth/AuthContext";
 import { cn } from "../../lib/utils";
 import { COMPRAS_TIPOS } from "../../lib/compras-tipos";
 
@@ -130,6 +131,8 @@ export function FrotaSidebar({
   viewAtiva: "analises" | "lista" | "novo";
   onNavegar: (view: "analises" | "lista" | "novo") => void;
 }) {
+  const { user } = useAuth();
+  const podeGerenciar = user?.permissoes.includes("gerenciar_frota") ?? false;
   return (
     <>
       <SidebarButton
@@ -146,13 +149,15 @@ export function FrotaSidebar({
       >
         Lista de Veículos
       </SidebarButton>
-      <SidebarButton
-        active={viewAtiva === "novo"}
-        onClick={() => onNavegar("novo")}
-        icon={icone("M12 4v16m8-8H4")}
-      >
-        Novo Veículo
-      </SidebarButton>
+      {podeGerenciar && (
+        <SidebarButton
+          active={viewAtiva === "novo"}
+          onClick={() => onNavegar("novo")}
+          icon={icone("M12 4v16m8-8H4")}
+        >
+          Novo Veículo
+        </SidebarButton>
+      )}
     </>
   );
 }
@@ -165,8 +170,17 @@ export function FrotaLinksSidebar(
     onNavegar?: (view: "analises" | "lista" | "novo") => void;
   } = {},
 ) {
+  const { user } = useAuth();
+  const permissoes = user?.permissoes ?? [];
+  const podeVerFrota = permissoes.some((p) =>
+    ["visualizar_frota", "gerenciar_frota"].includes(p),
+  );
+  const podeVerKm = permissoes.some((p) =>
+    ["visualizar_frota", "registrar_km_frota", "gerenciar_frota"].includes(p),
+  );
   return (
     <>
+      {podeVerFrota && (
       <SidebarLink
         to="/veiculos"
         icon={icone(
@@ -175,12 +189,16 @@ export function FrotaLinksSidebar(
       >
         Veículos
       </SidebarLink>
+      )}
+      {podeVerKm && (
       <SidebarLink
         to="/frota-km"
         icon={icone("M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z")}
       >
         Km Diário
       </SidebarLink>
+      )}
+      {podeVerFrota && (
       <SidebarLink
         to="/abastecimentos"
         icon={icone(
@@ -189,6 +207,8 @@ export function FrotaLinksSidebar(
       >
         Abastecimentos
       </SidebarLink>
+      )}
+      {podeVerFrota && (
       <SidebarLink
         to="/manutencoes-veiculos"
         icon={icone(
@@ -197,6 +217,7 @@ export function FrotaLinksSidebar(
       >
         Manutenções
       </SidebarLink>
+      )}
     </>
   );
 }
@@ -208,6 +229,8 @@ export function AbastecimentosSidebar({
   viewAtiva: "analises" | "lista" | "novo";
   onNavegar: (view: "analises" | "lista" | "novo") => void;
 }) {
+  const { user } = useAuth();
+  const podeGerenciar = user?.permissoes.includes("gerenciar_frota") ?? false;
   return (
     <>
       <SidebarButton
@@ -224,13 +247,15 @@ export function AbastecimentosSidebar({
       >
         Lista de Abastecimento
       </SidebarButton>
-      <SidebarButton
-        active={viewAtiva === "novo"}
-        onClick={() => onNavegar("novo")}
-        icon={icone("M12 4v16m8-8H4")}
-      >
-        Novo Abastecimento
-      </SidebarButton>
+      {podeGerenciar && (
+        <SidebarButton
+          active={viewAtiva === "novo"}
+          onClick={() => onNavegar("novo")}
+          icon={icone("M12 4v16m8-8H4")}
+        >
+          Novo Abastecimento
+        </SidebarButton>
+      )}
     </>
   );
 }
@@ -269,6 +294,8 @@ export function ManutencoesVeiculosSidebar({
   viewAtiva: "analises" | "lista" | "novo";
   onNavegar: (view: "analises" | "lista" | "novo") => void;
 }) {
+  const { user } = useAuth();
+  const podeGerenciar = user?.permissoes.includes("gerenciar_frota") ?? false;
   return (
     <>
       <SidebarButton
@@ -285,13 +312,15 @@ export function ManutencoesVeiculosSidebar({
       >
         Lista Manutenções
       </SidebarButton>
-      <SidebarButton
-        active={viewAtiva === "novo"}
-        onClick={() => onNavegar("novo")}
-        icon={icone("M12 4v16m8-8H4")}
-      >
-        Nova Manutenção
-      </SidebarButton>
+      {podeGerenciar && (
+        <SidebarButton
+          active={viewAtiva === "novo"}
+          onClick={() => onNavegar("novo")}
+          icon={icone("M12 4v16m8-8H4")}
+        >
+          Nova Manutenção
+        </SidebarButton>
+      )}
     </>
   );
 }
@@ -303,6 +332,8 @@ export function ServicosSidebar({
   viewAtiva: "analises" | "lista" | "novo";
   onNavegar: (view: "analises" | "lista" | "novo") => void;
 }) {
+  const { user } = useAuth();
+  const podeCriar = user?.permissoes.includes("criar_servico") ?? false;
   return (
     <>
       <SidebarButton
@@ -319,13 +350,15 @@ export function ServicosSidebar({
       >
         Lista de Serviços
       </SidebarButton>
-      <SidebarButton
-        active={viewAtiva === "novo"}
-        onClick={() => onNavegar("novo")}
-        icon={icone("M12 4v16m8-8H4")}
-      >
-        Novo Serviço
-      </SidebarButton>
+      {podeCriar && (
+        <SidebarButton
+          active={viewAtiva === "novo"}
+          onClick={() => onNavegar("novo")}
+          icon={icone("M12 4v16m8-8H4")}
+        >
+          Novo Serviço
+        </SidebarButton>
+      )}
       <SidebarNote>
         Gerencia os serviços de marketing exibidos na página de orçamento.
       </SidebarNote>
@@ -340,6 +373,9 @@ export function EquipamentosSidebar({
   viewAtiva: "analises" | "lista" | "novo";
   onNavegar: (view: "analises" | "lista" | "novo") => void;
 }) {
+  const { user } = useAuth();
+  const podeGerenciar =
+    user?.permissoes.includes("gerenciar_equipamentos") ?? false;
   return (
     <>
       <SidebarButton
@@ -356,13 +392,15 @@ export function EquipamentosSidebar({
       >
         Lista de Equipamentos
       </SidebarButton>
-      <SidebarButton
-        active={viewAtiva === "novo"}
-        onClick={() => onNavegar("novo")}
-        icon={icone("M12 4v16m8-8H4")}
-      >
-        Novo Equipamento
-      </SidebarButton>
+      {podeGerenciar && (
+        <SidebarButton
+          active={viewAtiva === "novo"}
+          onClick={() => onNavegar("novo")}
+          icon={icone("M12 4v16m8-8H4")}
+        >
+          Novo Equipamento
+        </SidebarButton>
+      )}
       <SidebarNote>Cadastro e patrimônio dos equipamentos.</SidebarNote>
     </>
   );
@@ -412,6 +450,8 @@ export function EpisSidebar({
   viewAtiva: "analises" | "lista" | "novo";
   onNavegar: (view: "analises" | "lista" | "novo") => void;
 }) {
+  const { user } = useAuth();
+  const podeGerenciar = user?.permissoes.includes("gerenciar_epis") ?? false;
   return (
     <>
       <SidebarButton
@@ -428,13 +468,15 @@ export function EpisSidebar({
       >
         Lista de EPIs
       </SidebarButton>
-      <SidebarButton
-        active={viewAtiva === "novo"}
-        onClick={() => onNavegar("novo")}
-        icon={icone("M12 4v16m8-8H4")}
-      >
-        Novo EPI
-      </SidebarButton>
+      {podeGerenciar && (
+        <SidebarButton
+          active={viewAtiva === "novo"}
+          onClick={() => onNavegar("novo")}
+          icon={icone("M12 4v16m8-8H4")}
+        >
+          Novo EPI
+        </SidebarButton>
+      )}
       <SidebarNote>
         Cadastro e gestão de equipamentos de proteção individual.
       </SidebarNote>
@@ -541,6 +583,8 @@ export function AgendamentosSidebar({
   viewAtiva: "analises" | "lista" | "novo";
   onNavegar: (view: "analises" | "lista" | "novo") => void;
 }) {
+  const { user } = useAuth();
+  const podeCriar = user?.permissoes.includes("criar_atendimento") ?? false;
   return (
     <>
       <SidebarButton
@@ -557,13 +601,15 @@ export function AgendamentosSidebar({
       >
         Lista de Agendamentos
       </SidebarButton>
-      <SidebarButton
-        active={viewAtiva === "novo"}
-        onClick={() => onNavegar("novo")}
-        icon={icone("M12 4v16m8-8H4")}
-      >
-        Novo Agendamento
-      </SidebarButton>
+      {podeCriar && (
+        <SidebarButton
+          active={viewAtiva === "novo"}
+          onClick={() => onNavegar("novo")}
+          icon={icone("M12 4v16m8-8H4")}
+        >
+          Novo Agendamento
+        </SidebarButton>
+      )}
     </>
   );
 }
@@ -620,6 +666,8 @@ export function MateriaisSidebar({
   viewAtiva: "analises" | "lista" | "novo";
   onNavegar: (view: "analises" | "lista" | "novo") => void;
 }) {
+  const { user } = useAuth();
+  const podeCriar = user?.permissoes.includes("criar_material") ?? false;
   return (
     <>
       <SidebarButton
@@ -636,13 +684,15 @@ export function MateriaisSidebar({
       >
         Lista de Materiais
       </SidebarButton>
-      <SidebarButton
-        active={viewAtiva === "novo"}
-        onClick={() => onNavegar("novo")}
-        icon={icone("M12 4v16m8-8H4")}
-      >
-        Novo Material
-      </SidebarButton>
+      {podeCriar && (
+        <SidebarButton
+          active={viewAtiva === "novo"}
+          onClick={() => onNavegar("novo")}
+          icon={icone("M12 4v16m8-8H4")}
+        >
+          Novo Material
+        </SidebarButton>
+      )}
       <SidebarNote>
         Cadastro, saldo e movimentação (entrada/saída) do estoque.
       </SidebarNote>
@@ -657,6 +707,8 @@ export function DespesasExtrasSidebar({
   viewAtiva: "analises" | "lista" | "novo";
   onNavegar: (view: "analises" | "lista" | "novo") => void;
 }) {
+  const { user } = useAuth();
+  const podeCriar = user?.permissoes.includes("criar_material") ?? false;
   return (
     <>
       <SidebarButton
@@ -673,13 +725,15 @@ export function DespesasExtrasSidebar({
       >
         Lista de Despesas Extras
       </SidebarButton>
-      <SidebarButton
-        active={viewAtiva === "novo"}
-        onClick={() => onNavegar("novo")}
-        icon={icone("M12 4v16m8-8H4")}
-      >
-        Novo Item de Despesas Extras
-      </SidebarButton>
+      {podeCriar && (
+        <SidebarButton
+          active={viewAtiva === "novo"}
+          onClick={() => onNavegar("novo")}
+          icon={icone("M12 4v16m8-8H4")}
+        >
+          Novo Item de Despesas Extras
+        </SidebarButton>
+      )}
 
       <SidebarNote>
         Itens de despesas extras: tipos, catálogo, regras de obra e compras.
@@ -747,6 +801,10 @@ type CatalogosSidebarProps =
     };
 
 export function CatalogosSidebar(props: CatalogosSidebarProps) {
+  const { user } = useAuth();
+  const podeGerenciarCatalogo =
+    user?.permissoes?.includes("gerenciar_catalogo") ?? false;
+
   if (props.variante === "vocabulario") {
     const { viewAtiva, onNavegar } = props;
     return (
@@ -798,13 +856,15 @@ export function CatalogosSidebar(props: CatalogosSidebarProps) {
       >
         Listagem
       </SidebarButton>
-      <SidebarButton
-        active={viewAtiva === "novo"}
-        onClick={() => onNavegar?.("novo")}
-        icon={icone("M12 4v16m8-8H4")}
-      >
-        Novo Cadastro
-      </SidebarButton>
+      {podeGerenciarCatalogo && (
+        <SidebarButton
+          active={viewAtiva === "novo"}
+          onClick={() => onNavegar?.("novo")}
+          icon={icone("M12 4v16m8-8H4")}
+        >
+          Novo Cadastro
+        </SidebarButton>
+      )}
       <SidebarNote>
         Gestão de catálogos para materiais, equipamentos e EPIs.
       </SidebarNote>

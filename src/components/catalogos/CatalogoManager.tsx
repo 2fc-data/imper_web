@@ -5,6 +5,7 @@ import {
   useMemo,
   useState,
 } from 'react';
+import { useAuth } from '../../auth/AuthContext';
 import {
   catalogos as catApi,
   type CatalogoItem,
@@ -125,6 +126,9 @@ export function CatalogoManager({
   viewAtiva: viewAtivaProp,
   onNavegar,
 }: CatalogoManagerProps) {
+  const { user } = useAuth();
+  const podeGerenciar =
+    user?.permissoes.includes('gerenciar_catalogo') ?? false;
   const [viewLocal, setViewLocal] = useState<'lista' | 'novo'>('lista');
   const viewAtiva = viewAtivaProp ?? viewLocal;
   const setView = onNavegar ?? setViewLocal;
@@ -265,6 +269,7 @@ export function CatalogoManager({
 
   // Remover item
   async function handleRemover(item: ItemExtendido) {
+    if (!podeGerenciar) return;
     const confirmou = window.confirm(
       `Tem certeza que deseja remover "${item.nome}"? Esta ação é irreversível.`,
     );
@@ -286,7 +291,7 @@ export function CatalogoManager({
   // Create
   async function handleCadastrar(e: FormEvent) {
     e.preventDefault();
-    if (!novoNome.trim()) return;
+    if (!podeGerenciar || !novoNome.trim()) return;
 
     setSalvando(true);
     setErroForm(null);
@@ -343,6 +348,7 @@ export function CatalogoManager({
 
   // Edit
   function iniciarEdicao(item: ItemExtendido) {
+    if (!podeGerenciar) return;
     setItemEditando(item);
     setEditNome(item.nome);
     setEditDescricao(item.descricao ?? '');
@@ -359,7 +365,7 @@ export function CatalogoManager({
 
   async function salvarEdicao(e: FormEvent) {
     e.preventDefault();
-    if (!itemEditando || !editNome.trim()) return;
+    if (!podeGerenciar || !itemEditando || !editNome.trim()) return;
 
     if (recurso === 'subcategorias' && !editCategoriaPaiId) {
       setErroEdit('Selecione a categoria pai para a subcategoria');
@@ -538,7 +544,7 @@ export function CatalogoManager({
       )}
 
       {/* VIEW NOVO CADASTRO */}
-      {viewAtiva === 'novo' && (
+      {viewAtiva === 'novo' && podeGerenciar && (
         <Card>
           <CardHeader>
             <CardTitle className="text-lg">
@@ -839,25 +845,27 @@ export function CatalogoManager({
                     ? 'Tente ajustar os filtros ou a busca acima.'
                     : `Cadastre seu primeiro item em ${tituloExibido}.`}
                 </p>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setView('novo')}
-                  className="mt-4 gap-1.5"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={2}
-                    className="h-4 w-4"
-                    aria-hidden="true"
+                {podeGerenciar && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setView('novo')}
+                    className="mt-4 gap-1.5"
                   >
-                    <path d="M12 4v16m8-8H4" />
-                  </svg>
-                  Cadastrar Agora
-                </Button>
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                      className="h-4 w-4"
+                      aria-hidden="true"
+                    >
+                      <path d="M12 4v16m8-8H4" />
+                    </svg>
+                    Cadastrar Agora
+                  </Button>
+                )}
               </div>
             )}
 
@@ -931,25 +939,27 @@ export function CatalogoManager({
                     )}
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => iniciarEdicao(item)}
-                    >
-                      Editar
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="border-destructive/40 text-destructive hover:bg-destructive/10 hover:border-destructive"
-                      onClick={() => handleRemover(item)}
-                    >
-                      Remover
-                    </Button>
-                  </div>
+                  {podeGerenciar && (
+                    <div className="flex items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => iniciarEdicao(item)}
+                      >
+                        Editar
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="border-destructive/40 text-destructive hover:bg-destructive/10 hover:border-destructive"
+                        onClick={() => handleRemover(item)}
+                      >
+                        Remover
+                      </Button>
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -959,7 +969,7 @@ export function CatalogoManager({
 
       {/* MODAL DE EDIÇÃO */}
       <Dialog
-        open={itemEditando !== null}
+        open={podeGerenciar && itemEditando !== null}
         onClose={() => setItemEditando(null)}
         title={`Editar ${RECURSO_LABEL[recurso] ?? 'Item'}`}
         size="lg"

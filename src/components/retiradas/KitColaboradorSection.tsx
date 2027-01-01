@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useAuth } from '../../auth/AuthContext';
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
 import { selectClasses, inputClasses } from '../ui/form-classes';
@@ -63,6 +64,8 @@ export function KitColaboradorSection({
 }: {
   colaboradores: ColaboradorBasico[];
 }) {
+  const { user } = useAuth();
+  const podeSeparar = user?.permissoes.includes('separar_item') ?? false;
   const [registros, setRegistros] = useState<RegistroKitUnificado[]>([]);
   const [loading, setLoading] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
@@ -262,9 +265,11 @@ export function KitColaboradorSection({
               Retirada avulsa de equipamentos e EPIs para compor o kit individual de cada colaborador.
             </p>
           </div>
-          <Button type="button" onClick={abrirModalRetirada}>
-            + Nova Retirada para Kit
-          </Button>
+          {podeSeparar && (
+            <Button type="button" onClick={abrirModalRetirada}>
+              + Nova Retirada para Kit
+            </Button>
+          )}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -384,7 +389,7 @@ export function KitColaboradorSection({
                     {grupo.itens.length} registro(s) no kit
                   </p>
                 </div>
-                <Button
+                {podeSeparar && <Button
                   type="button"
                   size="sm"
                   variant="outline"
@@ -398,7 +403,7 @@ export function KitColaboradorSection({
                   }}
                 >
                   + Adicionar ao Kit
-                </Button>
+                </Button>}
               </div>
 
               <div className="divide-y">
@@ -460,7 +465,7 @@ export function KitColaboradorSection({
                       </div>
                     </div>
 
-                    {r.status === 'EM_USO' && (
+                    {podeSeparar && r.status === 'EM_USO' && (
                       <div className="flex items-center gap-2 shrink-0">
                         <Button
                           type="button"
@@ -492,7 +497,7 @@ export function KitColaboradorSection({
       )}
 
       <Dialog
-        open={modalAberto}
+        open={podeSeparar && modalAberto}
         onClose={() => {
           if (processando) return;
           setModalAberto(false);

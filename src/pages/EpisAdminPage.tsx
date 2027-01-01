@@ -1,4 +1,5 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
+import { useAuth } from '../auth/AuthContext';
 import { EpisAnalyticsDashboard } from '../components/analytics/EpisAnalyticsDashboard';
 import { ItemForm, type ItemFormData } from '../components/ItemForm';
 import { RecordsFilter } from '../components/RecordsFilter';
@@ -63,6 +64,8 @@ export default function EpisAdminPage({
   viewAtiva?: 'analises' | 'lista' | 'novo';
   onNavegar?: (v: 'analises' | 'lista' | 'novo') => void;
 }) {
+  const { user } = useAuth();
+  const podeGerenciar = user?.permissoes.includes('gerenciar_epis') ?? false;
   const [epis, setEpis] = useState<EpiItem[]>([]);
   const [lookups, setLookups] = useState<EpiLookups | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -235,7 +238,7 @@ export default function EpisAdminPage({
     );
   }
 
-  if (viewAtiva === 'novo') {
+  if (viewAtiva === 'novo' && podeGerenciar) {
     return (
       <div className="space-y-6">
         <header>
@@ -368,7 +371,7 @@ export default function EpisAdminPage({
                     <span>· Fabricante: {e.fabricante.nome}</span>
                   )}
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
+                {podeGerenciar && <div className="flex flex-wrap items-center gap-2">
                   <Button
                     type="button"
                     variant="outline"
@@ -422,7 +425,7 @@ export default function EpisAdminPage({
                       Excluir
                     </Button>
                   )}
-                </div>
+                </div>}
               </div>
             </CardContent>
           </Card>

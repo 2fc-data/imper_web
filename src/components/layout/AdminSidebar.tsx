@@ -172,8 +172,9 @@ export function AdminSidebar({
   const location = useLocation();
   const { user } = useAuth();
 
-  const defaultModo: MenuModo =
-    user?.papel === 'ADMINISTRATIVO' ? 'analitico' : 'operacional';
+  const defaultModo: MenuModo = user?.permissoes?.includes('ver_obras')
+    ? 'analitico'
+    : 'operacional';
 
   const [menuAtivo, setMenuAtivo] = useState<MenuModo>(() => {
     const salvo = localStorage.getItem(STORAGE_KEY) as MenuModo | null;

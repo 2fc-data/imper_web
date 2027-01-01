@@ -1,4 +1,5 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
+import { useAuth } from '../auth/AuthContext';
 import { AbastecimentosAnalyticsDashboard } from '../components/analytics/AbastecimentosAnalyticsDashboard';
 import { Button } from '../components/ui/button';
 import {
@@ -46,6 +47,8 @@ export default function AbastecimentosPage({
   viewAtiva?: 'analises' | 'lista' | 'novo';
   onNavegar?: (view: 'analises' | 'lista' | 'novo') => void;
 } = {}) {
+  const { user } = useAuth();
+  const podeGerenciar = user?.permissoes.includes('gerenciar_frota') ?? false;
   const [internalView, setInternalView] = useState<'analises' | 'lista' | 'novo'>('lista');
   const viewAtiva = propViewAtiva ?? internalView;
   const setViewAtiva = propOnNavegar ?? setInternalView;
@@ -335,7 +338,7 @@ export default function AbastecimentosPage({
             </div>
           </div>
 
-          {(mostrarForm || editando) && formulario}
+          {podeGerenciar && (mostrarForm || editando) && formulario}
 
           <div className="space-y-3">
             <h2 className="text-lg font-semibold">Histórico de Abastecimentos</h2>
@@ -381,7 +384,7 @@ export default function AbastecimentosPage({
                             <span className="text-xs"> · por {a.registradoPor.nome}</span>
                           )}
                         </div>
-                        <div className="flex flex-wrap items-center gap-2">
+                        {podeGerenciar && <div className="flex flex-wrap items-center gap-2">
                           <Button type="button" variant="outline" size="sm" onClick={() => comecarEdicao(a)}>Editar</Button>
                           {confirmandoExclusao === a.id ? (
                             <>
@@ -393,7 +396,7 @@ export default function AbastecimentosPage({
                           ) : (
                             <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmandoExclusao(a.id)}>Excluir</Button>
                           )}
-                        </div>
+                        </div>}
                       </CardContent>
                     </Card>
                   ))}

@@ -1,25 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { usuarioEhAdmin } from './papeis-ui';
+import { badgetColor, ROTULO_PAPEL } from './papeis-ui';
 
-describe('usuarioEhAdmin', () => {
-  it('ADMINISTRATIVO em papeis ⇒ true', () => {
-    expect(
-      usuarioEhAdmin({ papel: 'ATENDIMENTO', papeis: ['ATENDIMENTO', 'ADMINISTRATIVO'] }),
-    ).toBe(true);
+describe('papeis-ui', () => {
+  it('badgetColor cobre todos os papéis rotulados', () => {
+    for (const nome of Object.keys(ROTULO_PAPEL)) {
+      expect(badgetColor(nome)).not.toBe(
+        'bg-muted text-muted-foreground border-border',
+      );
+    }
   });
 
-  it('legado ADMIN em papel ⇒ true', () => {
-    expect(usuarioEhAdmin({ papel: 'ADMIN', papeis: ['ADMIN'] })).toBe(true);
+  it('badgetColor usa fallback para papel desconhecido', () => {
+    expect(badgetColor('DESCONHECIDO')).toBe(
+      'bg-muted text-muted-foreground border-border',
+    );
   });
 
-  it('normaliza espaços e caixa', () => {
-    expect(usuarioEhAdmin({ papel: ' administrativo ', papeis: [] })).toBe(true);
-  });
-
-  it('outros perfis, vazio, null e undefined ⇒ false', () => {
-    expect(usuarioEhAdmin({ papel: 'ATENDIMENTO', papeis: ['ATENDIMENTO'] })).toBe(false);
-    expect(usuarioEhAdmin({ papel: 'CLIENTE', papeis: [] })).toBe(false);
-    expect(usuarioEhAdmin(null)).toBe(false);
-    expect(usuarioEhAdmin(undefined)).toBe(false);
+  it('trata SUPERVISOR e SUPERVISOR OBRAS como papéis-espelho', () => {
+    expect(ROTULO_PAPEL.SUPERVISOR).toBe('Supervisor de Obras');
+    expect(ROTULO_PAPEL['SUPERVISOR OBRAS']).toBe('Supervisor de Obras');
+    expect(badgetColor('SUPERVISOR')).toBe(badgetColor('SUPERVISOR OBRAS'));
   });
 });

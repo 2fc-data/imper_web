@@ -14,7 +14,7 @@ import {
   logout as apiLogout,
   type CadastroInput,
   fetchMe,
-  getToken,
+  initializeCsrf,
 } from '../lib/api';
 
 interface User {
@@ -44,12 +44,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
-    const token = getToken();
-    if (!token) {
-      setLoading(false);
-      return;
-    }
-    fetchMe()
+    Promise.resolve()
+      .then(initializeCsrf)
+      .then(fetchMe)
       .then(setUser)
       .catch(() => apiLogout())
       .finally(() => setLoading(false));
@@ -63,7 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const cadastrar = useCallback(async (input: CadastroInput) => {
     const data = await apiCadastrar(input);
-    if (data.pendenteAtivacao || !data.token) {
+    if (data.pendenteAtivacao) {
       apiLogout();
       return { user: null, pendente: true };
     }

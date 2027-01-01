@@ -1,4 +1,5 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
+import { useAuth } from '../auth/AuthContext';
 import { EquipamentosAnalyticsDashboard } from '../components/analytics/EquipamentosAnalyticsDashboard';
 import { ItemForm, type ItemFormData } from '../components/ItemForm';
 import { RecordsFilter } from '../components/RecordsFilter';
@@ -73,6 +74,9 @@ export default function EquipamentosAdminPage({
   viewAtiva,
   onNavegar,
 }: EquipamentosAdminPageProps) {
+  const { user } = useAuth();
+  const podeGerenciar =
+    user?.permissoes.includes('gerenciar_equipamentos') ?? false;
   const [equipamentos, setEquipamentos] = useState<EquipamentoItem[]>([]);
   const [lookups, setLookups] = useState<EquipamentoLookups | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -276,7 +280,7 @@ export default function EquipamentosAdminPage({
         </p>
       )}
 
-      {(viewAtiva === 'novo' || editando) && formulario}
+      {podeGerenciar && (viewAtiva === 'novo' || editando) && formulario}
 
       {viewAtiva === 'lista' && !editando && (
         <>
@@ -331,7 +335,7 @@ export default function EquipamentosAdminPage({
                       <Card key={e.id}>
                         <CardHeader className="pb-2">
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div className="flex flex-wrap items-center gap-2">
+                            {podeGerenciar && <div className="flex flex-wrap items-center gap-2">
                               <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs font-medium text-muted-foreground">
                                 {e.codigo}
                               </span>
@@ -344,7 +348,7 @@ export default function EquipamentosAdminPage({
                                   Elegível p/ Kit
                                 </span>
                               )}
-                            </div>
+                            </div>}
                             <span className="text-xs text-muted-foreground">
                               {e.status?.nome}
                             </span>

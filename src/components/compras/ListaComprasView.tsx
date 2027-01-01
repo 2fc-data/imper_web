@@ -251,13 +251,8 @@ export function ListaComprasView({
   const { user } = useAuth();
   const podeCriar = user?.permissoes.includes('criar_lista_compras') ?? false;
   const podeAprovarPerm = user?.permissoes.includes('aprovar_lista_compras') ?? false;
-  const ehAdmin = [
-    ...(user?.papeis ?? []),
-    ...(user?.papel ? [user.papel] : []),
-  ].some((p) => {
-    const n = p.trim().toUpperCase();
-    return n === 'ADMIN' || n === 'ADMINISTRATIVO';
-  });
+  const podeGerenciarEstoque =
+    user?.permissoes.includes('gerenciar_estoque') ?? false;
 
   const [ano, setAno] = useState(() => new Date().getFullYear());
   const [mesAtual, setMesAtual] = useState(() => new Date().getMonth() + 1);
@@ -1285,7 +1280,8 @@ export function ListaComprasView({
 
   function conteudoAprovacao() {
     const usuarioEhCriador = Boolean(user?.id && lista?.enviadoPor?.id === user.id);
-    const bloqueadoAutoAprovacao = usuarioEhCriador && !ehAdmin;
+    const bloqueadoAutoAprovacao =
+      usuarioEhCriador && !podeGerenciarEstoque;
     const acao = podeAprovarPerm && podeAprovar(modo) && !bloqueadoAutoAprovacao;
     return (
       <div className="space-y-4">

@@ -1,6 +1,5 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../auth/AuthContext';
-import { podeAprovarManutencao } from '../components/layout/avisos';
 import { Dialog } from '../components/ui/dialog';
 import { ManutencoesVeiculosAnalyticsDashboard } from '../components/analytics/ManutencoesVeiculosAnalyticsDashboard';
 import { Button } from '../components/ui/button';
@@ -92,7 +91,9 @@ export default function ManutencoesVeiculosPage({
   const setViewAtiva = propOnNavegar ?? setInternalView;
 
   const { user } = useAuth();
-  const podeAprovar = podeAprovarManutencao(user);
+  const podeGerenciar = user?.permissoes.includes('gerenciar_frota') ?? false;
+  const podeAprovar =
+    user?.permissoes.includes('aprovar_manutencao_frota') ?? false;
 
   const [mostrarForm, setMostrarForm] = useState(false);
   const [manutencoes, setManutencoes] = useState<ManutencaoVeiculoItem[]>([]);
@@ -476,7 +477,7 @@ export default function ManutencoesVeiculosPage({
             </div>
           </div>
 
-          {(mostrarForm || editando) && formulario}
+          {podeGerenciar && (mostrarForm || editando) && formulario}
 
           <div className="space-y-3">
             {filtradas.map((m) => (
@@ -548,17 +549,19 @@ export default function ManutencoesVeiculosPage({
                         </Button>
                       </>
                     )}
-                    {m.status === 'PENDENTE' && (
+                    {podeGerenciar && m.status === 'PENDENTE' && (
                       <Button type="button" variant="outline" size="sm" onClick={() => handleMudarStatus(m, 'EM_ANDAMENTO')}>
                         Iniciar
                       </Button>
                     )}
-                    {m.status === 'EM_ANDAMENTO' && (
+                    {podeGerenciar && m.status === 'EM_ANDAMENTO' && (
                       <Button type="button" variant="outline" size="sm" onClick={() => handleMudarStatus(m, 'CONCLUIDA')}>
                         Concluir
                       </Button>
                     )}
-                    <Button type="button" variant="outline" size="sm" onClick={() => comecarEdicao(m)}>Editar</Button>
+                    {podeGerenciar && (
+                      <Button type="button" variant="outline" size="sm" onClick={() => comecarEdicao(m)}>Editar</Button>
+                    )}
                   </div>
                 </CardContent>
               </Card>

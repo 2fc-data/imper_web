@@ -1,9 +1,8 @@
 // Core
 export {
-  getToken,
-  setToken,
   urlDaApi,
   api,
+  initializeCsrf,
 } from './core.js';
 export type { LoginResponse } from './core.js';
 
@@ -438,6 +437,7 @@ export type {
 // Execucao
 export {
   listarExecucoes,
+  listarColaboradoresExecucao,
   detalharExecucao,
   planificarExecucao,
   mudarStatusExecucao,

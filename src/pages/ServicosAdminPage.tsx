@@ -1,4 +1,5 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
+import { useAuth } from '../auth/AuthContext';
 import { Button } from '../components/ui/button';
 import { SearchInput } from '../components/ui/search-input';
 import {
@@ -159,6 +160,9 @@ export default function ServicosAdminPage({
   viewAtiva?: 'analises' | 'lista' | 'novo';
   onNavegar?: (v: 'analises' | 'lista' | 'novo') => void;
 }) {
+  const { user } = useAuth();
+  const podeCriar = user?.permissoes.includes('criar_servico') ?? false;
+  const podeEditar = user?.permissoes.includes('editar_servico') ?? false;
   const [servicos, setServicos] = useState<ServicoMarketing[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busca, setBusca] = useState('');
@@ -377,7 +381,7 @@ export default function ServicosAdminPage({
     );
   }
 
-  if (viewAtiva === 'novo') {
+  if (viewAtiva === 'novo' && podeCriar) {
     return (
       <div className="space-y-6">
         <header>
@@ -434,7 +438,7 @@ export default function ServicosAdminPage({
         </select>
       </div>
 
-      {editando && formulario}
+      {editando && podeEditar && formulario}
 
       <div className="space-y-3">
         {filtrados.map((s) => (
@@ -452,7 +456,7 @@ export default function ServicosAdminPage({
             <CardContent>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <FormatoData value={s.createdAt} />
-                <div className="flex flex-wrap items-center gap-2">
+                {podeEditar && <div className="flex flex-wrap items-center gap-2">
                   <Button
                     type="button"
                     variant="outline"
@@ -506,7 +510,7 @@ export default function ServicosAdminPage({
                       Excluir
                     </Button>
                   )}
-                </div>
+                </div>}
               </div>
             </CardContent>
           </Card>
